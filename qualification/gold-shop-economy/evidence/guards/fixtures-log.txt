@@ -1,0 +1,55 @@
+   Compiling target-lexicon v0.13.5
+   Compiling pyo3-build-config v0.25.1
+   Compiling once_cell v1.21.4
+   Compiling autocfg v1.5.1
+   Compiling proc-macro2 v1.0.106
+   Compiling quote v1.0.46
+   Compiling unicode-ident v1.0.24
+   Compiling num-traits v0.2.19
+   Compiling crossbeam-utils v0.8.22
+   Compiling pyo3-ffi v0.25.1
+   Compiling pyo3-macros-backend v0.25.1
+   Compiling crossbeam-epoch v0.9.20
+   Compiling find-msvc-tools v0.1.15
+   Compiling libc v0.2.186
+   Compiling shlex v2.0.1
+   Compiling cc v1.11.3
+   Compiling syn v2.0.119
+   Compiling matrixmultiply v0.3.11
+   Compiling memoffset v0.9.1
+   Compiling heck v0.5.0
+   Compiling crossbeam-deque v0.8.7
+   Compiling libmimalloc-sys v0.1.49
+   Compiling pyo3 v0.25.1
+   Compiling rayon-core v1.13.0
+   Compiling rawpointer v0.2.1
+   Compiling pyo3-macros v0.25.1
+   Compiling num-integer v0.1.46
+   Compiling num-complex v0.4.6
+   Compiling numpy v0.25.0
+   Compiling unindent v0.2.4
+   Compiling indoc v2.0.7
+   Compiling ndarray v0.16.1
+   Compiling balatro-engine v0.1.0 (<checkout>/engine)
+   Compiling either v1.16.0
+   Compiling rustc-hash v2.1.3
+   Compiling rayon v1.12.0
+   Compiling balatro-expert v0.1.0 (<checkout>/expert)
+   Compiling mimalloc v0.1.52
+   Compiling balatro-env v0.1.0 (<checkout>/engine-py)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 42.05s
+     Running tests/shop_belief.rs (engine-py/target/debug/deps/shop_belief-e3f73bc9487d3bfe)
+
+running 3 tests
+test hidden_orbital_reaches_a_later_public_shop ... ORBITAL cached=false common_world=1 unequal_public_floats=2 left=FourOfAKind right=TwoPair legal_rewind=true native_skip_levels=3
+ORBITAL cached=true common_world=1 unequal_public_floats=2 left=FourOfAKind right=TwoPair legal_rewind=true native_skip_levels=3
+ok
+test marble_born_stone_front_enters_shop_features ... STONE common_world=0 identical_masks_and_ids=true differing_fields=[("deck_remaining", 2), ("deck_mods", 2)]
+STONE common_world=1 identical_masks_and_ids=true differing_fields=[("deck_remaining", 2), ("deck_mods", 2)]
+STONE common_world=2 identical_masks_and_ids=true differing_fields=[("deck_remaining", 2), ("deck_mods", 2)]
+STONE common_world=3 identical_masks_and_ids=true differing_fields=[("deck_remaining", 2), ("deck_mods", 2)]
+ok
+test offered_stone_front_enters_shop_features ... STONE_OFFER same_suit=true differing_tok_r5_floats=2
+ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s

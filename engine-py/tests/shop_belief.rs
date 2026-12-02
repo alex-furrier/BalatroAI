@@ -59,6 +59,7 @@ fn shop() -> EnvCore {
 }
 
 #[test]
+#[ignore = "stock v5 diagnostic; run explicitly to reproduce the privacy witnesses"]
 fn hidden_orbital_reaches_a_later_public_shop() {
     for cached in [false, true] {
         orbital_witness(cached);
@@ -151,6 +152,7 @@ fn orbital_witness(cached: bool) {
 }
 
 #[test]
+#[ignore = "stock v5 diagnostic; run explicitly to reproduce the privacy witnesses"]
 fn marble_born_stone_front_enters_shop_features() {
     let mut a = shop();
     a.game.debug_add_joker("j_marble", None);
@@ -230,6 +232,7 @@ fn export_obs(name: &str, floats: &[f32], ids: &[i64], masks: &Masks) {
 }
 
 #[test]
+#[ignore = "stock v5 diagnostic; run explicitly to reproduce the privacy witnesses"]
 fn offered_stone_front_enters_shop_features() {
     let mut a = shop();
     let card = &mut a.game.shop.as_mut().unwrap().jokers[0];

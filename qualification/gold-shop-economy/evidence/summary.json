@@ -1,0 +1,61 @@
+{
+  "affordable_capacity_blocked_joker_offer_rows": 132,
+  "by_assigned_ante": {
+    "3": {
+      "admitted": 12,
+      "all_starts": 24,
+      "reached_ante": 19,
+      "reached_shop": 19,
+      "shops_considered": 50
+    },
+    "4": {
+      "admitted": 7,
+      "all_starts": 24,
+      "reached_ante": 16,
+      "reached_shop": 16,
+      "shops_considered": 36
+    },
+    "5": {
+      "admitted": 8,
+      "all_starts": 24,
+      "reached_ante": 15,
+      "reached_shop": 15,
+      "shops_considered": 34
+    },
+    "6": {
+      "admitted": 7,
+      "all_starts": 24,
+      "reached_ante": 11,
+      "reached_shop": 11,
+      "shops_considered": 19
+    }
+  },
+  "cash_tradeoff_count": 0,
+  "comparison_games": 0,
+  "core_study_s": 178.2903392314911,
+  "elapsed_to_last_check_s": 342.37477684020996,
+  "fitting_updates": 0,
+  "frozen_checkpoint_sha256": "21eca8a011500dc114d8085c2bfd73d108d9ec9891b042813926e28250f6c1f0",
+  "guarded_process_s": 158.99245320819318,
+  "natural_exposure": {
+    "ante_decreasing_purchase": 18,
+    "revealed_pack_stone_with_rank": 34,
+    "shop_with_stone_in_base_deck_tokens": 26
+  },
+  "original_verbs": {
+    "buy": 10,
+    "buy_and_use": 4,
+    "open_pack": 15,
+    "reroll": 2,
+    "sell_joker": 3
+  },
+  "overlapping_reasons": {
+    "free_reroll": 27,
+    "more_than_one_spare_hand": 95,
+    "no_affordable_positive_buy": 8
+  },
+  "peak_footprint_MiB": 394.96875,
+  "replayed_decisions": 18654,
+  "represented_stock_proposals": 11,
+  "teacher_labels": 0
+}

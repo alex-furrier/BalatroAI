@@ -1,0 +1,763 @@
+{
+  "exposure_by_root": {
+    "R0FRYT3Q": [],
+    "R0HOLZP1": [
+      "revealed_pack_stone_with_rank",
+      "shop_with_stone_in_base_deck_tokens"
+    ],
+    "R100QZL1": [
+      "ante_decreasing_purchase",
+      "revealed_pack_stone_with_rank"
+    ],
+    "R1GMRRDG": [
+      "ante_decreasing_purchase",
+      "revealed_pack_stone_with_rank",
+      "shop_with_stone_in_base_deck_tokens"
+    ],
+    "R2T1DMHW": [],
+    "R2ZGLVKC": [],
+    "R3SY6VIC": [
+      "ante_decreasing_purchase",
+      "revealed_pack_stone_with_rank",
+      "shop_with_stone_in_base_deck_tokens"
+    ],
+    "R3ZPWSI0": [],
+    "R43D5BJQ": [],
+    "R4RS3XWW": [
+      "revealed_pack_stone_with_rank"
+    ],
+    "R4UUMNX1": [
+      "revealed_pack_stone_with_rank"
+    ],
+    "R66497GL": [],
+    "R6CYUH6P": [],
+    "R6H9V1M2": [],
+    "R6PLA4IE": [
+      "revealed_pack_stone_with_rank"
+    ],
+    "R6RWFNHH": [],
+    "R6WSV43C": [
+      "revealed_pack_stone_with_rank",
+      "shop_with_stone_in_base_deck_tokens"
+    ],
+    "R74NY51T": [],
+    "R7PK0PGQ": [
+      "ante_decreasing_purchase",
+      "revealed_pack_stone_with_rank",
+      "shop_with_stone_in_base_deck_tokens"
+    ],
+    "R84VQCIQ": [],
+    "R84WV0TD": [
+      "shop_with_stone_in_base_deck_tokens"
+    ],
+    "R8F7W2CL": [],
+    "R8STQAR6": [],
+    "R9319688": [],
+    "R9GX9HCN": [],
+    "R9L5985S": [
+      "revealed_pack_stone_with_rank",
+      "shop_with_stone_in_base_deck_tokens"
+    ],
+    "R9LZM3RA": [
+      "ante_decreasing_purchase",
+      "shop_with_stone_in_base_deck_tokens"
+    ],
+    "R9V6TXOH": [],
+    "RA2D23N2": [
+      "ante_decreasing_purchase"
+    ],
+    "RBKV52J6": [],
+    "RBRG3BMI": [],
+    "RBWDI7TU": [],
+    "RBWHQWF2": [
+      "revealed_pack_stone_with_rank",
+      "shop_with_stone_in_base_deck_tokens"
+    ],
+    "RD35VX5J": [
+      "ante_decreasing_purchase"
+    ],
+    "RD3JCN6D": [],
+    "RDDJJ6KD": [
+      "revealed_pack_stone_with_rank",
+      "shop_with_stone_in_base_deck_tokens"
+    ],
+    "RDL1TJKB": [],
+    "RDTU8ECX": [
+      "revealed_pack_stone_with_rank"
+    ],
+    "RESJD42X": [],
+    "REWX9GQU": [
+      "ante_decreasing_purchase",
+      "revealed_pack_stone_with_rank",
+      "shop_with_stone_in_base_deck_tokens"
+    ],
+    "REZC3MN8": [
+      "revealed_pack_stone_with_rank",
+      "shop_with_stone_in_base_deck_tokens"
+    ],
+    "RF4RWW9K": [
+      "ante_decreasing_purchase",
+      "revealed_pack_stone_with_rank"
+    ],
+    "RFHBH0YA": [
+      "revealed_pack_stone_with_rank",
+      "shop_with_stone_in_base_deck_tokens"
+    ],
+    "RFL82J0L": [
+      "revealed_pack_stone_with_rank",
+      "shop_with_stone_in_base_deck_tokens"
+    ],
+    "RFSLLMTA": [],
+    "RFWGQ7GP": [],
+    "RG7DMN3O": [
+      "revealed_pack_stone_with_rank",
+      "shop_with_stone_in_base_deck_tokens"
+    ],
+    "RG7VKYXM": [
+      "revealed_pack_stone_with_rank",
+      "shop_with_stone_in_base_deck_tokens"
+    ],
+    "RGGNA0WB": [],
+    "RGRSX1A5": [],
+    "RHDX3D0W": [
+      "revealed_pack_stone_with_rank"
+    ],
+    "RHQBE7N2": [
+      "ante_decreasing_purchase"
+    ],
+    "RIJFXK22": [
+      "ante_decreasing_purchase",
+      "revealed_pack_stone_with_rank"
+    ],
+    "RJ945NLE": [],
+    "RJH85728": [],
+    "RK8VYT2C": [
+      "shop_with_stone_in_base_deck_tokens"
+    ],
+    "RKMQA5Z5": [],
+    "RKPURCHL": [],
+    "RL5MEZSW": [
+      "revealed_pack_stone_with_rank",
+      "shop_with_stone_in_base_deck_tokens"
+    ],
+    "RL9OTJ31": [
+      "revealed_pack_stone_with_rank",
+      "shop_with_stone_in_base_deck_tokens"
+    ],
+    "RLA36HU7": [],
+    "RLAL7NRE": [
+      "revealed_pack_stone_with_rank",
+      "shop_with_stone_in_base_deck_tokens"
+    ],
+    "RLG6KAN2": [],
+    "RLRP4NEZ": [],
+    "RM15SO54": [],
+    "RMAT3D7W": [
+      "ante_decreasing_purchase"
+    ],
+    "RMGJT10V": [
+      "revealed_pack_stone_with_rank",
+      "shop_with_stone_in_base_deck_tokens"
+    ],
+    "RMK687JU": [],
+    "RN015TS0": [],
+    "RNNS4G3F": [
+      "revealed_pack_stone_with_rank",
+      "shop_with_stone_in_base_deck_tokens"
+    ],
+    "RNYO26SY": [
+      "ante_decreasing_purchase",
+      "revealed_pack_stone_with_rank"
+    ],
+    "ROFBY647": [],
+    "ROLOR7QF": [],
+    "ROUODBH2": [
+      "ante_decreasing_purchase",
+      "revealed_pack_stone_with_rank",
+      "shop_with_stone_in_base_deck_tokens"
+    ],
+    "RPHVLQOA": [],
+    "RPUIUUIA": [
+      "ante_decreasing_purchase",
+      "revealed_pack_stone_with_rank"
+    ],
+    "RRPBH8KG": [
+      "ante_decreasing_purchase",
+      "revealed_pack_stone_with_rank"
+    ],
+    "RSEOLNX7": [],
+    "RT91YG7T": [
+      "ante_decreasing_purchase"
+    ],
+    "RU2PKWQR": [],
+    "RUJDI1Y3": [
+      "shop_with_stone_in_base_deck_tokens"
+    ],
+    "RUKVKQEJ": [],
+    "RVCQO5PS": [],
+    "RWURIR2Y": [
+      "revealed_pack_stone_with_rank",
+      "shop_with_stone_in_base_deck_tokens"
+    ],
+    "RX265YR8": [],
+    "RXDFPOU5": [],
+    "RXPLRV7G": [],
+    "RY260TII": [],
+    "RY293DC3": [],
+    "RYSHRHDI": [
+      "revealed_pack_stone_with_rank"
+    ],
+    "RYSTT71E": [],
+    "RYXAQ3BI": [],
+    "RYYG7I3K": [
+      "ante_decreasing_purchase",
+      "revealed_pack_stone_with_rank"
+    ],
+    "RZ8Z9GNK": [],
+    "RZEV3QI2": [],
+    "RZPLC5J9": [
+      "shop_with_stone_in_base_deck_tokens"
+    ]
+  },
+  "exposure_roots": {
+    "ante_decreasing_purchase": 18,
+    "revealed_pack_stone_with_rank": 34,
+    "shop_with_stone_in_base_deck_tokens": 26
+  },
+  "interpretation": "A Stone in deck tokens can have a known prior front. Fresh revealed Stone offers are tracked separately. Ante-decreasing purchase alone does not demonstrate an Orbital disclosure.",
+  "opportunities": [
+    {
+      "assigned_ante": 3,
+      "cash_after_native_action": 30,
+      "cash_before": 31,
+      "cheapest_eligible_buy": 1,
+      "credit_adjusted_funds": 31,
+      "proposal_in_three_families": true,
+      "reroll": 5,
+      "root": "RMAT3D7W",
+      "selected_offer": {
+        "edition": 0,
+        "eternal": true,
+        "id": "j_hologram",
+        "kind": "joker",
+        "native_buy": true,
+        "perishable": false,
+        "price": 1,
+        "rental": true,
+        "row": 0
+      },
+      "step": 51,
+      "stock_verb": "buy"
+    },
+    {
+      "assigned_ante": 3,
+      "cash_after_native_action": 29,
+      "cash_before": 33,
+      "cheapest_eligible_buy": 1,
+      "credit_adjusted_funds": 33,
+      "proposal_in_three_families": false,
+      "reroll": 5,
+      "root": "RESJD42X",
+      "selected_offer": null,
+      "step": 65,
+      "stock_verb": "open_pack"
+    },
+    {
+      "assigned_ante": 3,
+      "cash_after_native_action": 38,
+      "cash_before": 36,
+      "cheapest_eligible_buy": 10,
+      "credit_adjusted_funds": 36,
+      "proposal_in_three_families": false,
+      "reroll": 5,
+      "root": "R8STQAR6",
+      "selected_offer": null,
+      "step": 83,
+      "stock_verb": "sell_joker"
+    },
+    {
+      "assigned_ante": 3,
+      "cash_after_native_action": 37,
+      "cash_before": 41,
+      "cheapest_eligible_buy": 1,
+      "credit_adjusted_funds": 41,
+      "proposal_in_three_families": false,
+      "reroll": 5,
+      "root": "RYSHRHDI",
+      "selected_offer": null,
+      "step": 84,
+      "stock_verb": "open_pack"
+    },
+    {
+      "assigned_ante": 3,
+      "cash_after_native_action": 19,
+      "cash_before": 22,
+      "cheapest_eligible_buy": 3,
+      "credit_adjusted_funds": 22,
+      "proposal_in_three_families": false,
+      "reroll": 5,
+      "root": "RYYG7I3K",
+      "selected_offer": null,
+      "step": 93,
+      "stock_verb": "buy"
+    },
+    {
+      "assigned_ante": 4,
+      "cash_after_native_action": 30,
+      "cash_before": 34,
+      "cheapest_eligible_buy": 3,
+      "credit_adjusted_funds": 34,
+      "proposal_in_three_families": false,
+      "reroll": 5,
+      "root": "RFSLLMTA",
+      "selected_offer": null,
+      "step": 103,
+      "stock_verb": "open_pack"
+    },
+    {
+      "assigned_ante": 5,
+      "cash_after_native_action": 45,
+      "cash_before": 43,
+      "cheapest_eligible_buy": 10,
+      "credit_adjusted_funds": 43,
+      "proposal_in_three_families": false,
+      "reroll": 5,
+      "root": "RYXAQ3BI",
+      "selected_offer": null,
+      "step": 124,
+      "stock_verb": "sell_joker"
+    },
+    {
+      "assigned_ante": 5,
+      "cash_after_native_action": 52,
+      "cash_before": 50,
+      "cheapest_eligible_buy": 10,
+      "credit_adjusted_funds": 50,
+      "proposal_in_three_families": false,
+      "reroll": 5,
+      "root": "ROUODBH2",
+      "selected_offer": null,
+      "step": 142,
+      "stock_verb": "sell_joker"
+    },
+    {
+      "assigned_ante": 5,
+      "cash_after_native_action": 51,
+      "cash_before": 54,
+      "cheapest_eligible_buy": 3,
+      "credit_adjusted_funds": 54,
+      "proposal_in_three_families": false,
+      "reroll": 5,
+      "root": "RHDX3D0W",
+      "selected_offer": null,
+      "step": 182,
+      "stock_verb": "buy_and_use"
+    },
+    {
+      "assigned_ante": 3,
+      "cash_after_native_action": 21,
+      "cash_before": 25,
+      "cheapest_eligible_buy": 4,
+      "credit_adjusted_funds": 25,
+      "proposal_in_three_families": true,
+      "reroll": 5,
+      "root": "R6CYUH6P",
+      "selected_offer": {
+        "edition": 0,
+        "eternal": false,
+        "id": "j_business",
+        "kind": "joker",
+        "native_buy": true,
+        "perishable": false,
+        "price": 4,
+        "rental": false,
+        "row": 1
+      },
+      "step": 46,
+      "stock_verb": "buy"
+    },
+    {
+      "assigned_ante": 3,
+      "cash_after_native_action": 20,
+      "cash_before": 30,
+      "cheapest_eligible_buy": 1,
+      "credit_adjusted_funds": 30,
+      "proposal_in_three_families": true,
+      "reroll": 5,
+      "root": "RDL1TJKB",
+      "selected_offer": {
+        "edition": 0,
+        "eternal": false,
+        "id": "v_telescope",
+        "kind": "voucher",
+        "native_buy": true,
+        "perishable": false,
+        "price": 10,
+        "rental": false,
+        "row": 6
+      },
+      "step": 55,
+      "stock_verb": "buy"
+    },
+    {
+      "assigned_ante": 4,
+      "cash_after_native_action": 44,
+      "cash_before": 48,
+      "cheapest_eligible_buy": 10,
+      "credit_adjusted_funds": 48,
+      "proposal_in_three_families": false,
+      "reroll": 5,
+      "root": "RDTU8ECX",
+      "selected_offer": null,
+      "step": 83,
+      "stock_verb": "open_pack"
+    },
+    {
+      "assigned_ante": 4,
+      "cash_after_native_action": 41,
+      "cash_before": 47,
+      "cheapest_eligible_buy": 10,
+      "credit_adjusted_funds": 47,
+      "proposal_in_three_families": false,
+      "reroll": 5,
+      "root": "RWURIR2Y",
+      "selected_offer": null,
+      "step": 89,
+      "stock_verb": "open_pack"
+    },
+    {
+      "assigned_ante": 3,
+      "cash_after_native_action": 33,
+      "cash_before": 37,
+      "cheapest_eligible_buy": 3,
+      "credit_adjusted_funds": 37,
+      "proposal_in_three_families": false,
+      "reroll": 5,
+      "root": "R0HOLZP1",
+      "selected_offer": null,
+      "step": 89,
+      "stock_verb": "open_pack"
+    },
+    {
+      "assigned_ante": 5,
+      "cash_after_native_action": 37,
+      "cash_before": 41,
+      "cheapest_eligible_buy": 10,
+      "credit_adjusted_funds": 41,
+      "proposal_in_three_families": false,
+      "reroll": 5,
+      "root": "RT91YG7T",
+      "selected_offer": null,
+      "step": 118,
+      "stock_verb": "open_pack"
+    },
+    {
+      "assigned_ante": 4,
+      "cash_after_native_action": 46,
+      "cash_before": 50,
+      "cheapest_eligible_buy": 10,
+      "credit_adjusted_funds": 50,
+      "proposal_in_three_families": false,
+      "reroll": 5,
+      "root": "R7PK0PGQ",
+      "selected_offer": null,
+      "step": 132,
+      "stock_verb": "open_pack"
+    },
+    {
+      "assigned_ante": 5,
+      "cash_after_native_action": 30,
+      "cash_before": 35,
+      "cheapest_eligible_buy": 10,
+      "credit_adjusted_funds": 35,
+      "proposal_in_three_families": true,
+      "reroll": 5,
+      "root": "RD35VX5J",
+      "selected_offer": null,
+      "step": 195,
+      "stock_verb": "reroll"
+    },
+    {
+      "assigned_ante": 6,
+      "cash_after_native_action": 26,
+      "cash_before": 30,
+      "cheapest_eligible_buy": 10,
+      "credit_adjusted_funds": 30,
+      "proposal_in_three_families": false,
+      "reroll": 5,
+      "root": "RMGJT10V",
+      "selected_offer": null,
+      "step": 201,
+      "stock_verb": "open_pack"
+    },
+    {
+      "assigned_ante": 6,
+      "cash_after_native_action": 28,
+      "cash_before": 36,
+      "cheapest_eligible_buy": 10,
+      "credit_adjusted_funds": 36,
+      "proposal_in_three_families": false,
+      "reroll": 5,
+      "root": "REWX9GQU",
+      "selected_offer": null,
+      "step": 202,
+      "stock_verb": "open_pack"
+    },
+    {
+      "assigned_ante": 6,
+      "cash_after_native_action": 58,
+      "cash_before": 62,
+      "cheapest_eligible_buy": 10,
+      "credit_adjusted_funds": 62,
+      "proposal_in_three_families": false,
+      "reroll": 5,
+      "root": "RF4RWW9K",
+      "selected_offer": null,
+      "step": 216,
+      "stock_verb": "open_pack"
+    },
+    {
+      "assigned_ante": 3,
+      "cash_after_native_action": 42,
+      "cash_before": 48,
+      "cheapest_eligible_buy": 3,
+      "credit_adjusted_funds": 48,
+      "proposal_in_three_families": true,
+      "reroll": 5,
+      "root": "RNNS4G3F",
+      "selected_offer": {
+        "edition": 0,
+        "eternal": false,
+        "id": "j_riff_raff",
+        "kind": "joker",
+        "native_buy": true,
+        "perishable": true,
+        "price": 6,
+        "rental": false,
+        "row": 1
+      },
+      "step": 47,
+      "stock_verb": "buy"
+    },
+    {
+      "assigned_ante": 3,
+      "cash_after_native_action": 36,
+      "cash_before": 42,
+      "cheapest_eligible_buy": 6,
+      "credit_adjusted_funds": 42,
+      "proposal_in_three_families": false,
+      "reroll": 5,
+      "root": "R6WSV43C",
+      "selected_offer": null,
+      "step": 50,
+      "stock_verb": "open_pack"
+    },
+    {
+      "assigned_ante": 3,
+      "cash_after_native_action": 28,
+      "cash_before": 34,
+      "cheapest_eligible_buy": 4,
+      "credit_adjusted_funds": 34,
+      "proposal_in_three_families": true,
+      "reroll": 5,
+      "root": "R66497GL",
+      "selected_offer": {
+        "edition": 0,
+        "eternal": false,
+        "id": "j_constellation",
+        "kind": "joker",
+        "native_buy": true,
+        "perishable": false,
+        "price": 6,
+        "rental": false,
+        "row": 0
+      },
+      "step": 57,
+      "stock_verb": "buy"
+    },
+    {
+      "assigned_ante": 3,
+      "cash_after_native_action": 37,
+      "cash_before": 40,
+      "cheapest_eligible_buy": 3,
+      "credit_adjusted_funds": 40,
+      "proposal_in_three_families": false,
+      "reroll": 5,
+      "root": "RFHBH0YA",
+      "selected_offer": null,
+      "step": 70,
+      "stock_verb": "buy_and_use"
+    },
+    {
+      "assigned_ante": 4,
+      "cash_after_native_action": 29,
+      "cash_before": 27,
+      "cheapest_eligible_buy": 1,
+      "credit_adjusted_funds": 27,
+      "proposal_in_three_families": false,
+      "reroll": 5,
+      "root": "RU2PKWQR",
+      "selected_offer": null,
+      "step": 74,
+      "stock_verb": "buy_and_use"
+    },
+    {
+      "assigned_ante": 4,
+      "cash_after_native_action": 27,
+      "cash_before": 31,
+      "cheapest_eligible_buy": 1,
+      "credit_adjusted_funds": 31,
+      "proposal_in_three_families": false,
+      "reroll": 5,
+      "root": "RK8VYT2C",
+      "selected_offer": null,
+      "step": 80,
+      "stock_verb": "open_pack"
+    },
+    {
+      "assigned_ante": 4,
+      "cash_after_native_action": 22,
+      "cash_before": 27,
+      "cheapest_eligible_buy": 1,
+      "credit_adjusted_funds": 27,
+      "proposal_in_three_families": true,
+      "reroll": 5,
+      "root": "RMK687JU",
+      "selected_offer": {
+        "edition": 0,
+        "eternal": false,
+        "id": "j_raised_fist",
+        "kind": "joker",
+        "native_buy": true,
+        "perishable": false,
+        "price": 5,
+        "rental": false,
+        "row": 0
+      },
+      "step": 111,
+      "stock_verb": "buy"
+    },
+    {
+      "assigned_ante": 5,
+      "cash_after_native_action": 18,
+      "cash_before": 28,
+      "cheapest_eligible_buy": 3,
+      "credit_adjusted_funds": 28,
+      "proposal_in_three_families": true,
+      "reroll": 5,
+      "root": "RY260TII",
+      "selected_offer": {
+        "edition": 0,
+        "eternal": false,
+        "id": "v_grabber",
+        "kind": "voucher",
+        "native_buy": true,
+        "perishable": false,
+        "price": 10,
+        "rental": false,
+        "row": 6
+      },
+      "step": 123,
+      "stock_verb": "buy"
+    },
+    {
+      "assigned_ante": 6,
+      "cash_after_native_action": 40,
+      "cash_before": 45,
+      "cheapest_eligible_buy": 4,
+      "credit_adjusted_funds": 45,
+      "proposal_in_three_families": true,
+      "reroll": 5,
+      "root": "R84WV0TD",
+      "selected_offer": null,
+      "step": 137,
+      "stock_verb": "reroll"
+    },
+    {
+      "assigned_ante": 5,
+      "cash_after_native_action": 38,
+      "cash_before": 30,
+      "cheapest_eligible_buy": 10,
+      "credit_adjusted_funds": 30,
+      "proposal_in_three_families": false,
+      "reroll": 5,
+      "root": "RLRP4NEZ",
+      "selected_offer": null,
+      "step": 149,
+      "stock_verb": "buy_and_use"
+    },
+    {
+      "assigned_ante": 5,
+      "cash_after_native_action": 51,
+      "cash_before": 55,
+      "cheapest_eligible_buy": 10,
+      "credit_adjusted_funds": 55,
+      "proposal_in_three_families": false,
+      "reroll": 5,
+      "root": "RM15SO54",
+      "selected_offer": null,
+      "step": 154,
+      "stock_verb": "open_pack"
+    },
+    {
+      "assigned_ante": 6,
+      "cash_after_native_action": 43,
+      "cash_before": 44,
+      "cheapest_eligible_buy": 1,
+      "credit_adjusted_funds": 44,
+      "proposal_in_three_families": true,
+      "reroll": 5,
+      "root": "R8F7W2CL",
+      "selected_offer": {
+        "edition": 0,
+        "eternal": true,
+        "id": "j_constellation",
+        "kind": "joker",
+        "native_buy": true,
+        "perishable": false,
+        "price": 1,
+        "rental": true,
+        "row": 1
+      },
+      "step": 164,
+      "stock_verb": "buy"
+    },
+    {
+      "assigned_ante": 6,
+      "cash_after_native_action": 32,
+      "cash_before": 36,
+      "cheapest_eligible_buy": 3,
+      "credit_adjusted_funds": 36,
+      "proposal_in_three_families": false,
+      "reroll": 5,
+      "root": "RFWGQ7GP",
+      "selected_offer": null,
+      "step": 196,
+      "stock_verb": "open_pack"
+    },
+    {
+      "assigned_ante": 6,
+      "cash_after_native_action": 34,
+      "cash_before": 44,
+      "cheapest_eligible_buy": 10,
+      "credit_adjusted_funds": 44,
+      "proposal_in_three_families": true,
+      "reroll": 5,
+      "root": "R3SY6VIC",
+      "selected_offer": {
+        "edition": 0,
+        "eternal": false,
+        "id": "v_overstock_norm",
+        "kind": "voucher",
+        "native_buy": true,
+        "perishable": false,
+        "price": 10,
+        "rental": false,
+        "row": 6
+      },
+      "step": 237,
+      "stock_verb": "buy"
+    }
+  ],
+  "replayed_decisions": 18654
+}

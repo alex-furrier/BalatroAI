@@ -1,0 +1,23 @@
+   Compiling pyo3-build-config v0.25.1
+   Compiling pyo3-ffi v0.25.1
+   Compiling pyo3-macros-backend v0.25.1
+   Compiling pyo3 v0.25.1
+   Compiling pyo3-macros v0.25.1
+   Compiling numpy v0.25.0
+   Compiling balatro-env v0.1.0 (<checkout>/engine-py)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.00s
+     Running tests/shop_belief.rs (engine-py/target/debug/deps/shop_belief-e3f73bc9487d3bfe)
+
+running 3 tests
+test hidden_orbital_reaches_a_later_public_shop ... ORBITAL cached=false common_world=1 unequal_public_floats=2 left=FourOfAKind right=TwoPair legal_rewind=true native_skip_levels=3
+ORBITAL cached=true common_world=1 unequal_public_floats=2 left=FourOfAKind right=TwoPair legal_rewind=true native_skip_levels=3
+ok
+test marble_born_stone_front_enters_shop_features ... STONE common_world=0 identical_masks_and_ids=true differing_fields=[("deck_remaining", 2), ("deck_mods", 2)]
+STONE common_world=1 identical_masks_and_ids=true differing_fields=[("deck_remaining", 2), ("deck_mods", 2)]
+STONE common_world=2 identical_masks_and_ids=true differing_fields=[("deck_remaining", 2), ("deck_mods", 2)]
+STONE common_world=3 identical_masks_and_ids=true differing_fields=[("deck_remaining", 2), ("deck_mods", 2)]
+ok
+test offered_stone_front_enters_shop_features ... STONE_OFFER same_suit=true differing_tok_r5_floats=2
+ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
