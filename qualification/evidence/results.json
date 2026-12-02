@@ -1,0 +1,80 @@
+{
+  "1": {
+    "n": 64,
+    "net_wins": 60,
+    "expert_wins": 17,
+    "net_only": 43,
+    "expert_only": 0,
+    "paired_delta": 0.671875,
+    "paired_ci": [
+      0.546875,
+      0.78125
+    ],
+    "net_native_exactly_replayed": 16776,
+    "net_truncations": 0,
+    "expert_truncations": 0,
+    "expert_illegal": 0,
+    "net_stats_last_batch": {
+      "wall_s": 14.198693752288818,
+      "env_steps": 8656,
+      "sps": 609.6335445367754,
+      "action_mix": {
+        "select_blind": 0.08976432532347504,
+        "play": 0.13897874306839186,
+        "discard": 0.08837800369685767,
+        "sell_joker": 0.03731515711645102,
+        "sell_consumable": 0.020217190388170055,
+        "use_consumable": 0.033271719038817,
+        "buy": 0.04366913123844732,
+        "buy_and_use": 0.024722735674676526,
+        "reroll": 0.10778650646950093,
+        "open_pack": 0.11749075785582255,
+        "pick_pack_card": 0.12072550831792976,
+        "skip_pack": 0.005545286506469501,
+        "cash_out": 0.08606746765249539,
+        "end_shop": 0.08606746765249539
+      },
+      "big_hand_frac": 0.023882113821138213
+    }
+  },
+  "8": {
+    "n": 32,
+    "net_wins": 8,
+    "expert_wins": 0,
+    "net_only": 8,
+    "expert_only": 0,
+    "paired_delta": 0.25,
+    "paired_ci": [
+      0.09375,
+      0.40625
+    ],
+    "net_native_exactly_replayed": 5717,
+    "net_truncations": 0,
+    "expert_truncations": 0,
+    "expert_illegal": 0,
+    "net_stats_last_batch": {
+      "wall_s": 13.808086156845093,
+      "env_steps": 5717,
+      "sps": 414.03275841858124,
+      "action_mix": {
+        "select_blind": 0.08308553437117369,
+        "skip_blind": 0.00034983382893125764,
+        "play": 0.19590694420150429,
+        "discard": 0.12296659086933706,
+        "sell_joker": 0.04163022564281966,
+        "sell_consumable": 0.020115445163547314,
+        "use_consumable": 0.03131012768934756,
+        "buy": 0.03953122266923211,
+        "buy_and_use": 0.019940528249081685,
+        "reroll": 0.07136610110197657,
+        "open_pack": 0.10529998250830855,
+        "pick_pack_card": 0.1098478222844149,
+        "skip_pack": 0.0036732552037782055,
+        "cash_out": 0.07748819310827357,
+        "end_shop": 0.07748819310827357
+      },
+      "big_hand_frac": 0.018102029621503018
+    }
+  },
+  "parameters": 7230953
+}

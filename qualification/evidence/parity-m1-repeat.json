@@ -1,0 +1,9 @@
+{
+  "native_decisions": 8120,
+  "rows": 56,
+  "device": "cpu",
+  "matched_actions": 56,
+  "max_abs_value": 0.0,
+  "max_abs_matched_logp": 0.0,
+  "passed": true
+}

@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "source": "227a83b75a53a277c4aeac2636b6c3f3a01fe823",
+  "model_source": "Forkei/BalatroAI v0.1.0",
+  "device": "cpu",
+  "step": 192,
+  "adam_steps": [
+    6
+  ],
+  "ema_updates": 6,
+  "checkpoint_fields": [
+    "best_score",
+    "config",
+    "ema",
+    "ema_n",
+    "global_step",
+    "model",
+    "optim",
+    "pool"
+  ],
+  "scheduler": "global_step plus config warmup / horizon; no separate scheduler tensor",
+  "rng_and_live_environment_saved": false,
+  "same_backend_exact_training_resume": false,
+  "file_sha256": {
+    "release/balatroai-net-SP320M.pt": "21eca8a011500dc114d8085c2bfd73d108d9ec9891b042813926e28250f6c1f0",
+    "training/final.pt": "6b602e1ab944a2e6098b88343146116a8cb38da56d6af36537351633d04ae25e",
+    "receipts/benchmark.json": "f0d7344a5b65a81a2eb3bfbd6a2428738797e30fd125d4f796086ff78ca9f760",
+    "receipts/resume-config.json": "d706293e223d681dc25a32a417a94d97c6bfe06b4152f26f01e5d5534334613c",
+    "receipts/fit.json": "26f3b9b965091a3257385026a898171b7ee9dfbd2a7f6163ceb8a6105ad7fdf7",
+    "receipts/resume.json": "163867ccf21311e5a549a6bef368a9223ac36ba036a86dd976bf904e47a81f5b"
+  }
+}

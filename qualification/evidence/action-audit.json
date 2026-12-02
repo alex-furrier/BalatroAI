@@ -1,0 +1,394 @@
+{
+  "1": {
+    "win": {
+      "select_blind": {
+        "eligible_decisions": 1479,
+        "chosen": 1455,
+        "chosen_with_target": 0
+      },
+      "skip_blind": {
+        "eligible_decisions": 989,
+        "chosen": 0,
+        "chosen_with_target": 0
+      },
+      "play": {
+        "eligible_decisions": 3789,
+        "chosen": 2310,
+        "chosen_with_target": 0
+      },
+      "discard": {
+        "eligible_decisions": 3344,
+        "chosen": 1344,
+        "chosen_with_target": 0
+      },
+      "sell_joker": {
+        "eligible_decisions": 15842,
+        "chosen": 551,
+        "chosen_with_target": 0
+      },
+      "sell_consumable": {
+        "eligible_decisions": 921,
+        "chosen": 296,
+        "chosen_with_target": 0
+      },
+      "use_consumable": {
+        "eligible_decisions": 738,
+        "chosen": 518,
+        "chosen_with_target": 35
+      },
+      "move_joker": {
+        "eligible_decisions": 0,
+        "chosen": 0,
+        "chosen_with_target": 0
+      },
+      "buy": {
+        "eligible_decisions": 6701,
+        "chosen": 675,
+        "chosen_with_target": 0
+      },
+      "buy_and_use": {
+        "eligible_decisions": 1966,
+        "chosen": 414,
+        "chosen_with_target": 0
+      },
+      "reroll": {
+        "eligible_decisions": 7077,
+        "chosen": 1966,
+        "chosen_with_target": 0
+      },
+      "open_pack": {
+        "eligible_decisions": 5448,
+        "chosen": 1904,
+        "chosen_with_target": 0
+      },
+      "pick_pack_card": {
+        "eligible_decisions": 2055,
+        "chosen": 1954,
+        "chosen_with_target": 202
+      },
+      "skip_pack": {
+        "eligible_decisions": 2181,
+        "chosen": 99,
+        "chosen_with_target": 0
+      },
+      "cash_out": {
+        "eligible_decisions": 1655,
+        "chosen": 1395,
+        "chosen_with_target": 0
+      },
+      "end_shop": {
+        "eligible_decisions": 7172,
+        "chosen": 1395,
+        "chosen_with_target": 0
+      },
+      "rearrange_hand(reserved)": {
+        "eligible_decisions": 0,
+        "chosen": 0,
+        "chosen_with_target": 0
+      },
+      "reroll_boss": {
+        "eligible_decisions": 0,
+        "chosen": 0,
+        "chosen_with_target": 0
+      },
+      "reach": {
+        "eligible_decisions": 1,
+        "chosen": 0,
+        "chosen_with_target": 0
+      }
+    },
+    "loss": {
+      "select_blind": {
+        "eligible_decisions": 45,
+        "chosen": 44,
+        "chosen_with_target": 0
+      },
+      "skip_blind": {
+        "eligible_decisions": 31,
+        "chosen": 0,
+        "chosen_with_target": 0
+      },
+      "play": {
+        "eligible_decisions": 154,
+        "chosen": 110,
+        "chosen_with_target": 0
+      },
+      "discard": {
+        "eligible_decisions": 81,
+        "chosen": 38,
+        "chosen_with_target": 0
+      },
+      "sell_joker": {
+        "eligible_decisions": 472,
+        "chosen": 19,
+        "chosen_with_target": 0
+      },
+      "sell_consumable": {
+        "eligible_decisions": 23,
+        "chosen": 8,
+        "chosen_with_target": 0
+      },
+      "use_consumable": {
+        "eligible_decisions": 15,
+        "chosen": 12,
+        "chosen_with_target": 2
+      },
+      "move_joker": {
+        "eligible_decisions": 0,
+        "chosen": 0,
+        "chosen_with_target": 0
+      },
+      "buy": {
+        "eligible_decisions": 180,
+        "chosen": 22,
+        "chosen_with_target": 0
+      },
+      "buy_and_use": {
+        "eligible_decisions": 65,
+        "chosen": 10,
+        "chosen_with_target": 0
+      },
+      "reroll": {
+        "eligible_decisions": 187,
+        "chosen": 47,
+        "chosen_with_target": 0
+      },
+      "open_pack": {
+        "eligible_decisions": 165,
+        "chosen": 52,
+        "chosen_with_target": 0
+      },
+      "pick_pack_card": {
+        "eligible_decisions": 55,
+        "chosen": 50,
+        "chosen_with_target": 6
+      },
+      "skip_pack": {
+        "eligible_decisions": 62,
+        "chosen": 8,
+        "chosen_with_target": 0
+      },
+      "cash_out": {
+        "eligible_decisions": 45,
+        "chosen": 40,
+        "chosen_with_target": 0
+      },
+      "end_shop": {
+        "eligible_decisions": 194,
+        "chosen": 40,
+        "chosen_with_target": 0
+      },
+      "rearrange_hand(reserved)": {
+        "eligible_decisions": 0,
+        "chosen": 0,
+        "chosen_with_target": 0
+      },
+      "reroll_boss": {
+        "eligible_decisions": 0,
+        "chosen": 0,
+        "chosen_with_target": 0
+      },
+      "reach": {
+        "eligible_decisions": 0,
+        "chosen": 0,
+        "chosen_with_target": 0
+      }
+    }
+  },
+  "8": {
+    "win": {
+      "select_blind": {
+        "eligible_decisions": 206,
+        "chosen": 201,
+        "chosen_with_target": 0
+      },
+      "skip_blind": {
+        "eligible_decisions": 137,
+        "chosen": 0,
+        "chosen_with_target": 0
+      },
+      "play": {
+        "eligible_decisions": 726,
+        "chosen": 416,
+        "chosen_with_target": 0
+      },
+      "discard": {
+        "eligible_decisions": 521,
+        "chosen": 275,
+        "chosen_with_target": 0
+      },
+      "sell_joker": {
+        "eligible_decisions": 2423,
+        "chosen": 91,
+        "chosen_with_target": 0
+      },
+      "sell_consumable": {
+        "eligible_decisions": 195,
+        "chosen": 68,
+        "chosen_with_target": 0
+      },
+      "use_consumable": {
+        "eligible_decisions": 167,
+        "chosen": 119,
+        "chosen_with_target": 4
+      },
+      "move_joker": {
+        "eligible_decisions": 0,
+        "chosen": 0,
+        "chosen_with_target": 0
+      },
+      "buy": {
+        "eligible_decisions": 891,
+        "chosen": 85,
+        "chosen_with_target": 0
+      },
+      "buy_and_use": {
+        "eligible_decisions": 235,
+        "chosen": 56,
+        "chosen_with_target": 0
+      },
+      "reroll": {
+        "eligible_decisions": 933,
+        "chosen": 168,
+        "chosen_with_target": 0
+      },
+      "open_pack": {
+        "eligible_decisions": 669,
+        "chosen": 299,
+        "chosen_with_target": 0
+      },
+      "pick_pack_card": {
+        "eligible_decisions": 317,
+        "chosen": 307,
+        "chosen_with_target": 33
+      },
+      "skip_pack": {
+        "eligible_decisions": 335,
+        "chosen": 14,
+        "chosen_with_target": 0
+      },
+      "cash_out": {
+        "eligible_decisions": 268,
+        "chosen": 193,
+        "chosen_with_target": 0
+      },
+      "end_shop": {
+        "eligible_decisions": 950,
+        "chosen": 193,
+        "chosen_with_target": 0
+      },
+      "rearrange_hand(reserved)": {
+        "eligible_decisions": 0,
+        "chosen": 0,
+        "chosen_with_target": 0
+      },
+      "reroll_boss": {
+        "eligible_decisions": 0,
+        "chosen": 0,
+        "chosen_with_target": 0
+      },
+      "reach": {
+        "eligible_decisions": 1,
+        "chosen": 0,
+        "chosen_with_target": 0
+      }
+    },
+    "loss": {
+      "select_blind": {
+        "eligible_decisions": 281,
+        "chosen": 274,
+        "chosen_with_target": 0
+      },
+      "skip_blind": {
+        "eligible_decisions": 191,
+        "chosen": 2,
+        "chosen_with_target": 0
+      },
+      "play": {
+        "eligible_decisions": 1180,
+        "chosen": 704,
+        "chosen_with_target": 0
+      },
+      "discard": {
+        "eligible_decisions": 848,
+        "chosen": 428,
+        "chosen_with_target": 0
+      },
+      "sell_joker": {
+        "eligible_decisions": 2895,
+        "chosen": 147,
+        "chosen_with_target": 0
+      },
+      "sell_consumable": {
+        "eligible_decisions": 111,
+        "chosen": 47,
+        "chosen_with_target": 0
+      },
+      "use_consumable": {
+        "eligible_decisions": 89,
+        "chosen": 60,
+        "chosen_with_target": 7
+      },
+      "move_joker": {
+        "eligible_decisions": 0,
+        "chosen": 0,
+        "chosen_with_target": 0
+      },
+      "buy": {
+        "eligible_decisions": 1071,
+        "chosen": 141,
+        "chosen_with_target": 0
+      },
+      "buy_and_use": {
+        "eligible_decisions": 343,
+        "chosen": 58,
+        "chosen_with_target": 0
+      },
+      "reroll": {
+        "eligible_decisions": 1080,
+        "chosen": 240,
+        "chosen_with_target": 0
+      },
+      "open_pack": {
+        "eligible_decisions": 803,
+        "chosen": 303,
+        "chosen_with_target": 0
+      },
+      "pick_pack_card": {
+        "eligible_decisions": 336,
+        "chosen": 321,
+        "chosen_with_target": 28
+      },
+      "skip_pack": {
+        "eligible_decisions": 353,
+        "chosen": 7,
+        "chosen_with_target": 0
+      },
+      "cash_out": {
+        "eligible_decisions": 283,
+        "chosen": 250,
+        "chosen_with_target": 0
+      },
+      "end_shop": {
+        "eligible_decisions": 1135,
+        "chosen": 250,
+        "chosen_with_target": 0
+      },
+      "rearrange_hand(reserved)": {
+        "eligible_decisions": 0,
+        "chosen": 0,
+        "chosen_with_target": 0
+      },
+      "reroll_boss": {
+        "eligible_decisions": 0,
+        "chosen": 0,
+        "chosen_with_target": 0
+      },
+      "reach": {
+        "eligible_decisions": 0,
+        "chosen": 0,
+        "chosen_with_target": 0
+      }
+    }
+  }
+}

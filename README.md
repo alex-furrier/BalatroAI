@@ -200,3 +200,7 @@ not published (see "Known limits").
 * The real-game bridge uses [balatrobot](https://github.com/coder/balatrobot) (MIT, Copyright (c) 2025 Coder),
   [Steamodded](https://github.com/Steamodded/smods) and [lovely-injector](https://github.com/ethangreen-dev/lovely-injector),
   which you install separately; none of them is included here.
+
+## Local portability qualification
+
+The local research branch includes a [Mac and CUDA handoff](qualification/README.md) with measured fresh-seed outcomes, fixed replay fixtures, environment locks and a capped Modal benchmark proposal.

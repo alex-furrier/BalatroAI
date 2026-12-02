@@ -1406,6 +1406,18 @@ def main() -> int:
         m = stats.means()
         t_tot = time.perf_counter() - t_roll0
         sps = total / t_tot
+        # Optional measurement at the existing synchronized PPO update boundary.
+        # The benchmark records integer counts and full-precision wall time.
+        if receipt_path := os.environ.get("BALATRO_BENCH_RECEIPT"):
+            with open(receipt_path, "a", encoding="utf-8") as measurement:
+                measurement.write(json.dumps({
+                    "step": global_step, "decisions": int(total), "elapsed_s": t_tot,
+                    "rollout_s": t_roll, "update_s": t_up, "actor_s": t_act, "env_s": t_env,
+                    "max_vram_allocated": torch.cuda.max_memory_allocated() if device.type=="cuda" else 0,
+                    "max_vram_reserved": torch.cuda.max_memory_reserved() if device.type=="cuda" else 0,
+                    "loss_pi": float(np.mean(pi_l)), "loss_v": float(np.mean(v_l)),
+                    "fallback": n_fallback, "micro_batch": micro,
+                }, allow_nan=False) + "\n")
         log(f"upd {update:5d} | step {global_step:>13,} | sps {sps:7,.0f} (roll {total / t_roll:7,.0f}: "
             f"act {t_act:.2f}s env {t_env:.2f}s | upd {t_up:.2f}s) | ante {m['ante']:.2f} win {m['win']:.3f} "
             f"len {m['len']:.0f} | pi {np.mean(pi_l):+.4f} v {np.mean(v_l):.4f} ent {np.mean(ent_l):.3f} "

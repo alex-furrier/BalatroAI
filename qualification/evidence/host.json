@@ -1,0 +1,26 @@
+{
+  "machine": "arm64",
+  "os_version": "26.6.1",
+  "chip": "Apple M1 Max",
+  "physical_memory_bytes": 68719476736,
+  "cpu_count": 10,
+  "rust": "rustc 1.93.1 (01f6ddf75 2026-02-11)",
+  "uv": "uv 0.11.29 (901092ee1 2026-07-15 aarch64-apple-darwin)",
+  "python": "3.12.13",
+  "source": "227a83b75a53a277c4aeac2636b6c3f3a01fe823",
+  "release_source": "b2ee6a64c26cd55daea815b1a10dfd521bd6a213",
+  "test_suites": {
+    "engine": {
+      "passed": 183,
+      "failed": 0,
+      "ignored": 0
+    },
+    "expert": {
+      "passed": 29,
+      "failed": 0,
+      "ignored": 0
+    }
+  },
+  "python_tests": "18 passed, 1 skipped, 4 warnings in 16.85s",
+  "wrapper_smoke": "ALL SMOKE CHECKS PASSED"
+}
