@@ -1,0 +1,156 @@
+{
+  "steps": 262144,
+  "positive_reward_rows": {
+    "natural": 331
+  },
+  "eligible_resets": 0,
+  "frontiers": [
+    {
+      "seed": "JE6L8OC6",
+      "entry": null
+    },
+    {
+      "seed": "JXHKXOKM",
+      "entry": null
+    },
+    {
+      "seed": "J72HSDNB",
+      "entry": null
+    },
+    {
+      "seed": "JKA0V0E4",
+      "entry": null
+    },
+    {
+      "seed": "JHQI049U",
+      "entry": null
+    },
+    {
+      "seed": "JT622SWB",
+      "entry": null
+    },
+    {
+      "seed": "JMIZ6D50",
+      "entry": null
+    },
+    {
+      "seed": "JSIOYDJJ",
+      "entry": null
+    },
+    {
+      "seed": "JQT0DG97",
+      "entry": null
+    },
+    {
+      "seed": "JU6YOM34",
+      "entry": null
+    },
+    {
+      "seed": "J3U028I1",
+      "entry": null
+    },
+    {
+      "seed": "JJ22X5NP",
+      "entry": null
+    },
+    {
+      "seed": "JWB59GRL",
+      "entry": null
+    },
+    {
+      "seed": "JPDC0LLQ",
+      "entry": null
+    },
+    {
+      "seed": "JN5D2HTN",
+      "entry": null
+    },
+    {
+      "seed": "JK1RJVCV",
+      "entry": null
+    },
+    {
+      "seed": "J65M7INE",
+      "entry": null
+    },
+    {
+      "seed": "J9ID5M0O",
+      "entry": null
+    },
+    {
+      "seed": "JHOY93A6",
+      "entry": null
+    },
+    {
+      "seed": "JUM699DH",
+      "entry": null
+    },
+    {
+      "seed": "J9EM004F",
+      "entry": null
+    },
+    {
+      "seed": "JHVG90AM",
+      "entry": null
+    },
+    {
+      "seed": "JQWJTSH9",
+      "entry": null
+    },
+    {
+      "seed": "JKRSEM00",
+      "entry": null
+    },
+    {
+      "seed": "JZAYVI0B",
+      "entry": null
+    },
+    {
+      "seed": "JEKJKR6V",
+      "entry": null
+    },
+    {
+      "seed": "JGZADC0J",
+      "entry": null
+    },
+    {
+      "seed": "JLMZQ0P1",
+      "entry": null
+    },
+    {
+      "seed": "JLV57G9N",
+      "entry": null
+    },
+    {
+      "seed": "JN2WRKLC",
+      "entry": null
+    },
+    {
+      "seed": "JRC39R48",
+      "entry": null
+    },
+    {
+      "seed": "JURL90LD",
+      "entry": null
+    }
+  ],
+  "natural_origins": 1552,
+  "sampled_worlds": 0,
+  "takes": 0,
+  "restores": 0,
+  "distinct_restored_entries": 0,
+  "effective_entries_by_rows": 0.0,
+  "rows_by_source_ante": {
+    "natural-0": 65,
+    "natural-1": 34621,
+    "natural-2": 44349,
+    "natural-3": 46800,
+    "natural-4": 41594,
+    "natural-5": 34139,
+    "natural-6": 25523,
+    "natural-7": 18977,
+    "natural-8": 16076
+  },
+  "rows_by_entry": {},
+  "ring": null
+}

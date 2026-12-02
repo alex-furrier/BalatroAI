@@ -1,0 +1,17 @@
+{
+  "execution_revision": "85f24ab9948355bf3b14db64023aa8ab1b9704d0",
+  "base_local_qualification": "bb10085e3d3d014c99789f90e0b296f66d264995",
+  "upstream": "227a83b75a53a277c4aeac2636b6c3f3a01fe823",
+  "loaded_sources_sha256": {
+    "engine-py/python/train_v3.py": "c0af34efc75912e598487e708d9a4068320d11a51104997570bc4c8ca196ffe2",
+    "engine-py/python/trajectory_audit.py": "eebcf2c6fecac7d21a6e97e88b639e15ce59102f24db22659d16238ee39fb82b",
+    "engine-py/src/lib.rs": "59180272f7a3cfde62ae3b902e46015e1d44ef42d4097e4dfa22de00b446dff0",
+    "qualification/gold_natural_scale.py": "35060f6e039ee3df622354ec4429ace0706d48bc4d4d55fcfccacf1c3026cb50",
+    "qualification/gold_midgame.py": "7d95b27b6a771a9dc829bbb1b930a1510437f4dd6f6a4f2572b5554e47861fee",
+    "qualification/gold_pilot_run.py": "0354d0533cfceb0773c91dc0cc17d1f6df697bf0db4e9bf3dd074f7278111168",
+    "qualification/local_eval.py": "ecbe47a3cc84539210a8af5cac68d7281fa636719dc53b881389f7f7239dcb5f",
+    "qualification/gold-natural-scale/PREFLIGHT.md": "9289aa34a76e85f6c4162139cb7a4f20ea4651ac456b97d25e03f5f2c394fad7",
+    "qualification/gold-natural-scale/evidence/registration.json": "9c179b9f3a080b3dd05e5e429758d7eaccd9cdabb3c80067ab55b794c81ae360"
+  },
+  "reserve_check": "The original coordinator enforced the cumulative hard deadline. A separate timed receipt verified evaluation headroom during the first fit. The reproduction coordinator additionally checks the projected second-fit time on entry."
+}

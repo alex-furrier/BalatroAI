@@ -1,0 +1,4 @@
+{
+  "checkpoint": "runs/gold-natural-scale-v1/fit_a/checkpoints/final.pt",
+  "sha256": "0702f21ef788ccad734c514a3372901a7aba446646a6fe16546864f36720010d"
+}

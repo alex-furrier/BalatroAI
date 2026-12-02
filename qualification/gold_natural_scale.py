@@ -139,6 +139,12 @@ def run(out):
         json.dump({"start_epoch": start, "budget_seconds": 3300}, f)
     fits = {}
     for fit in FITS:
+        if fits:
+            first_seconds = json.loads((out / "guards/fit_a.json").read_text())["wall_s"]
+            prior_eval = g.ROOT / "qualification/gold-midgame/evidence/guards/evaluation.json"
+            evaluation_reserve = 2 * json.loads(prior_eval.read_text())["wall_s"] + 60
+            if deadline - time.monotonic() < first_seconds + evaluation_reserve:
+                raise RuntimeError("Measured second-fit and evaluation time exceeds the remaining cap")
         g.guard(command(out, fit), out, fit, deadline, {"BALATRO_BENCH_RECEIPT": str(out / fit / "updates.jsonl")})
         fits[fit] = validate_model(out, fit, expected_decisions=TOTAL)
         g.write(out / "fits.json", fits)

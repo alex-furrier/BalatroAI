@@ -1,0 +1,776 @@
+{
+  "counts": {
+    "fit_a": {
+      "combined": {
+        "boss_clears": [
+          471,
+          411,
+          341,
+          287,
+          216,
+          164,
+          136,
+          115
+        ],
+        "decisions_replayed": 90490,
+        "deck_edits": 3361,
+        "edit_roots": 416,
+        "legal_use_decisions": 3438,
+        "loss_ante": {
+          "1": 41,
+          "2": 62,
+          "3": 69,
+          "4": 53,
+          "5": 71,
+          "6": 52,
+          "7": 28,
+          "8": 21
+        },
+        "loss_blind": {
+          "bl_arm": 10,
+          "bl_big": 97,
+          "bl_club": 6,
+          "bl_eye": 23,
+          "bl_final_acorn": 1,
+          "bl_final_heart": 3,
+          "bl_final_leaf": 1,
+          "bl_final_vessel": 11,
+          "bl_fish": 6,
+          "bl_flint": 12,
+          "bl_goad": 4,
+          "bl_head": 10,
+          "bl_hook": 5,
+          "bl_house": 7,
+          "bl_manacle": 8,
+          "bl_mark": 9,
+          "bl_mouth": 11,
+          "bl_needle": 15,
+          "bl_ox": 2,
+          "bl_pillar": 11,
+          "bl_plant": 3,
+          "bl_psychic": 7,
+          "bl_serpent": 2,
+          "bl_small": 86,
+          "bl_tooth": 8,
+          "bl_wall": 18,
+          "bl_water": 6,
+          "bl_wheel": 5,
+          "bl_window": 10
+        },
+        "n": 512,
+        "truncated": 0,
+        "uses": 2351,
+        "wins": 115
+      },
+      "dev_a": {
+        "boss_clears": [
+          236,
+          208,
+          169,
+          143,
+          112,
+          90,
+          72,
+          59
+        ],
+        "decisions_replayed": 45592,
+        "deck_edits": 1690,
+        "edit_roots": 205,
+        "legal_use_decisions": 1643,
+        "loss_ante": {
+          "1": 20,
+          "2": 29,
+          "3": 38,
+          "4": 26,
+          "5": 31,
+          "6": 22,
+          "7": 18,
+          "8": 13
+        },
+        "loss_blind": {
+          "bl_arm": 3,
+          "bl_big": 48,
+          "bl_club": 5,
+          "bl_eye": 14,
+          "bl_final_heart": 2,
+          "bl_final_leaf": 1,
+          "bl_final_vessel": 8,
+          "bl_fish": 3,
+          "bl_flint": 6,
+          "bl_goad": 2,
+          "bl_head": 5,
+          "bl_hook": 4,
+          "bl_house": 3,
+          "bl_mark": 5,
+          "bl_mouth": 3,
+          "bl_needle": 5,
+          "bl_ox": 1,
+          "bl_pillar": 5,
+          "bl_plant": 2,
+          "bl_psychic": 1,
+          "bl_small": 49,
+          "bl_tooth": 2,
+          "bl_wall": 8,
+          "bl_water": 2,
+          "bl_wheel": 3,
+          "bl_window": 7
+        },
+        "n": 256,
+        "truncated": 0,
+        "uses": 1123,
+        "wins": 59
+      },
+      "dev_b": {
+        "boss_clears": [
+          235,
+          203,
+          172,
+          144,
+          104,
+          74,
+          64,
+          56
+        ],
+        "decisions_replayed": 44898,
+        "deck_edits": 1671,
+        "edit_roots": 211,
+        "legal_use_decisions": 1795,
+        "loss_ante": {
+          "1": 21,
+          "2": 33,
+          "3": 31,
+          "4": 27,
+          "5": 40,
+          "6": 30,
+          "7": 10,
+          "8": 8
+        },
+        "loss_blind": {
+          "bl_arm": 7,
+          "bl_big": 49,
+          "bl_club": 1,
+          "bl_eye": 9,
+          "bl_final_acorn": 1,
+          "bl_final_heart": 1,
+          "bl_final_vessel": 3,
+          "bl_fish": 3,
+          "bl_flint": 6,
+          "bl_goad": 2,
+          "bl_head": 5,
+          "bl_hook": 1,
+          "bl_house": 4,
+          "bl_manacle": 8,
+          "bl_mark": 4,
+          "bl_mouth": 8,
+          "bl_needle": 10,
+          "bl_ox": 1,
+          "bl_pillar": 6,
+          "bl_plant": 1,
+          "bl_psychic": 6,
+          "bl_serpent": 2,
+          "bl_small": 37,
+          "bl_tooth": 6,
+          "bl_wall": 10,
+          "bl_water": 4,
+          "bl_wheel": 2,
+          "bl_window": 3
+        },
+        "n": 256,
+        "truncated": 0,
+        "uses": 1228,
+        "wins": 56
+      }
+    },
+    "fit_b": {
+      "combined": {
+        "boss_clears": [
+          472,
+          404,
+          336,
+          273,
+          200,
+          165,
+          131,
+          109
+        ],
+        "decisions_replayed": 87662,
+        "deck_edits": 3350,
+        "edit_roots": 413,
+        "legal_use_decisions": 3353,
+        "loss_ante": {
+          "1": 41,
+          "2": 68,
+          "3": 69,
+          "4": 61,
+          "5": 73,
+          "6": 35,
+          "7": 34,
+          "8": 22
+        },
+        "loss_blind": {
+          "bl_arm": 13,
+          "bl_big": 93,
+          "bl_club": 6,
+          "bl_eye": 21,
+          "bl_final_bell": 2,
+          "bl_final_heart": 10,
+          "bl_final_leaf": 1,
+          "bl_final_vessel": 7,
+          "bl_fish": 14,
+          "bl_flint": 7,
+          "bl_goad": 7,
+          "bl_head": 11,
+          "bl_hook": 6,
+          "bl_house": 7,
+          "bl_manacle": 8,
+          "bl_mark": 11,
+          "bl_mouth": 7,
+          "bl_needle": 19,
+          "bl_pillar": 13,
+          "bl_plant": 4,
+          "bl_psychic": 8,
+          "bl_serpent": 1,
+          "bl_small": 78,
+          "bl_tooth": 8,
+          "bl_wall": 20,
+          "bl_water": 7,
+          "bl_wheel": 8,
+          "bl_window": 6
+        },
+        "n": 512,
+        "truncated": 0,
+        "uses": 2328,
+        "wins": 109
+      },
+      "dev_a": {
+        "boss_clears": [
+          238,
+          205,
+          170,
+          135,
+          103,
+          88,
+          67,
+          58
+        ],
+        "decisions_replayed": 44127,
+        "deck_edits": 1666,
+        "edit_roots": 208,
+        "legal_use_decisions": 1587,
+        "loss_ante": {
+          "1": 19,
+          "2": 32,
+          "3": 36,
+          "4": 34,
+          "5": 32,
+          "6": 15,
+          "7": 21,
+          "8": 9
+        },
+        "loss_blind": {
+          "bl_arm": 6,
+          "bl_big": 47,
+          "bl_club": 3,
+          "bl_eye": 12,
+          "bl_final_heart": 3,
+          "bl_final_leaf": 1,
+          "bl_final_vessel": 4,
+          "bl_fish": 10,
+          "bl_flint": 4,
+          "bl_goad": 4,
+          "bl_head": 4,
+          "bl_hook": 4,
+          "bl_house": 4,
+          "bl_manacle": 2,
+          "bl_mark": 6,
+          "bl_mouth": 3,
+          "bl_needle": 7,
+          "bl_pillar": 4,
+          "bl_plant": 2,
+          "bl_psychic": 1,
+          "bl_small": 47,
+          "bl_tooth": 3,
+          "bl_wall": 7,
+          "bl_water": 4,
+          "bl_wheel": 3,
+          "bl_window": 3
+        },
+        "n": 256,
+        "truncated": 0,
+        "uses": 1119,
+        "wins": 58
+      },
+      "dev_b": {
+        "boss_clears": [
+          234,
+          199,
+          166,
+          138,
+          97,
+          77,
+          64,
+          51
+        ],
+        "decisions_replayed": 43535,
+        "deck_edits": 1684,
+        "edit_roots": 205,
+        "legal_use_decisions": 1766,
+        "loss_ante": {
+          "1": 22,
+          "2": 36,
+          "3": 33,
+          "4": 27,
+          "5": 41,
+          "6": 20,
+          "7": 13,
+          "8": 13
+        },
+        "loss_blind": {
+          "bl_arm": 7,
+          "bl_big": 46,
+          "bl_club": 3,
+          "bl_eye": 9,
+          "bl_final_bell": 2,
+          "bl_final_heart": 7,
+          "bl_final_vessel": 3,
+          "bl_fish": 4,
+          "bl_flint": 3,
+          "bl_goad": 3,
+          "bl_head": 7,
+          "bl_hook": 2,
+          "bl_house": 3,
+          "bl_manacle": 6,
+          "bl_mark": 5,
+          "bl_mouth": 4,
+          "bl_needle": 12,
+          "bl_pillar": 9,
+          "bl_plant": 2,
+          "bl_psychic": 7,
+          "bl_serpent": 1,
+          "bl_small": 31,
+          "bl_tooth": 5,
+          "bl_wall": 13,
+          "bl_water": 3,
+          "bl_wheel": 5,
+          "bl_window": 3
+        },
+        "n": 256,
+        "truncated": 0,
+        "uses": 1209,
+        "wins": 51
+      }
+    },
+    "frozen": {
+      "combined": {
+        "boss_clears": [
+          470,
+          412,
+          350,
+          289,
+          215,
+          165,
+          133,
+          112
+        ],
+        "decisions_replayed": 88861,
+        "deck_edits": 3309,
+        "edit_roots": 422,
+        "legal_use_decisions": 3413,
+        "loss_ante": {
+          "1": 42,
+          "2": 59,
+          "3": 62,
+          "4": 61,
+          "5": 73,
+          "6": 50,
+          "7": 32,
+          "8": 21
+        },
+        "loss_blind": {
+          "bl_arm": 13,
+          "bl_big": 85,
+          "bl_club": 9,
+          "bl_eye": 17,
+          "bl_final_bell": 1,
+          "bl_final_heart": 7,
+          "bl_final_vessel": 10,
+          "bl_fish": 12,
+          "bl_flint": 8,
+          "bl_goad": 5,
+          "bl_head": 7,
+          "bl_hook": 5,
+          "bl_house": 4,
+          "bl_manacle": 7,
+          "bl_mark": 10,
+          "bl_mouth": 15,
+          "bl_needle": 16,
+          "bl_ox": 3,
+          "bl_pillar": 11,
+          "bl_plant": 7,
+          "bl_psychic": 6,
+          "bl_serpent": 1,
+          "bl_small": 92,
+          "bl_tooth": 5,
+          "bl_wall": 21,
+          "bl_water": 9,
+          "bl_wheel": 7,
+          "bl_window": 7
+        },
+        "n": 512,
+        "truncated": 0,
+        "uses": 2359,
+        "wins": 112
+      },
+      "dev_a": {
+        "boss_clears": [
+          233,
+          205,
+          169,
+          135,
+          103,
+          82,
+          65,
+          54
+        ],
+        "decisions_replayed": 42714,
+        "deck_edits": 1580,
+        "edit_roots": 207,
+        "legal_use_decisions": 1490,
+        "loss_ante": {
+          "1": 23,
+          "2": 28,
+          "3": 36,
+          "4": 35,
+          "5": 31,
+          "6": 21,
+          "7": 17,
+          "8": 11
+        },
+        "loss_blind": {
+          "bl_arm": 3,
+          "bl_big": 47,
+          "bl_club": 6,
+          "bl_eye": 9,
+          "bl_final_heart": 3,
+          "bl_final_vessel": 6,
+          "bl_fish": 7,
+          "bl_flint": 4,
+          "bl_goad": 1,
+          "bl_head": 4,
+          "bl_hook": 4,
+          "bl_manacle": 1,
+          "bl_mark": 5,
+          "bl_mouth": 5,
+          "bl_needle": 8,
+          "bl_ox": 2,
+          "bl_pillar": 5,
+          "bl_plant": 3,
+          "bl_psychic": 1,
+          "bl_serpent": 1,
+          "bl_small": 57,
+          "bl_tooth": 3,
+          "bl_wall": 7,
+          "bl_water": 3,
+          "bl_wheel": 3,
+          "bl_window": 4
+        },
+        "n": 256,
+        "truncated": 0,
+        "uses": 1044,
+        "wins": 54
+      },
+      "dev_b": {
+        "boss_clears": [
+          237,
+          207,
+          181,
+          154,
+          112,
+          83,
+          68,
+          58
+        ],
+        "decisions_replayed": 46147,
+        "deck_edits": 1729,
+        "edit_roots": 215,
+        "legal_use_decisions": 1923,
+        "loss_ante": {
+          "1": 19,
+          "2": 31,
+          "3": 26,
+          "4": 26,
+          "5": 42,
+          "6": 29,
+          "7": 15,
+          "8": 10
+        },
+        "loss_blind": {
+          "bl_arm": 10,
+          "bl_big": 38,
+          "bl_club": 3,
+          "bl_eye": 8,
+          "bl_final_bell": 1,
+          "bl_final_heart": 4,
+          "bl_final_vessel": 4,
+          "bl_fish": 5,
+          "bl_flint": 4,
+          "bl_goad": 4,
+          "bl_head": 3,
+          "bl_hook": 1,
+          "bl_house": 4,
+          "bl_manacle": 6,
+          "bl_mark": 5,
+          "bl_mouth": 10,
+          "bl_needle": 8,
+          "bl_ox": 1,
+          "bl_pillar": 6,
+          "bl_plant": 4,
+          "bl_psychic": 5,
+          "bl_small": 35,
+          "bl_tooth": 2,
+          "bl_wall": 14,
+          "bl_water": 6,
+          "bl_wheel": 4,
+          "bl_window": 3
+        },
+        "n": 256,
+        "truncated": 0,
+        "uses": 1315,
+        "wins": 58
+      }
+    }
+  },
+  "fund_fresh_confirmation": false,
+  "paired_vs_release": {
+    "fit_a": [
+      {
+        "boss": 1,
+        "ci95": [
+          -0.013671875,
+          0.017578125
+        ],
+        "delta": 0.001953125,
+        "fit_only": 8,
+        "release_only": 7
+      },
+      {
+        "boss": 2,
+        "ci95": [
+          -0.0234375,
+          0.021484375
+        ],
+        "delta": -0.001953125,
+        "fit_only": 17,
+        "release_only": 18
+      },
+      {
+        "boss": 3,
+        "ci95": [
+          -0.048828125,
+          0.013671875
+        ],
+        "delta": -0.017578125,
+        "fit_only": 29,
+        "release_only": 38
+      },
+      {
+        "boss": 4,
+        "ci95": [
+          -0.0390625,
+          0.03125
+        ],
+        "delta": -0.00390625,
+        "fit_only": 42,
+        "release_only": 44
+      },
+      {
+        "boss": 5,
+        "ci95": [
+          -0.03515625,
+          0.0390625
+        ],
+        "delta": 0.001953125,
+        "fit_only": 47,
+        "release_only": 46
+      },
+      {
+        "boss": 6,
+        "ci95": [
+          -0.03515625,
+          0.03125
+        ],
+        "delta": -0.001953125,
+        "fit_only": 39,
+        "release_only": 40
+      },
+      {
+        "boss": 7,
+        "ci95": [
+          -0.0234375,
+          0.03515625
+        ],
+        "delta": 0.005859375,
+        "fit_only": 32,
+        "release_only": 29
+      },
+      {
+        "boss": 8,
+        "ci95": [
+          -0.0234375,
+          0.03515625
+        ],
+        "delta": 0.005859375,
+        "fit_only": 31,
+        "release_only": 28
+      }
+    ],
+    "fit_b": [
+      {
+        "boss": 1,
+        "ci95": [
+          -0.009765625,
+          0.017578125
+        ],
+        "delta": 0.00390625,
+        "fit_only": 8,
+        "release_only": 6
+      },
+      {
+        "boss": 2,
+        "ci95": [
+          -0.0390625,
+          0.0078125
+        ],
+        "delta": -0.015625,
+        "fit_only": 15,
+        "release_only": 23
+      },
+      {
+        "boss": 3,
+        "ci95": [
+          -0.05859375,
+          0.00390625
+        ],
+        "delta": -0.02734375,
+        "fit_only": 27,
+        "release_only": 41
+      },
+      {
+        "boss": 4,
+        "ci95": [
+          -0.06640625,
+          0.0020019531249957367
+        ],
+        "delta": -0.03125,
+        "fit_only": 33,
+        "release_only": 49
+      },
+      {
+        "boss": 5,
+        "ci95": [
+          -0.0625,
+          0.00390625
+        ],
+        "delta": -0.029296875,
+        "fit_only": 33,
+        "release_only": 48
+      },
+      {
+        "boss": 6,
+        "ci95": [
+          -0.03125,
+          0.03125
+        ],
+        "delta": 0.0,
+        "fit_only": 33,
+        "release_only": 33
+      },
+      {
+        "boss": 7,
+        "ci95": [
+          -0.033203125,
+          0.025390625
+        ],
+        "delta": -0.00390625,
+        "fit_only": 29,
+        "release_only": 31
+      },
+      {
+        "boss": 8,
+        "ci95": [
+          -0.033203125,
+          0.021484375
+        ],
+        "delta": -0.005859375,
+        "fit_only": 23,
+        "release_only": 26
+      }
+    ],
+    "mean": [
+      {
+        "boss": 1,
+        "ci95": [
+          -0.0087890625,
+          0.015625
+        ],
+        "delta": 0.0029296875
+      },
+      {
+        "boss": 2,
+        "ci95": [
+          -0.02734375,
+          0.0107421875
+        ],
+        "delta": -0.0087890625
+      },
+      {
+        "boss": 3,
+        "ci95": [
+          -0.0498046875,
+          0.0048828125
+        ],
+        "delta": -0.0224609375
+      },
+      {
+        "boss": 4,
+        "ci95": [
+          -0.0478515625,
+          0.0126953125
+        ],
+        "delta": -0.017578125
+      },
+      {
+        "boss": 5,
+        "ci95": [
+          -0.044921875,
+          0.017578125
+        ],
+        "delta": -0.013671875
+      },
+      {
+        "boss": 6,
+        "ci95": [
+          -0.0283203125,
+          0.02734375
+        ],
+        "delta": -0.0009765625
+      },
+      {
+        "boss": 7,
+        "ci95": [
+          -0.0234375,
+          0.0263671875
+        ],
+        "delta": 0.0009765625
+      },
+      {
+        "boss": 8,
+        "ci95": [
+          -0.0234375,
+          0.0234375
+        ],
+        "delta": 0.0
+      }
+    ]
+  }
+}

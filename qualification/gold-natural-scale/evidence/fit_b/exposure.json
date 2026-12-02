@@ -1,0 +1,156 @@
+{
+  "steps": 262144,
+  "positive_reward_rows": {
+    "natural": 332
+  },
+  "eligible_resets": 0,
+  "frontiers": [
+    {
+      "seed": "KZUHK2V3",
+      "entry": null
+    },
+    {
+      "seed": "KW67NBO7",
+      "entry": null
+    },
+    {
+      "seed": "KRYRU2Z6",
+      "entry": null
+    },
+    {
+      "seed": "KSD2MU89",
+      "entry": null
+    },
+    {
+      "seed": "K5H1RPC3",
+      "entry": null
+    },
+    {
+      "seed": "K56KAGZB",
+      "entry": null
+    },
+    {
+      "seed": "K967VM4A",
+      "entry": null
+    },
+    {
+      "seed": "KLGY4D6A",
+      "entry": null
+    },
+    {
+      "seed": "KFUTJ7WY",
+      "entry": null
+    },
+    {
+      "seed": "KQZ3RF3O",
+      "entry": null
+    },
+    {
+      "seed": "K9ODMAIK",
+      "entry": null
+    },
+    {
+      "seed": "KIL8P1JJ",
+      "entry": null
+    },
+    {
+      "seed": "KPTFDD70",
+      "entry": null
+    },
+    {
+      "seed": "KYY6H40B",
+      "entry": null
+    },
+    {
+      "seed": "KG2ZPTTK",
+      "entry": null
+    },
+    {
+      "seed": "KWN630VT",
+      "entry": null
+    },
+    {
+      "seed": "K65Y8L5S",
+      "entry": null
+    },
+    {
+      "seed": "KCS6AP2G",
+      "entry": null
+    },
+    {
+      "seed": "KFZKH1B4",
+      "entry": null
+    },
+    {
+      "seed": "KWEG1AVF",
+      "entry": null
+    },
+    {
+      "seed": "K5PWIZDY",
+      "entry": null
+    },
+    {
+      "seed": "K736D396",
+      "entry": null
+    },
+    {
+      "seed": "KXE85LZB",
+      "entry": null
+    },
+    {
+      "seed": "KQY3RX3P",
+      "entry": null
+    },
+    {
+      "seed": "KAIOTRFS",
+      "entry": null
+    },
+    {
+      "seed": "K2Q7ASHP",
+      "entry": null
+    },
+    {
+      "seed": "KSJ9497U",
+      "entry": null
+    },
+    {
+      "seed": "K0ASGMX2",
+      "entry": null
+    },
+    {
+      "seed": "KFOT8AEV",
+      "entry": null
+    },
+    {
+      "seed": "K8CY603Z",
+      "entry": null
+    },
+    {
+      "seed": "KZWZDR4G",
+      "entry": null
+    },
+    {
+      "seed": "KPTSPDD0",
+      "entry": null
+    }
+  ],
+  "natural_origins": 1545,
+  "sampled_worlds": 0,
+  "takes": 0,
+  "restores": 0,
+  "distinct_restored_entries": 0,
+  "effective_entries_by_rows": 0.0,
+  "rows_by_source_ante": {
+    "natural-0": 82,
+    "natural-1": 34867,
+    "natural-2": 44827,
+    "natural-3": 47357,
+    "natural-4": 42063,
+    "natural-5": 33571,
+    "natural-6": 24814,
+    "natural-7": 18706,
+    "natural-8": 15857
+  },
+  "rows_by_entry": {},
+  "ring": null
+}

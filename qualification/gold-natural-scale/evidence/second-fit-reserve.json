@@ -1,0 +1,10 @@
+{
+  "decisions_first_fit": 245760,
+  "elapsed_seconds": 971.5611987113953,
+  "projected_wall_s_per_fit": 1036.3319452921548,
+  "remaining_cap_s": 2328.4388012886047,
+  "remaining_first_s": 64.77074658075958,
+  "protected_eval_s": 918.1764395870268,
+  "headroom_s": 309.15966982866325,
+  "feasible": true
+}
