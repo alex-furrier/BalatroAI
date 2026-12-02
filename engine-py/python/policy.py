@@ -1574,6 +1574,9 @@ class BalatroPolicy(nn.Module):
                                     pv["f_d"] if pv else None, is_play, w_sel, b_sel)
         sub_logits = _masked_categorical(
             sub_logits, torch.where(is_play.unsqueeze(-1), play_m, disc_m))
+        observer = getattr(self, "_observe_subset_logits", None)
+        if observer is not None:
+            observer(sub_logits.detach(), disc_m.detach())
 
         # ---- stage 2b: pointer heads (dense, row-selected) --------------
         # Q for the 8 trunk-queried heads in ONE projection (weights are
