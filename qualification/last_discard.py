@@ -219,9 +219,10 @@ def act(policy, arr):
     return O.ipack_rows(ip.numpy())
 
 
-def twins(vec, arr, origins, handles):
+def twins(vec, arr, origins, handles, policy):
     # A second hidden deck permutation must yield the same public decision and first
     # transition after re-determinizing to a common third world.
+    variation = 0
     for j in range(0, len(origins), N//2):
         roots = origins[j:j+N//2]
         lanes = list(range(len(roots)))
@@ -233,7 +234,16 @@ def twins(vec, arr, origins, handles):
         ws = [world(x["view"], "twin", 1) for x in roots]
         vec.restore(both, hs+variants, ws+ws)
         assert all(public_hash(arr,i)==public_hash(arr,i+n)==x["view"] for i,x in enumerate(roots))
-        commands = np.tile(pack_action(0), (N,1))
+        captured = []
+        policy._observe_subset_logits = lambda logits, legal: captured.append((logits.numpy(),legal.numpy()))
+        predicted = act(policy,arr)
+        del policy._observe_subset_logits
+        scores, legal = captured[0]
+        for i,x in enumerate(roots):
+            for lane in (i,i+n):
+                ordered = sorted(np.flatnonzero(legal[lane]), key=lambda s:(-float(scores[lane,s]),s))[:4]
+                assert ordered == x["offered"] and predicted[lane,0] == DISCARD
+        commands = predicted.copy()
         for i,x in enumerate(roots):
             commands[i] = commands[i+n] = pack_action(x["offered"][0])
         O.step_rows(vec, commands)
@@ -241,7 +251,15 @@ def twins(vec, arr, origins, handles):
         for i in lanes:
             assert public_hash(arr,i) == public_hash(arr,i+n)
             assert all(arr[k][i]==arr[k][i+n] for k in ("reward","blind_cleared","terminated","truncated","final_won"))
+        vec.restore(both, hs+hs, ws+[world(x["view"],"twin",2) for x in roots])
+        positive = act(policy, arr)
+        positive[both] = commands[both]
+        O.step_rows(vec,positive)
+        assert not arr["fallback"][both].any()
+        variation += sum(public_hash(arr,i) != public_hash(arr,i+n) for i in lanes)
         vec.free_snapshots(variants)
+    assert variation > 0
+    return variation
 
 
 @torch.inference_mode()
@@ -256,8 +274,9 @@ def branch(scoring=False):
     arr = vec.buffers()
     handles = O.rebuild_roots(vec, arr, origins, N)
     vec.set_hold(list(range(N)), True)
+    variation = 0
     if not scoring:
-        twins(vec, arr, origins, handles)
+        variation = twins(vec, arr, origins, handles, policy)
     domain = "score" if scoring else "select"
     jobs = []
     seeds_used = set()
@@ -268,6 +287,15 @@ def branch(scoring=False):
             assert ws not in seeds_used
             seeds_used.add(ws)
             jobs.extend((x["root"], w, ws, sub) for sub in options)
+    # Repeat the entire planning choice on an outcome-blind fixture after changing
+    # its hidden starting state. Share exactly the original planning draws.
+    if not scoring:
+        for panel in PANELS:
+            for x in [o for o in origins if o["panel"]==panel][:4]:
+                twin="twin/"+x["root"]
+                vec.restore([0],[handles[x["root"]]],[world(x["view"],"twin",3)])
+                handles[twin]=vec.snapshot(0); table[twin]=x
+                jobs.extend((twin,w,world(x["view"],domain,w),s) for w in range(16) for s in x["offered"])
     live = [None]*N
     first = np.zeros(N,bool); cleared = np.zeros(N,bool); steps = np.zeros(N,int)
     record = []
@@ -290,7 +318,7 @@ def branch(scoring=False):
     fill(range(N))
     while any(x is not None for x in live):
         valid = np.array([x is not None for x in live])
-        actions = np.tile(pack_action(0),(N,1)) if np.all(first[valid]) else act(policy,arr)
+        actions = np.tile(pack_action(0),(N,1)) if valid.all() and first.all() else act(policy,arr)
         for i in np.flatnonzero(valid & first):
             actions[i] = pack_action(live[i][3])
         first[:] = False
@@ -307,9 +335,19 @@ def branch(scoring=False):
                                won=int(arr["final_won"][i]) if scoring else None))
         fill(finished.tolist())
     assert len(record)==len(jobs)
+    checks=[r for r in record if r["root"].startswith("twin/")]
+    check_steps=sum(r["steps"] for r in checks)
+    if checks:
+        record=[r for r in record if not r["root"].startswith("twin/")]
+        normal={(r["root"],r["w"],r["sub"]):r for r in record}
+        for r in checks:
+            normal_row=normal[r["root"].split("/")[1],r["w"],r["sub"]]
+            assert (r["world"],r["clear"],r["steps"]) == (normal_row["world"],normal_row["clear"],normal_row["steps"])
     g.write(OUT / (domain+"-outcomes.json"),record)
-    g.write(OUT / (domain+"-cost.json"),dict(jobs=len(jobs),decisions=sum(x["steps"] for x in record),
-                                             rollout_wall_s=time.monotonic()-start,hidden_twin_origins=len(origins) if not scoring else 0))
+    g.write(OUT / (domain+"-cost.json"),dict(jobs=len(record),decisions=sum(x["steps"] for x in record),
+                                             rollout_wall_s=time.monotonic()-start,hidden_twin_origins=len(origins) if not scoring else 0,
+                                             twin_choice_comparisons=len(checks),twin_choice_decisions=check_steps,
+                                             distinct_key_post_discard_variations=variation))
     if not scoring:
         votes=Counter()
         for row in record:

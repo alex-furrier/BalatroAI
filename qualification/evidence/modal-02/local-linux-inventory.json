@@ -1,0 +1,15 @@
+{
+  "scope": "Read-only offline inspection on the M1 Max, 2026-12-02 UTC",
+  "local_vm": "Existing Colima Linux aarch64, Docker API 1.54",
+  "python_in_guest": "3.12.3",
+  "uv_in_guest": null,
+  "uv_checked": "command -v, /usr/bin/uv, /usr/local/bin/uv, /opt/uv/bin/uv and guest ~/.local/bin/uv",
+  "needed": "Linux x86_64, CPython 3.12.13 and uv 0.11.29 with the project's index metadata available offline",
+  "pinned_rust_image_cached": false,
+  "pinned_rust_image_lookup": "No such image: rust@sha256:1d33950f982ca6411f5e0ee4850be46e03f066f1a9efaeb41922a0e59497c9c2",
+  "general_docker_image_inventory": "Timed out after 9 s on the local Unix socket; full inventory unknown",
+  "resolver_was_run_in_guest": false,
+  "linux_lock_difference": null,
+  "external_jobs": 0,
+  "limitations": "Only the existing personal VM and local stock image caches were checked. Index resolution on the previous builders remains unexplained."
+}
