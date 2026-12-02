@@ -696,6 +696,9 @@ def build_parser() -> argparse.ArgumentParser:
     g = ap.add_argument_group("ppo")
     g.add_argument("--batch", type=int, default=8192, help="effective minibatch (one optimizer step)")
     g.add_argument("--micro-batch", type=int, default=2048, help="max samples per backward pass")
+    g.add_argument("--origin-stream", default="", help="Explicit fresh origins and lineage accounting for a controlled comparison")
+    g.add_argument("--external-evaluation",action="store_true",help="Evaluation is managed by a separate fixed-panel runner")
+    g.add_argument("--torch-threads",type=int,default=2)
     g.add_argument("--n-epochs", type=int, default=1)
     g.add_argument("--lr", type=float, default=3e-4)
     g.add_argument("--lr-final-frac", type=float, default=0.1)
@@ -847,7 +850,9 @@ def main() -> int:
         return EXIT_NO_MEMORY
     if args.priority == "below":
         lower_priority()
-    torch.set_num_threads(2)
+    torch.set_num_threads(args.torch_threads)
+    if args.origin_stream:
+        torch.set_num_interop_threads(1)
     run_dir = Path(args.run_dir).resolve()
     (run_dir / "checkpoints").mkdir(parents=True, exist_ok=True)
 
@@ -1016,8 +1021,15 @@ def main() -> int:
     vec = be.BalatroVecEnv(N, env_cfg, threads=args.threads)
     host, arrays = P.alloc_buffers(N)
     vec.bind_buffers(arrays)
-    rng = random.Random(int.from_bytes(os.urandom(8), "little"))
-    vec.reset_arrays([rng.getrandbits(31) for _ in range(N)])
+    lineage = None
+    if args.origin_stream:
+        if args.curr_prob or args.resume:
+            raise ValueError("Controlled origin streams require a fresh fit without adaptive seed replay")
+        from trajectory_audit import TrajectoryAudit
+        lineage = TrajectoryAudit(vec, arrays, args.origin_stream, run_dir, N, args.total_steps)
+    else:
+        rng = random.Random(int.from_bytes(os.urandom(8), "little"))
+        vec.reset_arrays([rng.getrandbits(31) for _ in range(N)])
     obs_host = P.obs_dict(arrays["obs_f"], arrays["obs_i"])
 
     actor = PackedActor(policy, host, device, amp_dtype, greedy=False,
@@ -1170,7 +1182,7 @@ def main() -> int:
             save("best.pt", with_optim=False, averaged=True)
 
     t_start = time.time()
-    if args.eval_at_start and not (run_dir / "checkpoints" / "latest.pt").exists():
+    if not args.external_evaluation and args.eval_at_start and not (run_dir / "checkpoints" / "latest.pt").exists():
         do_eval()
     # Align to the schedule so a resume (yield / crash) does not postpone the
     # next eval or snapshot by up to a full interval.
@@ -1206,6 +1218,8 @@ def main() -> int:
         if sl is not None:
             sl.begin_rollout()
         for t in range(T):
+            if lineage is not None:
+                lineage.before()
             ta = time.perf_counter()
             if wall_on:
                 # where the rows of this rollout come from (the states the actions are taken in)
@@ -1256,6 +1270,8 @@ def main() -> int:
             except Exception as exc:
                 dump_step_failure(exc, run_dir, global_step, t, arrays, actor, ipn, log)
                 raise
+            if lineage is not None:
+                lineage.after(obs_host)
             n_fallback += int(arrays["fallback"].sum())
             done = stats.step(arrays) if sl is None else stats.step(arrays, sl.excl)
             fin = ()
@@ -1409,6 +1425,8 @@ def main() -> int:
             clean_updates = 0
             log(f"[oom] micro-batch restored -> {micro}")
 
+        if lineage is not None:
+            lineage.flush()
         m = stats.means()
         t_tot = time.perf_counter() - t_roll0
         sps = total / t_tot
@@ -1448,7 +1466,7 @@ def main() -> int:
             save("nan_latest.pt")
             return 2
 
-        if global_step - last_eval >= args.eval_every:
+        if not args.external_evaluation and global_step - last_eval >= args.eval_every:
             last_eval = global_step
             do_eval()
         if global_step - last_snap >= args.snap_every:
@@ -1458,7 +1476,7 @@ def main() -> int:
             last_ckpt_t = time.time()
             save("latest.pt")     # resume point for the supervisor (crash / yield)
 
-    if last_eval != global_step:      # not already evaluated at this very step
+    if not args.external_evaluation and last_eval != global_step:      # not already evaluated at this very step
         do_eval()
     save("final.pt")
     save("final_model.pt", with_optim=False, averaged=True)

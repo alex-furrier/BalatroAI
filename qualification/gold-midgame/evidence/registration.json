@@ -1,0 +1,53 @@
+{
+  "eval": "raw final.pt; 128+128 paired natural Gold, greedy and guard disabled",
+  "gold": {
+    "auto_card_order": true,
+    "auto_order": true,
+    "deck": "red",
+    "obs_version": 5,
+    "ordered_targets": true,
+    "reward_blind_base": 0,
+    "reward_boss_extra": 0,
+    "reward_loss_frac_scale": 0,
+    "reward_post_goal_ante": 0,
+    "reward_win_bonus": 1,
+    "stake": 8,
+    "unlock_mode": "random"
+  },
+  "optimizer_seed": 1202307,
+  "origin_streams": {
+    "dev_a": {
+      "count": 128,
+      "sha256": "0a589d03278b409c040fbe3829819409a5c513b0548d67967df250ca48676d11"
+    },
+    "dev_b": {
+      "count": 128,
+      "sha256": "f9551bb7354ece3a99b8897fd4d70b086b3c7c28ff127e6d3123764218412677"
+    },
+    "probe": {
+      "count": 16416,
+      "sha256": "54437c01bb0c7a45e75b6d97e55db0c356a9222db2445b910a833a54f961906d"
+    },
+    "train": {
+      "count": 65568,
+      "sha256": "7f08d5764b49151869e58dc0b65201620f9dd9500db213c6e6082863e1b4552f"
+    }
+  },
+  "protected_roots_checked": 128,
+  "training_decisions_per_arm": 65536,
+  "wall": {
+    "antes": [
+      3,
+      6
+    ],
+    "cap": 1024,
+    "prob": 0.25,
+    "resample": true,
+    "seed": 202612023,
+    "stakes": [
+      8
+    ],
+    "take": 1.0
+  },
+  "weights_sha256": "21eca8a011500dc114d8085c2bfd73d108d9ec9891b042813926e28250f6c1f0"
+}

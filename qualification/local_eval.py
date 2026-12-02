@@ -62,10 +62,12 @@ class Tape:
         self.checks.append(np.frombuffer(digest(arrays, active), dtype="u1"))
 
 
-def verify(path):
+def verify(path, threads=2):
     with np.load(path, allow_pickle=False) as z:
         seeds = z["seeds"].tolist()
-        engine = be.BalatroVecEnv(len(seeds), json.loads(str(z["config"])), threads=2)
+        engine = be.BalatroVecEnv(
+            len(seeds), json.loads(str(z["config"])), threads=threads
+        )
         arrays = engine.buffers()
         engine.reset_arrays(seeds)
         for t, (cmd, live, h) in enumerate(

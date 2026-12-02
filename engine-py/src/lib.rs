@@ -2581,6 +2581,14 @@ impl BalatroVecEnv {
         Ok(Some(d))
     }
 
+    /// Snapshot entry IDs for the last step, paired with lane indices (audit only).
+    fn wall_events(&self) -> (Vec<(usize, u64)>, Vec<(usize, u64)>) {
+        match &self.core.wall {
+            Some(w) => (w.last_taken.clone(), w.last_restored.clone()),
+            None => (Vec::new(), Vec::new()),
+        }
+    }
+
     /// The seed each env is currently playing (list of N strings).
     fn current_seeds(&self) -> Vec<String> {
         self.core.slots.iter().map(|s| s.core.seed.clone()).collect()
