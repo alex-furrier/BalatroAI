@@ -89,6 +89,7 @@ def main():
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--white", type=int, default=64)
     ap.add_argument("--gold", type=int, default=32)
+    ap.add_argument("--seed-namespace", default="Forkei-transfer-dec02-v1")
     args = ap.parse_args()
     assert hashlib.sha256(args.weights.read_bytes()).hexdigest() == CHECKSUM
     os.environ["TORCH_FORCE_WEIGHTS_ONLY_LOAD"] = "1"
@@ -99,7 +100,7 @@ def main():
     report = {}
     for stake, n in [(1, args.white), (8, args.gold)]:
         seeds = [
-            hashlib.sha256(f"Forkei-transfer-dec02-v1/{i}".encode())
+            hashlib.sha256(f"{args.seed_namespace}/{i}".encode())
             .hexdigest()[:8]
             .upper()
             for i in range(n)

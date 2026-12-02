@@ -2,6 +2,8 @@
 
 This directory attaches a reproducible evaluation and training benchmark to Forkei/BalatroAI. Use the [measured migration comparison](MIGRATION.md), [independent strategy and source review](../docs/INDEPENDENT_TRANSFER_REVIEW.md) and [Modal plan, price and approval boundary](MODAL.md). The parent BalatroNET Metal checkout is a separate historical archive with its own commits, checkpoints and simulator. None of those models are load-compatible with this trainer.
 
+The second handoff adds the [measured CPU and MPS comparison](HARDWARE_COMPARISON.md) and [frozen-policy Gold audit](STRONG_POLICY_AUDIT.md). The updated source and state live inside the sibling directory `Forkei-handoff-v2`. Original v1 bundles and receipts remain separately preserved. In the v2 state archive the checkpoint is the CPU matched-profile step 28,672, with 56 optimizer/EMA steps. Its manifest explicitly identifies the originating device, schedule and saved state.
+
 ## Versions and attribution
 
 Upstream `master` was verified at `227a83b75a53a277c4aeac2636b6c3f3a01fe823`. Release `v0.1.0` points to `b2ee6a64c26cd55daea815b1a10dfd521bd6a213`. The engine, expert and Python wrapper trees are identical between them. Only the README and replay-mod files changed. The original MIT license is included. It covers the repository code; Balatro and its game assets belong to their respective owners. The released checkpoint is downloadable from the author's release; attribution and its manifest are retained. This bundle includes source, action tapes and metrics. [Source](https://github.com/Forkei/BalatroAI/tree/227a83b75a53a277c4aeac2636b6c3f3a01fe823) · [MIT license](../LICENSE) · [Weights](https://github.com/Forkei/BalatroAI/releases/tag/v0.1.0)
@@ -45,7 +47,7 @@ The named qualification seeds are now disclosed replay fixtures. Fresh promotion
 .venv/bin/python qualification/bench.py --device cuda --weights runs/weights/balatroai-net-SP320M.pt --out runs/portability/ppo-cuda
 ```
 
-Every benchmark requires a fresh output directory. The only change to the upstream trainer is an opt-in receipt emitted at its existing synchronized PPO boundary. The short CPU smoke and the longer CUDA benchmark use different sizes. Use identical shapes, precision, threads and measured windows for any subsequent hardware speedup claim.
+Every benchmark requires a fresh output directory. The local changes to the upstream trainer add opt-in timings, an explicit TF32 switch for the matched profile, and MPS synchronization at measurement boundaries. The short CPU smoke and the longer CUDA benchmark use different sizes. Use identical shapes, precision, threads and measured windows for any subsequent hardware speedup claim.
 
 ## Checkpoint and replay contracts
 
@@ -62,7 +64,7 @@ For aggregate migration parity, reuse the 64/32 fixtures as a smoke: report all 
 
 ## Moving training state
 
-`Forkei-BalatroAI-transfer.bundle` is the minimal Git source handoff. The optional sibling `Forkei-training-state.tar.gz` contains the original release asset, our 192-decision training checkpoint, exact byte manifest and the fit/restore receipts. It contains no engine binary, game assets, private account information or historical BalatroNET checkpoints. Extract into a new directory and check the SHA list there. Linux can substitute `sha256sum -c` for `shasum -a 256 -c`.
+`Forkei-BalatroAI-transfer.bundle` is the minimal Git source handoff. The optional sibling `Forkei-training-state.tar.gz` contains the original release asset, our benchmark training checkpoint (192 decisions for v1; 28,672 for v2), exact byte manifest and the fit/restore receipts. It contains no engine binary, game assets, private account information or historical BalatroNET checkpoints. Extract into a new directory and check the SHA list there. Linux can substitute `sha256sum -c` for `shasum -a 256 -c`.
 
 ```sh
 mkdir forkei-state
@@ -70,4 +72,4 @@ tar -xzf Forkei-training-state.tar.gz -C forkei-state
 (cd forkei-state && shasum -a 256 -c SHA256SUMS)
 ```
 
-The 192-decision checkpoint is an engineering restore fixture. The released model supplies the strength baseline. On the original host, the larger research archive and ignored historical checkpoints remain in their original checkout. To migrate it later, inventory Git history, ignored weights and evidence as a separate archive, with its own checksums and storage budget. The independent review's sibling-repo links intentionally refer to that optional archive. No fallback to credentials stored inside the source or state bundle is needed.
+The local PPO checkpoints are engineering restore fixtures. The released model supplies the strength baseline. On the original host, the larger research archive and ignored historical checkpoints remain in their original checkout. To migrate it later, inventory Git history, ignored weights and evidence as a separate archive, with its own checksums and storage budget. The independent review's sibling-repo links intentionally refer to that optional archive. No fallback to credentials stored inside the source or state bundle is needed.

@@ -863,8 +863,9 @@ def main() -> int:
 
     torch.manual_seed(args.seed)
     np.random.seed(args.seed)
-    torch.backends.cuda.matmul.allow_tf32 = True
-    torch.backends.cudnn.allow_tf32 = True
+    allow_tf32 = os.environ.get("BALATRO_BENCH_STRICT_FP32") != "1"
+    torch.backends.cuda.matmul.allow_tf32 = allow_tf32
+    torch.backends.cudnn.allow_tf32 = allow_tf32
     device = torch.device(args.device)
     amp_dtype = torch.bfloat16 if args.amp == "bf16" else None
     if args.vram_fraction > 0 and device.type == "cuda":
@@ -1297,7 +1298,10 @@ def main() -> int:
         actor.load()
         _, fp = actor.act(int(token_counts_np(obs_host).max()), needy_count_np(obs_host))
         next_val = fp[:, FP_VALUE].clone()
-        torch.cuda.synchronize() if device.type == "cuda" else None
+        if device.type == "cuda":
+            torch.cuda.synchronize()
+        elif device.type == "mps":
+            torch.mps.synchronize()
         t_roll = time.perf_counter() - t_roll0
 
         # ---------------- GAE ----------------
@@ -1363,6 +1367,8 @@ def main() -> int:
                 break
         if device.type == "cuda":
             torch.cuda.synchronize()
+        elif device.type == "mps":
+            torch.mps.synchronize()
         t_up = time.perf_counter() - t_up0
         if updater.active and (update == 1 or update % 50 == 0):
             us = updater.stats
@@ -1415,6 +1421,8 @@ def main() -> int:
                     "rollout_s": t_roll, "update_s": t_up, "actor_s": t_act, "env_s": t_env,
                     "max_vram_allocated": torch.cuda.max_memory_allocated() if device.type=="cuda" else 0,
                     "max_vram_reserved": torch.cuda.max_memory_reserved() if device.type=="cuda" else 0,
+                    "mps_driver_bytes": torch.mps.driver_allocated_memory() if device.type=="mps" else None,
+                    "mps_tensor_bytes": torch.mps.current_allocated_memory() if device.type=="mps" else None,
                     "loss_pi": float(np.mean(pi_l)), "loss_v": float(np.mean(v_l)),
                     "fallback": n_fallback, "micro_batch": micro,
                 }, allow_nan=False) + "\n")

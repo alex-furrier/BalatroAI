@@ -19,6 +19,7 @@ COPY = (
     "engine-py/python/train_v3.py",
     "qualification/modal_bench.py",
     "qualification/bench.py",
+    "qualification/host_guard.py",
     "qualification/local_eval.py",
     "qualification/parity.py",
     "qualification/fetch_weights.py",
@@ -104,71 +105,66 @@ def cuda_job():
         timeout=120,
     )
     volume.commit()
-    args = [
-        py,
-        "qualification/bench.py",
-        "--device",
-        "cuda",
-        "--weights",
-        weights,
-        "--out",
-        str(dest / "ppo"),
-    ]
-    child = subprocess.Popen(args, cwd=root)
-    committed = set()
-    deadline = time.monotonic() + 1250
-    try:
-        while child.poll() is None:
-            if time.monotonic() >= deadline:
-                raise TimeoutError("GPU benchmark wall limit")
-            for receipt in (dest / "ppo").glob("*/receipt.json"):
-                if receipt not in committed:
-                    volume.commit()
-                    committed.add(receipt)
-            time.sleep(2)
-        if child.returncode:
-            raise RuntimeError(f"Trainer returned {child.returncode}")
-    finally:
-        if child.poll() is None:
-            child.terminate()
-            try:
-                child.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                child.kill()
-                child.wait()
-        volume.commit()
-    report = json.loads((dest / "ppo/benchmark.json").read_text())
-    summary = {q["name"]: q["checkpoint_sha256"] for q in report["fits"]}
-    completion.write_text(json.dumps(summary) + "\n")
-    volume.commit()
-    return summary
-
-
-@app.function(
-    image=image,
-    cpu=1,
-    memory=1024,
-    timeout=90,
-    retries=0,
-    max_containers=1,
-    volumes={MOUNT: volume},
-    include_source=False,
-    serialized=True,
-)
-def check_remount(expected):
     import hashlib
 
-    volume.reload()
-    root = Path(MOUNT) / RUN_ID / "ppo"
-    for name in ("fit", "resume"):
-        with (root / name / "checkpoints/final.pt").open("rb") as f:
-            assert hashlib.file_digest(f, "sha256").hexdigest() == expected[name]
-    return {"verified_on_fresh_cpu_container": True, "checkpoint_hashes": expected}
+    deadline = time.monotonic() + 1250
+    verified = {}
+    for profile in ("matched", "native"):
+        run_dir = dest / profile
+        args = [
+            py,
+            "qualification/bench.py",
+            "--profile",
+            profile,
+            "--device",
+            "cuda",
+            "--weights",
+            weights,
+            "--out",
+            str(run_dir),
+        ]
+        child = subprocess.Popen(args, cwd=root, start_new_session=True)
+        committed = set()
+        try:
+            while child.poll() is None:
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("Shared GPU time limit")
+                for receipt in run_dir.glob("*/receipt.json"):
+                    if receipt not in committed:
+                        volume.commit()
+                        committed.add(receipt)
+                time.sleep(2)
+            if child.returncode:
+                raise RuntimeError(f"{profile} returned {child.returncode}")
+        finally:
+            if child.poll() is None:
+                import os
+                import signal
+
+                os.killpg(child.pid, signal.SIGTERM)
+                try:
+                    child.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    os.killpg(child.pid, signal.SIGKILL)
+                    child.wait()
+            volume.commit()
+        volume.reload()
+        report = json.loads((run_dir / "benchmark.json").read_text())
+        verified[profile] = {}
+        for phase in report["fits"]:
+            with (run_dir / phase["name"] / "checkpoints/final.pt").open("rb") as src:
+                actual = hashlib.file_digest(src, "sha256").hexdigest()
+            if actual != phase["checkpoint_sha256"]:
+                raise RuntimeError("Persisted checkpoint differs")
+            verified[profile][phase["name"]] = actual
+    completion.write_text(json.dumps(verified) + "\n")
+    volume.commit()
+    return verified
 
 
 @app.local_entrypoint()
 def main():
-    print(check_remount.remote(cuda_job.remote()))
+    print(cuda_job.remote())
 
 
 if __name__ == "__main__":

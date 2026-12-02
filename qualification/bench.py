@@ -5,6 +5,7 @@ import hashlib
 import json
 import math
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -13,6 +14,7 @@ from pathlib import Path
 import psutil
 import torch
 from fetch_weights import ensure
+from host_guard import host_state, physical_footprint
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -43,6 +45,7 @@ def optimizer_steps(state):
 
 
 def run(args):
+    workflow_start = time.monotonic()
     device = args.device
     if device == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("A CUDA GPU is required for this profile")
@@ -54,10 +57,24 @@ def run(args):
     release = read_ckpt(weights)
     cfg = release["config"]
     gpu = device == "cuda"
+    if device == "mps" and (
+        not torch.backends.mps.is_available() or args.profile != "matched"
+    ):
+        raise RuntimeError(
+            "MPS requires a qualified Metal device and the matched profile"
+        )
     n, t = (512, 128) if gpu else (8, 8)
-    block = n * t
     batch, micro = (8192, 1024) if gpu else (32, 16)
     phase_blocks = (6, 1) if gpu else (2, 1)
+    matched = getattr(args, "profile", "native") == "matched"
+    threads = 8 if gpu else 2
+    if matched:
+        n, t, batch, micro = 32, 128, 512, 64
+        phase_blocks = (6, 1)
+        threads = 4
+    fast_gpu = gpu and not matched
+    block = n * t
+    stage_deadline = time.monotonic() + (720 if matched else 3600)
     lr = 5e-5
     common = [
         sys.executable,
@@ -73,7 +90,7 @@ def run(args):
         "--rollout-len",
         str(t),
         "--threads",
-        str(8 if gpu else 2),
+        str(threads),
         "--batch",
         str(batch),
         "--micro-batch",
@@ -99,8 +116,8 @@ def run(args):
         "--env-json",
         cfg["env_json"],
         "--amp",
-        "bf16" if gpu else "off",
-        "--graph-update" if gpu else "--no-graph",
+        "bf16" if fast_gpu else "off",
+        "--graph-update" if fast_gpu else "--no-graph",
         "--priority",
         "normal",
     ]
@@ -132,17 +149,22 @@ def run(args):
         begin = time.monotonic()
         cpu = 0.0
         rss = 0
+        footprint_peak = 0
+        thermal_peak = 0
+        pressure_peak = 0
+        next_host_check = 0
         gpu_util = []
         gpu_mib = []
-        deadline = begin + (1100 if gpu else 270)
+        deadline = min(stage_deadline, begin + (1100 if gpu or matched else 270))
         with (run_dir / "trainer.log").open("w") as log:
             child = subprocess.Popen(
                 argv,
                 env={
                     **os.environ,
                     "BALATRO_BENCH_RECEIPT": str(metrics),
+                    "BALATRO_BENCH_STRICT_FP32": "1" if matched else "0",
                     "OMP_NUM_THREADS": "2",
-                    "RAYON_NUM_THREADS": str(8 if gpu else 2),
+                    "RAYON_NUM_THREADS": str(threads),
                 },
                 cwd=ROOT,
                 stdout=log,
@@ -159,6 +181,35 @@ def run(args):
                         rss = max(rss, proc.memory_info().rss)
                     except psutil.NoSuchProcess:
                         pass
+                    if sys.platform == "darwin" and time.monotonic() >= next_host_check:
+                        pressure, thermal = host_state()
+                        footprint_peak = max(
+                            footprint_peak, physical_footprint(child.pid) or 0
+                        )
+                        thermal_peak = max(thermal_peak, thermal)
+                        pressure_peak = max(pressure_peak, pressure)
+                        free_bytes = shutil.disk_usage(out).free
+                        if (
+                            pressure != 1
+                            or thermal >= 2
+                            or max(rss, footprint_peak) > 8 * 2**30
+                            or free_bytes < 15 * 2**30
+                        ):
+                            readings = {
+                                "pressure": pressure,
+                                "thermal": thermal,
+                                "peak_rss_bytes": rss,
+                                "peak_footprint_bytes": footprint_peak,
+                                "free_disk_bytes": free_bytes,
+                                "elapsed_s": time.monotonic() - begin,
+                            }
+                            (run_dir / "host-guard.json").write_text(
+                                json.dumps(readings, indent=2) + "\n"
+                            )
+                            raise RuntimeError(
+                                f"Host guard reached; see {run_dir / 'host-guard.json'}"
+                            )
+                        next_host_check = time.monotonic() + 2
                     if gpu:
                         line = subprocess.check_output(
                             [
@@ -216,6 +267,9 @@ def run(args):
             "cpu_core_seconds_sampled": cpu,
             "mean_used_cores": cpu / elapsed,
             "peak_rss_bytes": rss,
+            "mac_peak_footprint_bytes": footprint_peak or None,
+            "mac_peak_pressure": pressure_peak or None,
+            "mac_peak_thermal": thermal_peak if sys.platform == "darwin" else None,
             "gpu_util_samples_pct": gpu_util,
             "nvidia_used_mib": gpu_mib,
             "max_parameter_change": max_change,
@@ -236,7 +290,7 @@ def run(args):
         "resume", first, phase_blocks[0] * block, sum(phase_blocks) * block, True
     )
     compare = None
-    if not gpu:
+    if not gpu and not matched:
         reference = one("uninterrupted", weights, 0, sum(phase_blocks) * block)
         a, b = map(read_ckpt, (final, reference))
         compare = {
@@ -246,11 +300,23 @@ def run(args):
         }
     outcome = {
         "device": device,
+        "workload": {
+            "lanes": n,
+            "horizon": t,
+            "batch": batch,
+            "micro": micro,
+            "threads": threads,
+            "phase_blocks": phase_blocks,
+            "amp": "bf16" if fast_gpu else "off",
+            "cuda_graphs": fast_gpu,
+        },
+        "profile": "matched" if matched else "native",
         "source_sha256": file_sha(weights),
         "gpu": torch.cuda.get_device_name() if gpu else None,
         "torch": torch.__version__,
         "fits": results,
         "local_resume_comparison": compare,
+        "workflow_elapsed_s": time.monotonic() - workflow_start,
     }
     (out / "benchmark.json").write_text(json.dumps(outcome, indent=2) + "\n")
     if args.on_checkpoint:
@@ -261,7 +327,8 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--device", choices=("cpu", "cuda"), required=True)
+    parser.add_argument("--device", choices=("cpu", "mps", "cuda"), required=True)
+    parser.add_argument("--profile", choices=("native", "matched"), default="native")
     parser.add_argument("--weights", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()

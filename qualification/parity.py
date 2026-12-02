@@ -110,7 +110,7 @@ def compare(weights, tape, device, output, create_reference=False):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("--device", choices=["cpu", "cuda"], required=True)
+    p.add_argument("--device", choices=["cpu", "mps", "cuda"], required=True)
     p.add_argument("--weights", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--tape", type=Path, default=Q / "tape-1-0.npz")

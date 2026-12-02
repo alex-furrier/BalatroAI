@@ -1,0 +1,34 @@
+{
+  "completed_blocks": [
+    {
+      "step": 4096,
+      "decisions": 4096,
+      "elapsed_s": 99.45267687551677,
+      "rollout_s": 13.83623475022614,
+      "update_s": 85.49243641830981,
+      "actor_s": 13.391320131719112,
+      "env_s": 0.3855974096804857,
+      "max_vram_allocated": 0,
+      "max_vram_reserved": 0,
+      "mps_driver_bytes": 1447903232,
+      "mps_tensor_bytes": 460110848,
+      "loss_pi": 0.0036492682993412018,
+      "loss_v": 0.015303796622902155,
+      "fallback": 0,
+      "micro_batch": 64
+    }
+  ],
+  "attempted_profile": "matched",
+  "reason": "Aggregate macOS resource guard tripped during block 2. The original dispatcher did not persist which sensor crossed its threshold.",
+  "max_parameter_change": 0.0003909114748239517,
+  "checkpoint_sha256": "40a68869525e80601d12ec9863f7fd527eb5b696102f7bc31274c2ac9054fb67",
+  "global_step": 4096,
+  "optimizer_steps": [
+    8
+  ],
+  "ema_steps": 8,
+  "mps_high_watermark_ratio": 0.1,
+  "mps_low_watermark_ratio": 0.08,
+  "stock_mps_missing_op": "aten::index_copy.out",
+  "fallback_enabled": true
+}

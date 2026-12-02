@@ -1,0 +1,200 @@
+{
+  "device": "cpu",
+  "workload": {
+    "lanes": 32,
+    "horizon": 128,
+    "batch": 512,
+    "micro": 64,
+    "threads": 4,
+    "phase_blocks": [
+      6,
+      1
+    ],
+    "amp": "off",
+    "cuda_graphs": false
+  },
+  "profile": "matched",
+  "source_sha256": "21eca8a011500dc114d8085c2bfd73d108d9ec9891b042813926e28250f6c1f0",
+  "gpu": null,
+  "torch": "2.7.1",
+  "fits": [
+    {
+      "name": "fit",
+      "actual_decisions": 24576,
+      "wall_s": 86.06710833311081,
+      "wall_decisions_s": 285.54462298050026,
+      "measured_updates": [
+        {
+          "step": 4096,
+          "decisions": 4096,
+          "elapsed_s": 12.634701082482934,
+          "rollout_s": 4.6769641656428576,
+          "update_s": 7.955637250095606,
+          "actor_s": 4.356119345873594,
+          "env_s": 0.24670165218412876,
+          "max_vram_allocated": 0,
+          "max_vram_reserved": 0,
+          "loss_pi": 0.00450561533216387,
+          "loss_v": 0.014888959005475044,
+          "fallback": 0,
+          "micro_batch": 64
+        },
+        {
+          "step": 8192,
+          "decisions": 4096,
+          "elapsed_s": 13.119929375126958,
+          "rollout_s": 4.821878250688314,
+          "update_s": 8.295828375965357,
+          "actor_s": 4.475646877661347,
+          "env_s": 0.30884671583771706,
+          "max_vram_allocated": 0,
+          "max_vram_reserved": 0,
+          "loss_pi": 0.003961674927268177,
+          "loss_v": 0.02199004008434713,
+          "fallback": 0,
+          "micro_batch": 64
+        },
+        {
+          "step": 12288,
+          "decisions": 4096,
+          "elapsed_s": 12.350104458630085,
+          "rollout_s": 4.886450374498963,
+          "update_s": 7.461593000218272,
+          "actor_s": 4.542613251134753,
+          "env_s": 0.31014796160161495,
+          "max_vram_allocated": 0,
+          "max_vram_reserved": 0,
+          "loss_pi": 0.0007682843133807182,
+          "loss_v": 0.017020425759255886,
+          "fallback": 0,
+          "micro_batch": 64
+        },
+        {
+          "step": 16384,
+          "decisions": 4096,
+          "elapsed_s": 12.385010125115514,
+          "rollout_s": 4.8784436248242855,
+          "update_s": 7.504409039393067,
+          "actor_s": 4.492366889491677,
+          "env_s": 0.35253834538161755,
+          "max_vram_allocated": 0,
+          "max_vram_reserved": 0,
+          "loss_pi": 0.001466688932850957,
+          "loss_v": 0.017672926420345902,
+          "fallback": 0,
+          "micro_batch": 64
+        },
+        {
+          "step": 20480,
+          "decisions": 4096,
+          "elapsed_s": 12.056316709145904,
+          "rollout_s": 4.74153795838356,
+          "update_s": 7.312673041597009,
+          "actor_s": 4.335182026028633,
+          "env_s": 0.3731855545192957,
+          "max_vram_allocated": 0,
+          "max_vram_reserved": 0,
+          "loss_pi": 0.0004524335381574929,
+          "loss_v": 0.01567433774471283,
+          "fallback": 0,
+          "micro_batch": 64
+        },
+        {
+          "step": 24576,
+          "decisions": 4096,
+          "elapsed_s": 11.953525250777602,
+          "rollout_s": 4.699467500671744,
+          "update_s": 7.252039458602667,
+          "actor_s": 4.314287466928363,
+          "env_s": 0.3561263605952263,
+          "max_vram_allocated": 0,
+          "max_vram_reserved": 0,
+          "loss_pi": -3.5369303077459335e-06,
+          "loss_v": 0.018589814193546772,
+          "fallback": 0,
+          "micro_batch": 64
+        }
+      ],
+      "steady_decisions_s": 331.0440114103189,
+      "cpu_core_seconds_sampled": 112.19017113599999,
+      "mean_used_cores": 1.3035196988585174,
+      "peak_rss_bytes": 1064828928,
+      "mac_peak_footprint_bytes": 1023018568,
+      "mac_peak_pressure": 1,
+      "mac_peak_thermal": 0,
+      "gpu_util_samples_pct": [],
+      "nvidia_used_mib": [],
+      "max_parameter_change": 0.0010542310774326324,
+      "optimizer_step_before": [
+        0
+      ],
+      "optimizer_step_after": [
+        48
+      ],
+      "ema_updates": 48,
+      "checkpoint_fields": [
+        "best_score",
+        "config",
+        "ema",
+        "ema_n",
+        "global_step",
+        "model",
+        "optim",
+        "pool"
+      ],
+      "checkpoint_sha256": "4d839e12e69bb37828ee0726907d31c8c3b92d42ea47b6d22337e5ce89a62653"
+    },
+    {
+      "name": "resume",
+      "actual_decisions": 4096,
+      "wall_s": 23.447689374908805,
+      "wall_decisions_s": 174.68672219716024,
+      "measured_updates": [
+        {
+          "step": 28672,
+          "decisions": 4096,
+          "elapsed_s": 12.187095999717712,
+          "rollout_s": 4.663849417120218,
+          "update_s": 7.5212821662425995,
+          "actor_s": 4.399735687300563,
+          "env_s": 0.22710806503891945,
+          "max_vram_allocated": 0,
+          "max_vram_reserved": 0,
+          "loss_pi": 0.0007326097693294287,
+          "loss_v": 0.016189987189136446,
+          "fallback": 0,
+          "micro_batch": 64
+        }
+      ],
+      "steady_decisions_s": null,
+      "cpu_core_seconds_sampled": 24.558648832,
+      "mean_used_cores": 1.0473803383918938,
+      "peak_rss_bytes": 1049378816,
+      "mac_peak_footprint_bytes": 978306608,
+      "mac_peak_pressure": 1,
+      "mac_peak_thermal": 0,
+      "gpu_util_samples_pct": [],
+      "nvidia_used_mib": [],
+      "max_parameter_change": 7.639080286026001e-05,
+      "optimizer_step_before": [
+        48
+      ],
+      "optimizer_step_after": [
+        56
+      ],
+      "ema_updates": 56,
+      "checkpoint_fields": [
+        "best_score",
+        "config",
+        "ema",
+        "ema_n",
+        "global_step",
+        "model",
+        "optim",
+        "pool"
+      ],
+      "checkpoint_sha256": "ef23a100b4b1b53aab4b288da0c4802704912cd6d8ea367e5b33b621cc1facf5"
+    }
+  ],
+  "local_resume_comparison": null
+}

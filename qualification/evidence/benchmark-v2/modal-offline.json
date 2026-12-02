@@ -1,0 +1,21 @@
+{
+  "gpu": "L40S",
+  "seconds": 1500,
+  "cpu": 8,
+  "memory_mib": 16384,
+  "upstream": "227a83b75a53a277c4aeac2636b6c3f3a01fe823",
+  "base": "rust@sha256:1d33950f982ca6411f5e0ee4850be46e03f066f1a9efaeb41922a0e59497c9c2",
+  "source_files": [
+    "engine-py/python/train_v3.py",
+    "qualification/modal_bench.py",
+    "qualification/bench.py",
+    "qualification/host_guard.py",
+    "qualification/local_eval.py",
+    "qualification/parity.py",
+    "qualification/fetch_weights.py",
+    "qualification/pyproject.toml",
+    "qualification/uv.lock",
+    "qualification/evidence/tape-1-0.npz",
+    "qualification/evidence/fp32-reference.json"
+  ]
+}

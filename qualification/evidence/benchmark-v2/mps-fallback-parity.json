@@ -1,0 +1,9 @@
+{
+  "native_decisions": 8120,
+  "rows": 56,
+  "device": "mps",
+  "matched_actions": 56,
+  "max_abs_value": 1.430511474609375e-06,
+  "max_abs_matched_logp": 1.5735626220703125e-05,
+  "passed": true
+}
