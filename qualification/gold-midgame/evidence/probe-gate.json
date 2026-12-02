@@ -1,0 +1,17 @@
+{
+  "distinct_restored_entries": 21,
+  "effective_entries_by_rows": 15.51212122106145,
+  "nonstandard_size_restores": 17,
+  "practice_decisions": 2293,
+  "practice_fraction": 0.13995361328125,
+  "public_joker_boards": 21,
+  "restored_antes": {
+    "3": 7,
+    "4": 6,
+    "5": 6,
+    "6": 2
+  },
+  "restored_natural_roots": 18,
+  "restores": 21,
+  "taken_origins": 67
+}

@@ -1,0 +1,885 @@
+{
+  "comparisons": {
+    "combined": {
+      "natural-frozen": {
+        "2": {
+          "ci95": [
+            -0.02734375,
+            0.02734375
+          ],
+          "delta": 0.0,
+          "left_only": 6,
+          "right_only": 6
+        },
+        "4": {
+          "ci95": [
+            -0.01171875,
+            0.08203125
+          ],
+          "delta": 0.03515625,
+          "left_only": 25,
+          "right_only": 16
+        },
+        "6": {
+          "ci95": [
+            -0.05078125,
+            0.03515625
+          ],
+          "delta": -0.0078125,
+          "left_only": 14,
+          "right_only": 16
+        },
+        "8": {
+          "ci95": [
+            -0.04296875,
+            0.03515625
+          ],
+          "delta": -0.00390625,
+          "left_only": 12,
+          "right_only": 13
+        }
+      },
+      "practice-frozen": {
+        "2": {
+          "ci95": [
+            -0.03515625,
+            0.03515625
+          ],
+          "delta": 0.0,
+          "left_only": 10,
+          "right_only": 10
+        },
+        "4": {
+          "ci95": [
+            -0.0390625,
+            0.04296875
+          ],
+          "delta": 0.0,
+          "left_only": 14,
+          "right_only": 14
+        },
+        "6": {
+          "ci95": [
+            -0.0546875,
+            0.0234375
+          ],
+          "delta": -0.015625,
+          "left_only": 12,
+          "right_only": 16
+        },
+        "8": {
+          "ci95": [
+            -0.046875,
+            0.0234375
+          ],
+          "delta": -0.01171875,
+          "left_only": 10,
+          "right_only": 13
+        }
+      },
+      "practice-natural": {
+        "2": {
+          "ci95": [
+            -0.03515625,
+            0.03515625
+          ],
+          "delta": 0.0,
+          "left_only": 10,
+          "right_only": 10
+        },
+        "4": {
+          "ci95": [
+            -0.08203125,
+            0.01171875
+          ],
+          "delta": -0.03515625,
+          "left_only": 16,
+          "right_only": 25
+        },
+        "6": {
+          "ci95": [
+            -0.05078125,
+            0.03515625
+          ],
+          "delta": -0.0078125,
+          "left_only": 16,
+          "right_only": 18
+        },
+        "8": {
+          "ci95": [
+            -0.046875,
+            0.03125
+          ],
+          "delta": -0.0078125,
+          "left_only": 13,
+          "right_only": 15
+        }
+      }
+    },
+    "dev_a": {
+      "natural-frozen": {
+        "2": {
+          "ci95": [
+            -0.03125,
+            0.046875
+          ],
+          "delta": 0.0078125,
+          "left_only": 4,
+          "right_only": 3
+        },
+        "4": {
+          "ci95": [
+            -0.0859375,
+            0.03125
+          ],
+          "delta": -0.0234375,
+          "left_only": 6,
+          "right_only": 9
+        },
+        "6": {
+          "ci95": [
+            -0.0859375,
+            0.0234375
+          ],
+          "delta": -0.03125,
+          "left_only": 4,
+          "right_only": 8
+        },
+        "8": {
+          "ci95": [
+            -0.078125,
+            0.015625
+          ],
+          "delta": -0.03125,
+          "left_only": 3,
+          "right_only": 7
+        }
+      },
+      "practice-frozen": {
+        "2": {
+          "ci95": [
+            -0.0390625,
+            0.0625
+          ],
+          "delta": 0.0078125,
+          "left_only": 6,
+          "right_only": 5
+        },
+        "4": {
+          "ci95": [
+            -0.0859375,
+            0.0078125
+          ],
+          "delta": -0.0390625,
+          "left_only": 2,
+          "right_only": 7
+        },
+        "6": {
+          "ci95": [
+            -0.09375,
+            0.015625
+          ],
+          "delta": -0.0390625,
+          "left_only": 5,
+          "right_only": 10
+        },
+        "8": {
+          "ci95": [
+            -0.0859375,
+            0.0234375
+          ],
+          "delta": -0.03125,
+          "left_only": 5,
+          "right_only": 9
+        }
+      },
+      "practice-natural": {
+        "2": {
+          "ci95": [
+            -0.0546875,
+            0.0546875
+          ],
+          "delta": 0.0,
+          "left_only": 6,
+          "right_only": 6
+        },
+        "4": {
+          "ci95": [
+            -0.078125,
+            0.046875
+          ],
+          "delta": -0.015625,
+          "left_only": 8,
+          "right_only": 10
+        },
+        "6": {
+          "ci95": [
+            -0.078125,
+            0.0625
+          ],
+          "delta": -0.0078125,
+          "left_only": 10,
+          "right_only": 11
+        },
+        "8": {
+          "ci95": [
+            -0.0625,
+            0.0625
+          ],
+          "delta": 0.0,
+          "left_only": 9,
+          "right_only": 9
+        }
+      }
+    },
+    "dev_b": {
+      "natural-frozen": {
+        "2": {
+          "ci95": [
+            -0.0390625,
+            0.0234375
+          ],
+          "delta": -0.0078125,
+          "left_only": 2,
+          "right_only": 3
+        },
+        "4": {
+          "ci95": [
+            0.015625,
+            0.171875
+          ],
+          "delta": 0.09375,
+          "left_only": 19,
+          "right_only": 7
+        },
+        "6": {
+          "ci95": [
+            -0.046875,
+            0.078125
+          ],
+          "delta": 0.015625,
+          "left_only": 10,
+          "right_only": 8
+        },
+        "8": {
+          "ci95": [
+            -0.03125,
+            0.0859375
+          ],
+          "delta": 0.0234375,
+          "left_only": 9,
+          "right_only": 6
+        }
+      },
+      "practice-frozen": {
+        "2": {
+          "ci95": [
+            -0.0546875,
+            0.0390625
+          ],
+          "delta": -0.0078125,
+          "left_only": 4,
+          "right_only": 5
+        },
+        "4": {
+          "ci95": [
+            -0.0234375,
+            0.109375
+          ],
+          "delta": 0.0390625,
+          "left_only": 12,
+          "right_only": 7
+        },
+        "6": {
+          "ci95": [
+            -0.046875,
+            0.0625
+          ],
+          "delta": 0.0078125,
+          "left_only": 7,
+          "right_only": 6
+        },
+        "8": {
+          "ci95": [
+            -0.0390625,
+            0.0546875
+          ],
+          "delta": 0.0078125,
+          "left_only": 5,
+          "right_only": 4
+        }
+      },
+      "practice-natural": {
+        "2": {
+          "ci95": [
+            -0.046875,
+            0.0390625
+          ],
+          "delta": 0.0,
+          "left_only": 4,
+          "right_only": 4
+        },
+        "4": {
+          "ci95": [
+            -0.125,
+            0.015625
+          ],
+          "delta": -0.0546875,
+          "left_only": 8,
+          "right_only": 15
+        },
+        "6": {
+          "ci95": [
+            -0.0625,
+            0.046875
+          ],
+          "delta": -0.0078125,
+          "left_only": 6,
+          "right_only": 7
+        },
+        "8": {
+          "ci95": [
+            -0.0625,
+            0.03125
+          ],
+          "delta": -0.015625,
+          "left_only": 4,
+          "right_only": 6
+        }
+      }
+    }
+  },
+  "counts": {
+    "combined": {
+      "frozen": {
+        "boss_clears_at_ante": {
+          "1": 237,
+          "2": 210,
+          "3": 184,
+          "4": 151,
+          "5": 123,
+          "6": 95,
+          "7": 82,
+          "8": 70
+        },
+        "decisions_replayed": 47834,
+        "deck_edits": 1835,
+        "failure_ante": {
+          "1": 20,
+          "2": 26,
+          "3": 26,
+          "4": 34,
+          "5": 27,
+          "6": 28,
+          "7": 13,
+          "8": 12
+        },
+        "failure_blind": {
+          "bl_arm": 5,
+          "bl_big": 38,
+          "bl_club": 5,
+          "bl_eye": 10,
+          "bl_final_acorn": 1,
+          "bl_final_heart": 3,
+          "bl_final_leaf": 2,
+          "bl_final_vessel": 6,
+          "bl_fish": 6,
+          "bl_flint": 2,
+          "bl_goad": 7,
+          "bl_head": 3,
+          "bl_hook": 1,
+          "bl_house": 4,
+          "bl_manacle": 5,
+          "bl_mark": 3,
+          "bl_mouth": 6,
+          "bl_needle": 10,
+          "bl_ox": 1,
+          "bl_pillar": 7,
+          "bl_plant": 2,
+          "bl_psychic": 4,
+          "bl_serpent": 2,
+          "bl_small": 28,
+          "bl_tooth": 3,
+          "bl_wall": 12,
+          "bl_water": 2,
+          "bl_wheel": 4,
+          "bl_window": 4
+        },
+        "legal_use_decisions": 1907,
+        "n": 256,
+        "roots_with_edit": 217,
+        "truncated": 0,
+        "uses": 1334,
+        "wins": 70
+      },
+      "natural": {
+        "boss_clears_at_ante": {
+          "1": 236,
+          "2": 210,
+          "3": 187,
+          "4": 160,
+          "5": 121,
+          "6": 93,
+          "7": 83,
+          "8": 69
+        },
+        "decisions_replayed": 47987,
+        "deck_edits": 1841,
+        "failure_ante": {
+          "1": 21,
+          "2": 25,
+          "3": 24,
+          "4": 28,
+          "5": 37,
+          "6": 28,
+          "7": 10,
+          "8": 14
+        },
+        "failure_blind": {
+          "bl_arm": 5,
+          "bl_big": 48,
+          "bl_club": 6,
+          "bl_eye": 10,
+          "bl_final_heart": 5,
+          "bl_final_vessel": 7,
+          "bl_fish": 4,
+          "bl_flint": 2,
+          "bl_goad": 4,
+          "bl_head": 3,
+          "bl_hook": 2,
+          "bl_house": 2,
+          "bl_manacle": 6,
+          "bl_mark": 2,
+          "bl_mouth": 5,
+          "bl_needle": 13,
+          "bl_ox": 2,
+          "bl_pillar": 5,
+          "bl_plant": 1,
+          "bl_psychic": 1,
+          "bl_serpent": 2,
+          "bl_small": 30,
+          "bl_tooth": 3,
+          "bl_wall": 8,
+          "bl_water": 5,
+          "bl_wheel": 3,
+          "bl_window": 3
+        },
+        "legal_use_decisions": 1889,
+        "n": 256,
+        "roots_with_edit": 214,
+        "truncated": 0,
+        "uses": 1307,
+        "wins": 69
+      },
+      "practice": {
+        "boss_clears_at_ante": {
+          "1": 234,
+          "2": 210,
+          "3": 181,
+          "4": 151,
+          "5": 118,
+          "6": 91,
+          "7": 77,
+          "8": 67
+        },
+        "decisions_replayed": 47065,
+        "deck_edits": 1848,
+        "failure_ante": {
+          "1": 22,
+          "2": 24,
+          "3": 30,
+          "4": 29,
+          "5": 33,
+          "6": 27,
+          "7": 15,
+          "8": 9
+        },
+        "failure_blind": {
+          "bl_arm": 4,
+          "bl_big": 35,
+          "bl_club": 5,
+          "bl_eye": 8,
+          "bl_final_acorn": 1,
+          "bl_final_bell": 1,
+          "bl_final_heart": 1,
+          "bl_final_leaf": 1,
+          "bl_final_vessel": 6,
+          "bl_fish": 6,
+          "bl_flint": 1,
+          "bl_goad": 7,
+          "bl_head": 6,
+          "bl_hook": 3,
+          "bl_house": 2,
+          "bl_manacle": 5,
+          "bl_mark": 4,
+          "bl_mouth": 9,
+          "bl_needle": 12,
+          "bl_ox": 1,
+          "bl_pillar": 10,
+          "bl_plant": 2,
+          "bl_psychic": 3,
+          "bl_serpent": 3,
+          "bl_small": 28,
+          "bl_tooth": 2,
+          "bl_wall": 14,
+          "bl_water": 4,
+          "bl_wheel": 1,
+          "bl_window": 4
+        },
+        "legal_use_decisions": 1815,
+        "n": 256,
+        "roots_with_edit": 218,
+        "truncated": 0,
+        "uses": 1292,
+        "wins": 67
+      }
+    },
+    "dev_a": {
+      "frozen": {
+        "boss_clears_at_ante": {
+          "1": 118,
+          "2": 104,
+          "3": 94,
+          "4": 78,
+          "5": 64,
+          "6": 51,
+          "7": 45,
+          "8": 36
+        },
+        "decisions_replayed": 24566,
+        "deck_edits": 986,
+        "failure_ante": {
+          "1": 11,
+          "2": 13,
+          "3": 10,
+          "4": 17,
+          "5": 13,
+          "6": 13,
+          "7": 6,
+          "8": 9
+        },
+        "failure_blind": {
+          "bl_arm": 2,
+          "bl_big": 18,
+          "bl_club": 1,
+          "bl_eye": 7,
+          "bl_final_acorn": 1,
+          "bl_final_heart": 3,
+          "bl_final_leaf": 1,
+          "bl_final_vessel": 4,
+          "bl_fish": 2,
+          "bl_flint": 1,
+          "bl_goad": 2,
+          "bl_head": 3,
+          "bl_house": 3,
+          "bl_manacle": 4,
+          "bl_mark": 3,
+          "bl_mouth": 3,
+          "bl_needle": 6,
+          "bl_pillar": 3,
+          "bl_plant": 1,
+          "bl_psychic": 3,
+          "bl_serpent": 1,
+          "bl_small": 10,
+          "bl_tooth": 2,
+          "bl_wall": 5,
+          "bl_water": 1,
+          "bl_wheel": 1,
+          "bl_window": 1
+        },
+        "legal_use_decisions": 944,
+        "n": 128,
+        "roots_with_edit": 108,
+        "truncated": 0,
+        "uses": 677,
+        "wins": 36
+      },
+      "natural": {
+        "boss_clears_at_ante": {
+          "1": 117,
+          "2": 105,
+          "3": 95,
+          "4": 75,
+          "5": 58,
+          "6": 47,
+          "7": 42,
+          "8": 32
+        },
+        "decisions_replayed": 23702,
+        "deck_edits": 953,
+        "failure_ante": {
+          "1": 12,
+          "2": 11,
+          "3": 11,
+          "4": 21,
+          "5": 15,
+          "6": 11,
+          "7": 5,
+          "8": 10
+        },
+        "failure_blind": {
+          "bl_arm": 3,
+          "bl_big": 19,
+          "bl_club": 4,
+          "bl_eye": 7,
+          "bl_final_heart": 4,
+          "bl_final_vessel": 5,
+          "bl_fish": 1,
+          "bl_flint": 1,
+          "bl_goad": 1,
+          "bl_head": 3,
+          "bl_house": 2,
+          "bl_manacle": 3,
+          "bl_mark": 2,
+          "bl_mouth": 3,
+          "bl_needle": 5,
+          "bl_pillar": 4,
+          "bl_plant": 1,
+          "bl_serpent": 1,
+          "bl_small": 15,
+          "bl_tooth": 1,
+          "bl_wall": 4,
+          "bl_water": 4,
+          "bl_wheel": 1,
+          "bl_window": 2
+        },
+        "legal_use_decisions": 864,
+        "n": 128,
+        "roots_with_edit": 109,
+        "truncated": 0,
+        "uses": 609,
+        "wins": 32
+      },
+      "practice": {
+        "boss_clears_at_ante": {
+          "1": 116,
+          "2": 105,
+          "3": 89,
+          "4": 73,
+          "5": 54,
+          "6": 46,
+          "7": 40,
+          "8": 32
+        },
+        "decisions_replayed": 22949,
+        "deck_edits": 921,
+        "failure_ante": {
+          "1": 12,
+          "2": 11,
+          "3": 17,
+          "4": 15,
+          "5": 19,
+          "6": 8,
+          "7": 7,
+          "8": 7
+        },
+        "failure_blind": {
+          "bl_arm": 3,
+          "bl_big": 14,
+          "bl_club": 1,
+          "bl_eye": 6,
+          "bl_final_acorn": 1,
+          "bl_final_bell": 1,
+          "bl_final_heart": 1,
+          "bl_final_vessel": 5,
+          "bl_fish": 3,
+          "bl_goad": 3,
+          "bl_head": 4,
+          "bl_hook": 1,
+          "bl_house": 2,
+          "bl_manacle": 3,
+          "bl_mark": 3,
+          "bl_mouth": 5,
+          "bl_needle": 7,
+          "bl_pillar": 4,
+          "bl_psychic": 2,
+          "bl_serpent": 1,
+          "bl_small": 14,
+          "bl_tooth": 1,
+          "bl_wall": 6,
+          "bl_water": 3,
+          "bl_window": 2
+        },
+        "legal_use_decisions": 831,
+        "n": 128,
+        "roots_with_edit": 109,
+        "truncated": 0,
+        "uses": 594,
+        "wins": 32
+      }
+    },
+    "dev_b": {
+      "frozen": {
+        "boss_clears_at_ante": {
+          "1": 119,
+          "2": 106,
+          "3": 90,
+          "4": 73,
+          "5": 59,
+          "6": 44,
+          "7": 37,
+          "8": 34
+        },
+        "decisions_replayed": 23268,
+        "deck_edits": 849,
+        "failure_ante": {
+          "1": 9,
+          "2": 13,
+          "3": 16,
+          "4": 17,
+          "5": 14,
+          "6": 15,
+          "7": 7,
+          "8": 3
+        },
+        "failure_blind": {
+          "bl_arm": 3,
+          "bl_big": 20,
+          "bl_club": 4,
+          "bl_eye": 3,
+          "bl_final_leaf": 1,
+          "bl_final_vessel": 2,
+          "bl_fish": 4,
+          "bl_flint": 1,
+          "bl_goad": 5,
+          "bl_hook": 1,
+          "bl_house": 1,
+          "bl_manacle": 1,
+          "bl_mouth": 3,
+          "bl_needle": 4,
+          "bl_ox": 1,
+          "bl_pillar": 4,
+          "bl_plant": 1,
+          "bl_psychic": 1,
+          "bl_serpent": 1,
+          "bl_small": 18,
+          "bl_tooth": 1,
+          "bl_wall": 7,
+          "bl_water": 1,
+          "bl_wheel": 3,
+          "bl_window": 3
+        },
+        "legal_use_decisions": 963,
+        "n": 128,
+        "roots_with_edit": 109,
+        "truncated": 0,
+        "uses": 657,
+        "wins": 34
+      },
+      "natural": {
+        "boss_clears_at_ante": {
+          "1": 119,
+          "2": 105,
+          "3": 92,
+          "4": 85,
+          "5": 63,
+          "6": 46,
+          "7": 41,
+          "8": 37
+        },
+        "decisions_replayed": 24285,
+        "deck_edits": 888,
+        "failure_ante": {
+          "1": 9,
+          "2": 14,
+          "3": 13,
+          "4": 7,
+          "5": 22,
+          "6": 17,
+          "7": 5,
+          "8": 4
+        },
+        "failure_blind": {
+          "bl_arm": 2,
+          "bl_big": 29,
+          "bl_club": 2,
+          "bl_eye": 3,
+          "bl_final_heart": 1,
+          "bl_final_vessel": 2,
+          "bl_fish": 3,
+          "bl_flint": 1,
+          "bl_goad": 3,
+          "bl_hook": 2,
+          "bl_manacle": 3,
+          "bl_mouth": 2,
+          "bl_needle": 8,
+          "bl_ox": 2,
+          "bl_pillar": 1,
+          "bl_psychic": 1,
+          "bl_serpent": 1,
+          "bl_small": 15,
+          "bl_tooth": 2,
+          "bl_wall": 4,
+          "bl_water": 1,
+          "bl_wheel": 2,
+          "bl_window": 1
+        },
+        "legal_use_decisions": 1025,
+        "n": 128,
+        "roots_with_edit": 105,
+        "truncated": 0,
+        "uses": 698,
+        "wins": 37
+      },
+      "practice": {
+        "boss_clears_at_ante": {
+          "1": 118,
+          "2": 105,
+          "3": 92,
+          "4": 78,
+          "5": 64,
+          "6": 45,
+          "7": 37,
+          "8": 35
+        },
+        "decisions_replayed": 24116,
+        "deck_edits": 927,
+        "failure_ante": {
+          "1": 10,
+          "2": 13,
+          "3": 13,
+          "4": 14,
+          "5": 14,
+          "6": 19,
+          "7": 8,
+          "8": 2
+        },
+        "failure_blind": {
+          "bl_arm": 1,
+          "bl_big": 21,
+          "bl_club": 4,
+          "bl_eye": 2,
+          "bl_final_leaf": 1,
+          "bl_final_vessel": 1,
+          "bl_fish": 3,
+          "bl_flint": 1,
+          "bl_goad": 4,
+          "bl_head": 2,
+          "bl_hook": 2,
+          "bl_manacle": 2,
+          "bl_mark": 1,
+          "bl_mouth": 4,
+          "bl_needle": 5,
+          "bl_ox": 1,
+          "bl_pillar": 6,
+          "bl_plant": 2,
+          "bl_psychic": 1,
+          "bl_serpent": 2,
+          "bl_small": 14,
+          "bl_tooth": 1,
+          "bl_wall": 8,
+          "bl_water": 1,
+          "bl_wheel": 1,
+          "bl_window": 2
+        },
+        "legal_use_decisions": 984,
+        "n": 128,
+        "roots_with_edit": 109,
+        "truncated": 0,
+        "uses": 698,
+        "wins": 35
+      }
+    }
+  },
+  "independent_seed_confirmation_gate": false
+}

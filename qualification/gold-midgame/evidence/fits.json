@@ -1,0 +1,77 @@
+{
+  "natural": {
+    "actual_decisions": 65536,
+    "checkpoint_sha256": "2a00921c2ec80159509804078953dda3230ffca54751ccb94e8eebf17a5eb92e",
+    "eligible_resets": 0,
+    "fit": "natural",
+    "max_origin_row_share": 0.0,
+    "max_parameter_change": 0.0010784091427922249,
+    "optimizer_steps": 128,
+    "origin_effective_count_by_rows": null,
+    "positive_reward_rows": {
+      "natural": 73
+    },
+    "resets": 376,
+    "restored_root_bands_3_4_and_5_6": [
+      0,
+      0
+    ],
+    "source": {
+      "distinct_restored_entries": 0,
+      "effective_entries_by_rows": 0.0,
+      "nonstandard_size_restores": 0,
+      "practice_decisions": 0,
+      "practice_fraction": 0.0,
+      "public_joker_boards": 0,
+      "restored_antes": {
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "restored_natural_roots": 0,
+      "restores": 0,
+      "taken_origins": 0
+    },
+    "source_gate": false,
+    "wall_compute_s": 233.67770591564476
+  },
+  "practice": {
+    "actual_decisions": 65536,
+    "checkpoint_sha256": "f2cf20da84bc9166d8764f2a876393ac99fd420416fcbc1e8164eb7cc5e52c32",
+    "eligible_resets": 407,
+    "fit": "practice",
+    "max_origin_row_share": 0.05706831893037665,
+    "max_parameter_change": 0.0009961165487766266,
+    "optimizer_steps": 128,
+    "origin_effective_count_by_rows": 43.73974670414202,
+    "positive_reward_rows": {
+      "natural": 60,
+      "practice": 31
+    },
+    "resets": 415,
+    "restored_root_bands_3_4_and_5_6": [
+      53,
+      30
+    ],
+    "source": {
+      "distinct_restored_entries": 91,
+      "effective_entries_by_rows": 49.90780235476443,
+      "nonstandard_size_restores": 60,
+      "practice_decisions": 12266,
+      "practice_fraction": 0.187164306640625,
+      "public_joker_boards": 91,
+      "restored_antes": {
+        "3": 49,
+        "4": 20,
+        "5": 25,
+        "6": 12
+      },
+      "restored_natural_roots": 72,
+      "restores": 106,
+      "taken_origins": 254
+    },
+    "source_gate": true,
+    "wall_compute_s": 234.25409429334104
+  }
+}

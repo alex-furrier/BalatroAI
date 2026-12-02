@@ -1,0 +1,156 @@
+{
+  "steps": 65536,
+  "positive_reward_rows": {
+    "natural": 73
+  },
+  "eligible_resets": 0,
+  "frontiers": [
+    {
+      "seed": "TKCJD58O",
+      "entry": null
+    },
+    {
+      "seed": "TW6HSEPQ",
+      "entry": null
+    },
+    {
+      "seed": "TFY0AAU5",
+      "entry": null
+    },
+    {
+      "seed": "T6D4UY3D",
+      "entry": null
+    },
+    {
+      "seed": "T8UVVCYL",
+      "entry": null
+    },
+    {
+      "seed": "T6VGGH56",
+      "entry": null
+    },
+    {
+      "seed": "TK9EEVQO",
+      "entry": null
+    },
+    {
+      "seed": "TRSDBQHW",
+      "entry": null
+    },
+    {
+      "seed": "TGNC4JSH",
+      "entry": null
+    },
+    {
+      "seed": "TFX9AWQ2",
+      "entry": null
+    },
+    {
+      "seed": "TM0KW98A",
+      "entry": null
+    },
+    {
+      "seed": "TRFE31N0",
+      "entry": null
+    },
+    {
+      "seed": "TASST1KY",
+      "entry": null
+    },
+    {
+      "seed": "T5WRP4RS",
+      "entry": null
+    },
+    {
+      "seed": "TOQNZE8E",
+      "entry": null
+    },
+    {
+      "seed": "TR5WOE03",
+      "entry": null
+    },
+    {
+      "seed": "TZYLU3MV",
+      "entry": null
+    },
+    {
+      "seed": "T6EYMMHE",
+      "entry": null
+    },
+    {
+      "seed": "TO5V1V73",
+      "entry": null
+    },
+    {
+      "seed": "TOQ72VXS",
+      "entry": null
+    },
+    {
+      "seed": "TMAWWI7R",
+      "entry": null
+    },
+    {
+      "seed": "T3H7Q5OL",
+      "entry": null
+    },
+    {
+      "seed": "TL8KODKK",
+      "entry": null
+    },
+    {
+      "seed": "T0X04OQC",
+      "entry": null
+    },
+    {
+      "seed": "TAM21IC5",
+      "entry": null
+    },
+    {
+      "seed": "T35KINEX",
+      "entry": null
+    },
+    {
+      "seed": "TH4029KA",
+      "entry": null
+    },
+    {
+      "seed": "T5T0HDH7",
+      "entry": null
+    },
+    {
+      "seed": "TLRN66PX",
+      "entry": null
+    },
+    {
+      "seed": "THBWBF1F",
+      "entry": null
+    },
+    {
+      "seed": "TFBZW3G7",
+      "entry": null
+    },
+    {
+      "seed": "TKE8JKZC",
+      "entry": null
+    }
+  ],
+  "natural_origins": 408,
+  "sampled_worlds": 0,
+  "takes": 0,
+  "restores": 0,
+  "distinct_restored_entries": 0,
+  "effective_entries_by_rows": 0.0,
+  "rows_by_source_ante": {
+    "natural-0": 6,
+    "natural-1": 9106,
+    "natural-2": 11805,
+    "natural-3": 12068,
+    "natural-4": 10760,
+    "natural-5": 8215,
+    "natural-6": 5774,
+    "natural-7": 4173,
+    "natural-8": 3629
+  },
+  "rows_by_entry": {},
+  "ring": null
+}

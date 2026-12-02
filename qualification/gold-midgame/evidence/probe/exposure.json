@@ -1,0 +1,199 @@
+{
+  "steps": 16384,
+  "positive_reward_rows": {
+    "natural": 10,
+    "practice": 3
+  },
+  "eligible_resets": 86,
+  "frontiers": [
+    {
+      "seed": "UVKDFGXC",
+      "entry": null
+    },
+    {
+      "seed": "R233XEDJ",
+      "entry": 88
+    },
+    {
+      "seed": "UET0HDJC",
+      "entry": null
+    },
+    {
+      "seed": "4IFMPYDL",
+      "entry": 137
+    },
+    {
+      "seed": "UQF6H1YZ",
+      "entry": null
+    },
+    {
+      "seed": "UHFMOF6U",
+      "entry": null
+    },
+    {
+      "seed": "USW3CUKL",
+      "entry": null
+    },
+    {
+      "seed": "U5P494KB",
+      "entry": null
+    },
+    {
+      "seed": "U2TE5151",
+      "entry": null
+    },
+    {
+      "seed": "U6735WLB",
+      "entry": null
+    },
+    {
+      "seed": "0JOSTR3I",
+      "entry": 111
+    },
+    {
+      "seed": "U7UDGW8J",
+      "entry": null
+    },
+    {
+      "seed": "U6CRGSGV",
+      "entry": null
+    },
+    {
+      "seed": "UNQ92Y7P",
+      "entry": null
+    },
+    {
+      "seed": "UCEHQJUI",
+      "entry": null
+    },
+    {
+      "seed": "UVQ7HFMC",
+      "entry": null
+    },
+    {
+      "seed": "UUR285CD",
+      "entry": null
+    },
+    {
+      "seed": "UF11NLBT",
+      "entry": null
+    },
+    {
+      "seed": "UEX04EK0",
+      "entry": null
+    },
+    {
+      "seed": "U8U10O2V",
+      "entry": null
+    },
+    {
+      "seed": "UYGAZ3E0",
+      "entry": null
+    },
+    {
+      "seed": "UBPC4ZDF",
+      "entry": null
+    },
+    {
+      "seed": "URLZD669",
+      "entry": null
+    },
+    {
+      "seed": "UCX9S2Y5",
+      "entry": null
+    },
+    {
+      "seed": "UN50YWMA",
+      "entry": null
+    },
+    {
+      "seed": "UNQ8TOWR",
+      "entry": null
+    },
+    {
+      "seed": "UJQUWXJS",
+      "entry": null
+    },
+    {
+      "seed": "U0YS5XCR",
+      "entry": null
+    },
+    {
+      "seed": "U960CTLD",
+      "entry": null
+    },
+    {
+      "seed": "UK6V5Y62",
+      "entry": null
+    },
+    {
+      "seed": "UBTJL1SJ",
+      "entry": null
+    },
+    {
+      "seed": "32XI4F93",
+      "entry": 82
+    }
+  ],
+  "natural_origins": 97,
+  "sampled_worlds": 21,
+  "takes": 203,
+  "restores": 21,
+  "distinct_restored_entries": 21,
+  "effective_entries_by_rows": 15.51212122106145,
+  "rows_by_source_ante": {
+    "natural-1": 2050,
+    "natural-2": 2757,
+    "natural-3": 2614,
+    "natural-4": 2348,
+    "natural-5": 1868,
+    "natural-6": 1212,
+    "natural-7": 730,
+    "natural-8": 512,
+    "practice-2": 21,
+    "practice-3": 225,
+    "practice-4": 459,
+    "practice-5": 531,
+    "practice-6": 511,
+    "practice-7": 345,
+    "practice-8": 201
+  },
+  "rows_by_entry": {
+    "12": 35,
+    "42": 96,
+    "74": 56,
+    "63": 194,
+    "43": 156,
+    "20": 287,
+    "69": 118,
+    "70": 76,
+    "11": 194,
+    "65": 107,
+    "66": 41,
+    "25": 174,
+    "59": 144,
+    "77": 42,
+    "88": 145,
+    "31": 107,
+    "90": 99,
+    "82": 102,
+    "171": 54,
+    "137": 36,
+    "111": 30
+  },
+  "ring": {
+    "size": 203,
+    "cap": 1024,
+    "taken": 203,
+    "restored": 21,
+    "by_ante": {
+      "3": 67,
+      "4": 59,
+      "5": 47,
+      "6": 30
+    },
+    "by_stake": {
+      "8": 203
+    }
+  }
+}

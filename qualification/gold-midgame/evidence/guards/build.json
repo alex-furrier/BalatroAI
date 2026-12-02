@@ -1,0 +1,23 @@
+{
+  "guard_trigger": {
+    "available_bytes": 18840846336,
+    "busy": 49.7,
+    "deadline": true,
+    "disk_free_bytes": 71012102144,
+    "footprint": 16155464,
+    "pressure": 1,
+    "rss": 12255232,
+    "thermal": 0
+  },
+  "last_host": {
+    "available_bytes": 18840846336,
+    "disk_free_bytes": 71012102144,
+    "pressure": 1,
+    "thermal": 0
+  },
+  "max_system_cpu_percent": 58.1,
+  "peak_bytes": 49627136,
+  "returncode": -15,
+  "status": "stopped",
+  "wall_s": 480.01470516622066
+}

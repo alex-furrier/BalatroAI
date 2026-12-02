@@ -1,0 +1,270 @@
+{
+  "steps": 65536,
+  "positive_reward_rows": {
+    "natural": 60,
+    "practice": 31
+  },
+  "eligible_resets": 407,
+  "frontiers": [
+    {
+      "seed": "TYI9OMSE",
+      "entry": null
+    },
+    {
+      "seed": "TU6BID64",
+      "entry": null
+    },
+    {
+      "seed": "TSVAUAQ5",
+      "entry": null
+    },
+    {
+      "seed": "TBIXMS9Z",
+      "entry": null
+    },
+    {
+      "seed": "T40ROJ0D",
+      "entry": null
+    },
+    {
+      "seed": "TGGP8IFX",
+      "entry": null
+    },
+    {
+      "seed": "VRHS0FBS",
+      "entry": 134
+    },
+    {
+      "seed": "V4BZGT11",
+      "entry": 606
+    },
+    {
+      "seed": "TINSD1D1",
+      "entry": null
+    },
+    {
+      "seed": "TS4QV9XQ",
+      "entry": null
+    },
+    {
+      "seed": "T74RQ1FK",
+      "entry": null
+    },
+    {
+      "seed": "TA8FM7K7",
+      "entry": null
+    },
+    {
+      "seed": "TO9JYN61",
+      "entry": null
+    },
+    {
+      "seed": "AUKWRM6T",
+      "entry": 649
+    },
+    {
+      "seed": "TTWAISJ4",
+      "entry": null
+    },
+    {
+      "seed": "TYZZM8M2",
+      "entry": null
+    },
+    {
+      "seed": "TD6HIEMX",
+      "entry": null
+    },
+    {
+      "seed": "ENS955B1",
+      "entry": 306
+    },
+    {
+      "seed": "T1GDFZ50",
+      "entry": null
+    },
+    {
+      "seed": "TFJLNHQ6",
+      "entry": null
+    },
+    {
+      "seed": "T5YEHG67",
+      "entry": null
+    },
+    {
+      "seed": "TW5XD3MD",
+      "entry": null
+    },
+    {
+      "seed": "TH4AQHUZ",
+      "entry": null
+    },
+    {
+      "seed": "T8CL8N0S",
+      "entry": null
+    },
+    {
+      "seed": "TX76I48F",
+      "entry": null
+    },
+    {
+      "seed": "T9EZ6KZQ",
+      "entry": null
+    },
+    {
+      "seed": "T0QR26RB",
+      "entry": null
+    },
+    {
+      "seed": "T9QRQFZZ",
+      "entry": null
+    },
+    {
+      "seed": "TDQUOEDH",
+      "entry": null
+    },
+    {
+      "seed": "TLIUT2C3",
+      "entry": null
+    },
+    {
+      "seed": "T8J1A51Z",
+      "entry": null
+    },
+    {
+      "seed": "T6BMMR7H",
+      "entry": null
+    }
+  ],
+  "natural_origins": 341,
+  "sampled_worlds": 106,
+  "takes": 747,
+  "restores": 106,
+  "distinct_restored_entries": 91,
+  "effective_entries_by_rows": 49.90780235476443,
+  "rows_by_source_ante": {
+    "natural-0": 9,
+    "natural-1": 7608,
+    "natural-2": 9594,
+    "natural-3": 9729,
+    "natural-4": 8400,
+    "natural-5": 6437,
+    "natural-6": 4731,
+    "natural-7": 3763,
+    "natural-8": 2999,
+    "practice-2": 3,
+    "practice-3": 1461,
+    "practice-4": 2292,
+    "practice-5": 2621,
+    "practice-6": 2429,
+    "practice-7": 1898,
+    "practice-8": 1562
+  },
+  "rows_by_entry": {
+    "4": 373,
+    "9": 209,
+    "2": 170,
+    "6": 21,
+    "16": 277,
+    "24": 7,
+    "15": 465,
+    "5": 235,
+    "11": 24,
+    "23": 58,
+    "46": 417,
+    "27": 109,
+    "7": 255,
+    "58": 10,
+    "73": 11,
+    "18": 27,
+    "81": 45,
+    "43": 60,
+    "40": 678,
+    "77": 240,
+    "38": 35,
+    "137": 87,
+    "31": 96,
+    "167": 114,
+    "32": 146,
+    "186": 116,
+    "141": 674,
+    "67": 57,
+    "35": 62,
+    "197": 26,
+    "135": 183,
+    "241": 29,
+    "92": 32,
+    "52": 45,
+    "112": 67,
+    "257": 139,
+    "271": 188,
+    "96": 112,
+    "237": 82,
+    "8": 41,
+    "272": 123,
+    "238": 7,
+    "169": 129,
+    "193": 168,
+    "382": 81,
+    "114": 150,
+    "253": 214,
+    "149": 136,
+    "48": 173,
+    "343": 42,
+    "74": 136,
+    "103": 160,
+    "176": 116,
+    "305": 125,
+    "99": 196,
+    "1": 46,
+    "243": 260,
+    "145": 82,
+    "261": 249,
+    "356": 210,
+    "425": 84,
+    "418": 66,
+    "33": 238,
+    "432": 60,
+    "249": 253,
+    "402": 84,
+    "403": 21,
+    "101": 90,
+    "86": 121,
+    "324": 178,
+    "144": 25,
+    "411": 207,
+    "56": 128,
+    "291": 9,
+    "496": 151,
+    "435": 198,
+    "397": 241,
+    "89": 55,
+    "49": 127,
+    "574": 247,
+    "330": 109,
+    "461": 35,
+    "538": 117,
+    "306": 160,
+    "312": 8,
+    "134": 133,
+    "606": 123,
+    "636": 38,
+    "59": 40,
+    "649": 64,
+    "17": 31
+  },
+  "ring": {
+    "size": 747,
+    "cap": 1024,
+    "taken": 747,
+    "restored": 106,
+    "by_ante": {
+      "3": 254,
+      "4": 210,
+      "5": 160,
+      "6": 123
+    },
+    "by_stake": {
+      "8": 747
+    }
+  }
+}

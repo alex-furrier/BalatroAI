@@ -1,5 +1,7 @@
 # Portable Forkei qualification
 
+The [experiment register](EXPERIMENT_REGISTER.md) links the frozen comparison, GPU benchmark attempt and Gold training study.
+
 This directory attaches a reproducible evaluation and training benchmark to Forkei/BalatroAI. Use the [measured migration comparison](MIGRATION.md), [independent strategy and source review](../docs/INDEPENDENT_TRANSFER_REVIEW.md) and [Modal plan, price and approval boundary](MODAL.md). The parent BalatroNET Metal checkout is a separate historical archive with its own commits, checkpoints and simulator. None of those models are load-compatible with this trainer.
 
 The second handoff adds the [measured CPU and MPS comparison](HARDWARE_COMPARISON.md) and [frozen-policy Gold audit](STRONG_POLICY_AUDIT.md). The updated source and state live inside the sibling directory `Forkei-handoff-v2`. Original v1 bundles and receipts remain separately preserved. In the v2 state archive the checkpoint is the CPU matched-profile step 28,672, with 56 optimizer/EMA steps. Its manifest explicitly identifies the originating device, schedule and saved state.

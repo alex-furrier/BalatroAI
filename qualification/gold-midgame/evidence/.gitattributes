@@ -1,0 +1,2 @@
+# The manifest hashes the CSV bytes written by Python's csv module on the measurement host.
+*.csv -text whitespace=cr-at-eol

@@ -1,0 +1,206 @@
+{
+  "fits": {
+    "natural": {
+      "distinct_restored_entries_with_enhancement": 0,
+      "mean_recorded_block_metrics": {
+        "approx_kl": 0.00061375,
+        "clipfrac": 0.00629375,
+        "entropy": 0.7899875,
+        "explained_var": 0.89610625
+      },
+      "sampled_rows_per_second_including_worker_startup_and_checkpoints": 269.86942297516856,
+      "sources": {
+        "config.json": "567377c96ac76d2680fa456f2d716165a246f27103fe0964f3507f1bbc20d0ba",
+        "exposure.json": "384d01331c7e856c30763863695527ffcf51049a46ee9a35c41bb60f28a76e43",
+        "final.pt": "2a00921c2ec80159509804078953dda3230ffca54751ccb94e8eebf17a5eb92e",
+        "lineage.jsonl": "1b962bbf266276436026a6c8ac02fba1ae83948d7992b5c4c9236ce7f8eb9bdc",
+        "progress.csv": "281e5bf47c9551f4d2c1e89acb4cc7d84e60589210e5bf334e46ef58d30e9e14",
+        "updates.jsonl": "6777845dc1e1a2c28eb7bc7769a179112cc9cf662cf47b66438c835cc822c0d4"
+      },
+      "terminal_outcomes": {
+        "natural_lost": 303,
+        "natural_won": 73
+      },
+      "unique_joker_ids_on_restored_entries": []
+    },
+    "practice": {
+      "distinct_restored_entries_with_enhancement": 70,
+      "mean_recorded_block_metrics": {
+        "approx_kl": 0.0005068750000000001,
+        "clipfrac": 0.0046375,
+        "entropy": 0.77675625,
+        "explained_var": 0.87845625
+      },
+      "sampled_rows_per_second_including_worker_startup_and_checkpoints": 267.76825790817503,
+      "sources": {
+        "config.json": "a8de3e961cba012bdfb09ab362df204f5f80f3e8c0136fd343dad24227fc0073",
+        "exposure.json": "065a11958a1a281ea401518922b60a09d7c2234596230639e9807c1f9be37fc3",
+        "final.pt": "f2cf20da84bc9166d8764f2a876393ac99fd420416fcbc1e8164eb7cc5e52c32",
+        "lineage.jsonl": "242f31e4655b82e31c509ad478f4ad8aafc77b45472e43309868ea6a6580b740",
+        "progress.csv": "2f151bd06886e8f894bd87e861989b8a4fa6ce1cb9448e9a7796115502f4ea0c",
+        "updates.jsonl": "756b578fba4c237f46a91b83fbf3f83dd7fcfdf9977fe062e6bc43b26845a591"
+      },
+      "terminal_outcomes": {
+        "natural_lost": 253,
+        "natural_won": 60,
+        "practice_lost": 71,
+        "practice_won": 31
+      },
+      "unique_joker_ids_on_restored_entries": [
+        2,
+        6,
+        7,
+        9,
+        12,
+        13,
+        14,
+        17,
+        18,
+        20,
+        23,
+        24,
+        26,
+        28,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        39,
+        40,
+        41,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        53,
+        54,
+        56,
+        59,
+        61,
+        62,
+        63,
+        66,
+        68,
+        69,
+        71,
+        74,
+        75,
+        77,
+        79,
+        80,
+        83,
+        84,
+        85,
+        86,
+        88,
+        89,
+        90,
+        91,
+        93,
+        94,
+        97,
+        98,
+        99,
+        101,
+        102,
+        103,
+        104,
+        105,
+        108,
+        109,
+        111,
+        113,
+        114,
+        116,
+        117,
+        118,
+        119,
+        124,
+        139,
+        141,
+        143,
+        145,
+        146
+      ]
+    }
+  },
+  "primary_exact_two_sided_paired_sign_p": 0.8505540192127228,
+  "tapes": {
+    "dev/frozen/dev_a-0.npz": "7ce844f946918cc7dd240524bb53604dc134cccc954d08b17f9cca39c23f4f7b",
+    "dev/frozen/dev_a-32.npz": "bb7374b134ade615cd226a84412885ac7daa6e627a11f7945a64950550141939",
+    "dev/frozen/dev_a-64.npz": "e5947fe6b0679ef7d0fb2e04a5c8b33a668de5b42ad6e5af986415db988b2b1d",
+    "dev/frozen/dev_a-96.npz": "24886a4e8478b71a1262789a488fbfb3f5140881fb5fa36505a32198676c1d44",
+    "dev/frozen/dev_b-0.npz": "f6cac5978c3f3058e20dc3bffaf2c1173918b5c4f3ea09ae0c660eba9635bb10",
+    "dev/frozen/dev_b-32.npz": "34dadb599650f2aaa1e5195d32def3d0940b168e89a1a8d968de19f4bcc1a552",
+    "dev/frozen/dev_b-64.npz": "a61ec2d75b2793591b1ad748b44022495c56c3d1925dbfe79bbb424f56cc7c20",
+    "dev/frozen/dev_b-96.npz": "cdab4839c88a924bd14ab591faf8c735deba66f6fe56807b91903dcc0240f597",
+    "dev/natural/dev_a-0.npz": "3cb149ff5915803cff4d7f2a33d6d059e104507eddcfabb8024c495737b9941d",
+    "dev/natural/dev_a-32.npz": "333d720f7c23f7045ecb8c4d0f016b262d75f314645907f3fa65f7f102240cc2",
+    "dev/natural/dev_a-64.npz": "c0ce702940b92c4326a6abd3d4c53f60e85489ce49b2fcefbd1ee7983e1991bf",
+    "dev/natural/dev_a-96.npz": "c7e8607a694c7108e3b9935ab97410d2ea0492de76a1485a172c6bc01969f4cd",
+    "dev/natural/dev_b-0.npz": "1d315dc8426efb12178c69cb8c7d146812d64b2038f5b403546f3374fd8b405a",
+    "dev/natural/dev_b-32.npz": "413b3241b31e455f6987c6ab0bf276d785fe8fd3527ef9f84142e52e2cf61312",
+    "dev/natural/dev_b-64.npz": "48de137222ef45239382c1f7a65cc79f9cb6fa25193bd9b895946fc318bd63fa",
+    "dev/natural/dev_b-96.npz": "94edad183559d5664045e5411d0f7cd2340ba1c3347b39b43ce7e5017c8f0e9f",
+    "dev/practice/dev_a-0.npz": "c3fb3077675f27556db20f9509d9ecf118ed2ae285d5f4d2be056c9f926c1b31",
+    "dev/practice/dev_a-32.npz": "282161ce1d57fc6a5893f1debf67127ec85dfa0c8dc4eca9d1ec9570a0bf3da3",
+    "dev/practice/dev_a-64.npz": "0788284f5dc02ffeeaded51bb7c07b15454e06be45ca5e8956a47da8037eb20c",
+    "dev/practice/dev_a-96.npz": "453104144d5f3ddd4026e7590fccbe7ba862c434753906ea03b6971d28bab280",
+    "dev/practice/dev_b-0.npz": "a29cdcd6e80a7c4de8da0c8b2c269db4e4dfcbead3da85e9a3dcb0a5f1de396a",
+    "dev/practice/dev_b-32.npz": "c6f2e13a42ea1d5e917403de8ca1942fcd1dfecc3cd4579a18a04be3044425eb",
+    "dev/practice/dev_b-64.npz": "3709c2867285a5f622bf5bdc955005a857d150172c676307f4c6a1056818ed62",
+    "dev/practice/dev_b-96.npz": "119525c7cb80842cc51112610c08cf68dd21767ebaa142c24be68b18b2cf8e83"
+  },
+  "wilson_win_intervals": {
+    "combined": {
+      "frozen": [
+        0.22248853918114145,
+        0.33108539576183155
+      ],
+      "natural": [
+        0.2188800151092185,
+        0.3269969187120816
+      ],
+      "practice": [
+        0.21167863808724405,
+        0.31880429349071027
+      ]
+    },
+    "dev_a": {
+      "frozen": [
+        0.2106132270868173,
+        0.3646341912828427
+      ],
+      "natural": [
+        0.18301284861358558,
+        0.33155562952316864
+      ],
+      "practice": [
+        0.18301284861358558,
+        0.33155562952316864
+      ]
+    },
+    "dev_b": {
+      "frozen": [
+        0.19675501016357286,
+        0.3481529380896342
+      ],
+      "natural": [
+        0.21758399767802578,
+        0.3728331557498606
+      ],
+      "practice": [
+        0.20366999780458017,
+        0.3564076855068533
+      ]
+    }
+  }
+}
