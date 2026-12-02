@@ -1,5 +1,7 @@
 # Forkei training benchmark on the M1 Max and proposed L40S comparison
 
+The [December 2 follow-up](MODAL_ATTEMPT.md) records the matched M5 result and the one Modal attempt, including the provider's image-build charge.
+
 The M1 Max CPU completed **28,672 PPO decisions at 331.0 decisions/s warmed**. The fit and resumed-trainer wall times together gave **261.8 decisions/s**. The launch log's creation-to-final-output interval, which includes Python startup and the benchmark's receipt/checkpoint verification, was 113.19 seconds, or **253.3 decisions/s**. This is a full sampled collector and PPO measurement. The CUDA comparison awaits verification of the existing personal workspace's gross usage ceiling. There is no measured L40S rate or cross-hardware speedup.
 
 | Identical 4,096-decision initial block | M1 Max CPU | M1 Max MPS with CPU operator fallback | Modal L40S |

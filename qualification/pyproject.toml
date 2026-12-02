@@ -14,7 +14,6 @@ dependencies = [
 
 [tool.uv]
 package = false
-exclude-newer = "2026-11-24T00:00:00Z"
 environments = [
     "sys_platform == 'darwin' and platform_machine == 'arm64'",
     "sys_platform == 'linux' and platform_machine == 'x86_64'",

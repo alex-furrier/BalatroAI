@@ -25,6 +25,7 @@ COPY = (
     "qualification/fetch_weights.py",
     "qualification/pyproject.toml",
     "qualification/uv.lock",
+    "qualification/uv.toml",
     "qualification/evidence/tape-1-0.npz",
     "qualification/evidence/fp32-reference.json",
 )
@@ -52,7 +53,7 @@ image = image.env(
         "CARGO_BUILD_JOBS": "2",
     }
 ).run_commands(
-    "uv sync --project qualification --locked --python 3.12.13 --no-install-project",
+    "uv sync --config-file qualification/uv.toml --project qualification --locked --python 3.12.13 --no-install-project",
     "cd engine-py && VIRTUAL_ENV=/opt/fork/.venv /opt/fork/.venv/bin/maturin develop --release --locked",
     ".venv/bin/python qualification/fetch_weights.py /opt/fork/balatroai-net-SP320M.pt",
 )

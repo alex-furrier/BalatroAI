@@ -13,10 +13,6 @@ supported-markers = [
 [options]
 exclude-newer = "2026-11-24T00:00:00Z"
 
-[options.exclude-newer-package]
-writing-check-cli = false
-context-engineering-cli = false
-
 [[package]]
 name = "aiohappyeyeballs"
 version = "2.7.1"

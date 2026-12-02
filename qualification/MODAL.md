@@ -1,5 +1,7 @@
 # One capped CUDA qualification
 
+**December 2 update.** The owner waived workspace-cap verification for one launch. It stopped during image construction. Measured cost, the portable lock fix and the current authorization status are in the [attempt receipt](MODAL_ATTEMPT.md). The protocol below records the original design.
+
 The local SDK imported the complete app descriptor offline, the fixed Rust/Linux amd64 base manifest resolved, the locked files resolved for both target platforms, and the same benchmark and replay scripts ran on macOS CPU. The remote image has never been built in Modal. CUDA memory, speed, hardware availability and cross-device behavior remain unmeasured. No app was deployed, no remote volume created and no token written. [Offline descriptor](evidence/modal-offline.json) · [App](modal_bench.py)
 
 ## Price and limits

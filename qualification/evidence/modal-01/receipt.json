@@ -1,0 +1,26 @@
+{
+  "attempts": 1,
+  "gpu_workers_executed": 0,
+  "cuda_decisions": 0,
+  "remote_stage": "image build: locked dependency check",
+  "worker_commits": 0,
+  "worker_s_limit": 1500,
+  "qualified_checkout": "b0510fdaf40919d4b7e90b0d2af4cd26b50da425",
+  "cli_wall_s": 110.91091585159302,
+  "remote_error": "uv --locked reported removal of machine-specific exclude-newer-package metadata",
+  "billing_as_of": "2026-12-02T02:21:25.023007+00:00",
+  "billing_hour": "2026-12-02T02Z",
+  "attributed_resource_usd": {
+    "CPU": "0.00064729",
+    "Memory": "0.00003666",
+    "Network Egress": "0.00001776"
+  },
+  "posted_gross_usd": "0.00070171",
+  "linux_and_mac_locked_dryrun": {
+    "linux_x86_64_packages": 63,
+    "darwin_arm64_packages": 48,
+    "version": "uv 0.11.29",
+    "package_records_identical": 64,
+    "corrected_lock_sha256": "d3c10e683818962346c609cd8f2049d3d48b113bc5d08f9282e8695186b0438a"
+  }
+}
