@@ -1,0 +1,20 @@
+{
+  "attempt": 2,
+  "qualified_commit": "590561fb3aabd3bb7ef2a5917a6ee5104f5f1d84",
+  "submissions_this_stage": 1,
+  "gpu_allocations": 0,
+  "cuda_decisions": 0,
+  "cli_wall_s": 56.861416816711426,
+  "dependency_resolved": 64,
+  "worker_timeout_s": 1500,
+  "retries": 0,
+  "stage": "image builder, uv sync --locked",
+  "error": "The lockfile at uv.lock needs to be updated, but --locked was provided.",
+  "attributed_resources_usd": {
+    "CPU": "0.00006385",
+    "Network Egress": "0.00000807",
+    "Memory": "0.00001080"
+  },
+  "posted_gross_usd": "0.00008272",
+  "as_of_utc": "2026-12-02T02:37:49.634038+00:00"
+}

@@ -1,0 +1,17 @@
+{
+  "isolated_project_lock_check_macos": 0,
+  "x86_64-unknown-linux-gnu": {
+    "returncode": 0,
+    "packages_selected": 63,
+    "pytorch": "torch==2.7.1",
+    "selection_sha256": "581efdfc0a48a43a0f73bef3bd9b955ef2591b674852c4bce4c824a360e6d7ca"
+  },
+  "aarch64-apple-darwin": {
+    "returncode": 0,
+    "packages_selected": 48,
+    "pytorch": "torch==2.7.1",
+    "selection_sha256": "0f18f1165a2f94bb423c450f42bd5e2df319f9e408e258d2c03628a4e2d6e7cc"
+  },
+  "qualifications": "macOS resolver and target projections only; no Linux install, Rust build or CUDA execution",
+  "lock_sha256": "d3c10e683818962346c609cd8f2049d3d48b113bc5d08f9282e8695186b0438a"
+}
