@@ -16,24 +16,27 @@ def phase(out, action, name, deadline, actor=None):
     g.guard(cmd, out, name, deadline)
 
 
-def validate_model(out, arm):
+def validate_model(out, arm, *, expected_decisions=g.TOTAL):
     import numpy as np
     import torch
     from bench import optimizer_steps, parameter_difference
 
     torch.set_num_threads(1)
     d = out / arm
+    expected_blocks, remainder = divmod(expected_decisions, 4096)
+    assert expected_blocks and not remainder
+    expected_updates = expected_blocks * 8
     ck = torch.load(d / "checkpoints/final.pt", map_location="cpu", weights_only=True)
     old = torch.load(g.WEIGHTS, map_location="cpu", weights_only=True)
     diff = parameter_difference(ck["model"], old["model"])
     assert diff > 0 and all(torch.isfinite(v).all() for v in ck["model"].values())
     assert (
-        optimizer_steps(ck) == [128]
-        and ck["ema_n"] == 128
-        and ck["global_step"] == g.TOTAL
+        optimizer_steps(ck) == [expected_updates]
+        and ck["ema_n"] == expected_updates
+        and ck["global_step"] == expected_decisions
     )
     rows = [json.loads(s) for s in (d / "updates.jsonl").read_text().splitlines()]
-    assert len(rows) == 16 and all(
+    assert len(rows) == expected_blocks and all(
         q["decisions"] == 4096
         and q["fallback"] == 0
         and all(np.isfinite(q[k]) for k in ("loss_pi", "loss_v", "elapsed_s"))
@@ -76,7 +79,7 @@ def validate_model(out, arm):
     return {
         "fit": arm,
         "actual_decisions": sum(q["decisions"] for q in rows),
-        "optimizer_steps": 128,
+        "optimizer_steps": expected_updates,
         "max_parameter_change": diff,
         "checkpoint_sha256": g.sha(d / "checkpoints/final.pt"),
         "wall_compute_s": sum(q["elapsed_s"] for q in rows),

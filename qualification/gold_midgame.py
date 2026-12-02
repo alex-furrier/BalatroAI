@@ -189,7 +189,7 @@ def eligibility(d):
     }
 
 
-def training_cmd(out, arm):
+def training_cmd(out, arm, *, total=TOTAL, seed=OPT_SEED, origin_stream='train'):
     cfg = {**GOLD}
     if arm == "practice":
         cfg["wall_starts"] = WALL
@@ -215,9 +215,9 @@ def training_cmd(out, arm):
         "--n-epochs",
         "1",
         "--total-steps",
-        str(TOTAL),
+        str(total),
         "--seed",
-        str(OPT_SEED),
+        str(seed),
         "--lr",
         "0.00001",
         "--lr-warmup-steps",
@@ -225,7 +225,7 @@ def training_cmd(out, arm):
         "--lr-final-frac",
         "1",
         "--lr-horizon",
-        str(TOTAL),
+        str(total),
         "--gamma",
         "0.999",
         "--gae-lambda",
@@ -252,10 +252,10 @@ def training_cmd(out, arm):
         "--ckpt-minutes",
         "1",
         "--snap-every",
-        str(TOTAL),
+        str(total),
         "--external-evaluation",
         "--origin-stream",
-        str((out / "splits/train.json").relative_to(ROOT)),
+        str((out / "splits" / (origin_stream + ".json")).relative_to(ROOT)),
         "--init-model",
         str(WEIGHTS.relative_to(ROOT)),
         "--run-dir",
