@@ -1,0 +1,9 @@
+{
+  "decisions": 43552,
+  "distinct_key_post_discard_variations": 259,
+  "hidden_twin_origins": 259,
+  "jobs": 16576,
+  "rollout_wall_s": 51.43230345658958,
+  "twin_choice_comparisons": 512,
+  "twin_choice_decisions": 1608
+}

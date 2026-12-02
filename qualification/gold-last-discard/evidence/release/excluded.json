@@ -1,0 +1,38 @@
+[
+  {
+    "ante": 3,
+    "blind": "bl_house",
+    "reason": "incomplete_public_blind_history",
+    "seed": "NBBFIBUC"
+  },
+  {
+    "ante": 3,
+    "blind": "bl_wheel",
+    "reason": "incomplete_public_blind_history",
+    "seed": "PDVDCAA9"
+  },
+  {
+    "ante": 3,
+    "blind": "bl_fish",
+    "reason": "incomplete_public_blind_history",
+    "seed": "PCNKGGO4"
+  },
+  {
+    "ante": 3,
+    "blind": "bl_mark",
+    "reason": "incomplete_public_blind_history",
+    "seed": "P8SEMX02"
+  },
+  {
+    "ante": 4,
+    "blind": "bl_fish",
+    "reason": "incomplete_public_blind_history",
+    "seed": "PAFFD4OX"
+  },
+  {
+    "ante": 4,
+    "blind": "bl_wheel",
+    "reason": "incomplete_public_blind_history",
+    "seed": "PX7O1QSP"
+  }
+]

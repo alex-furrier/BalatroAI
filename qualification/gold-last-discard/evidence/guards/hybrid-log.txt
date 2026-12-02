@@ -1,0 +1,14 @@
+<checkout>/.venv/lib/python3.12/site-packages/torch/nn/modules/transformer.py:382: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+hybrid panel_a 0 verified
+hybrid panel_a 32 verified
+hybrid panel_a 64 verified
+hybrid panel_a 96 verified
+hybrid panel_a 128 verified
+hybrid panel_a 160 verified
+hybrid panel_b 0 verified
+hybrid panel_b 32 verified
+hybrid panel_b 64 verified
+hybrid panel_b 96 verified
+hybrid panel_b 128 verified
+hybrid panel_b 160 verified

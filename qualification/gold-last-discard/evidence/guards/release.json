@@ -1,0 +1,14 @@
+{
+  "guard_trigger": null,
+  "last_host": {
+    "available_bytes": 18710003712,
+    "disk_free_bytes": 69614166016,
+    "pressure": 1,
+    "thermal": 0
+  },
+  "max_system_cpu_percent": 66.1,
+  "peak_bytes": 351125504,
+  "returncode": 0,
+  "status": "completed",
+  "wall_s": 206.03586016781628
+}

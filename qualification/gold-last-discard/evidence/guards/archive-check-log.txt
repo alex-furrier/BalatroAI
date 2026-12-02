@@ -1,0 +1,3 @@
+All registered metrics and 24 tape hashes reproduce
+release 67418 archived decisions replayed
+hybrid 67306 archived decisions replayed

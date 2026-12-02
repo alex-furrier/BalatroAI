@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "<checkout>/qualification/last_discard.py", line 339, in <module>
+    run()
+  File "<checkout>/qualification/last_discard.py", line 329, in run
+    g.guard([sys.executable,__file__,phase],OUT,phase,deadline)
+  File "<checkout>/qualification/gold_midgame.py", line 485, in guard
+    raise RuntimeError(
+RuntimeError: release exited 1; see <checkout>/runs/gold-last-discard-v1/guards/release.log

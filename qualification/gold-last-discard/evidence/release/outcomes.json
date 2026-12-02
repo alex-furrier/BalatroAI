@@ -1,0 +1,6670 @@
+[
+  {
+    "blinds": 2,
+    "boss_clears": [],
+    "final_ante": 1,
+    "last_blind": "bl_manacle",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NJHH5C9A",
+    "steps": 27,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 14,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_club",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NZNDUAOE",
+    "steps": 196,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_bell",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NYZWY815",
+    "steps": 324,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 27,
+    "boss_clears": [
+      1,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_bell",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N08RVELK",
+    "steps": 301,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 14,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_pillar",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NBZ06IVD",
+    "steps": 180,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 15,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NBBFIBUC",
+    "steps": 177,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 14,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_head",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N1CP943D",
+    "steps": 175,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_leaf",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NA2CZ5QC",
+    "steps": 218,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 23,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "final_ante": 8,
+    "last_blind": "bl_final_leaf",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NNVCVK3D",
+    "steps": 349,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 27,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_leaf",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NIJLD7TP",
+    "steps": 343,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 23,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "final_ante": 8,
+    "last_blind": "bl_final_vessel",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NRBN34ZA",
+    "steps": 306,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 6,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NYC7C8ZJ",
+    "steps": 62,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 12,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NDDEUYOH",
+    "steps": 153,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 4,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NDJFB2KR",
+    "steps": 42,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 20,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "final_ante": 7,
+    "last_blind": "bl_eye",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NLCOMJ5J",
+    "steps": 309,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 10,
+    "boss_clears": [
+      1,
+      2,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NE932B7T",
+    "steps": 105,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 2,
+    "boss_clears": [],
+    "final_ante": 1,
+    "last_blind": "bl_pillar",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NPEJFT57",
+    "steps": 26,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 8,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_arm",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NQ6U8BJU",
+    "steps": 97,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_vessel",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NVO7XTF6",
+    "steps": 314,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_vessel",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N8PSIGVB",
+    "steps": 328,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 11,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_needle",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NI8ZO0QP",
+    "steps": 111,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_vessel",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NLSJ6DU1",
+    "steps": 345,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 10,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N1E61FS8",
+    "steps": 121,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 26,
+    "boss_clears": [
+      1,
+      2,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "final_ante": 8,
+    "last_blind": "bl_final_vessel",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NB5USZLV",
+    "steps": 398,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_vessel",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NNP0LDAT",
+    "steps": 337,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 4,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NHHEQKWU",
+    "steps": 53,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 12,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_wall",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NQOY56EN",
+    "steps": 153,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 7,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NMY19FI0",
+    "steps": 73,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_bell",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NX795ALT",
+    "steps": 257,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 10,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_house",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NCG484J7",
+    "steps": 124,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 5,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_mark",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NQXVU32M",
+    "steps": 49,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_acorn",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N21A6HJ2",
+    "steps": 289,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 5,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_flint",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NU6CGWXF",
+    "steps": 62,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 13,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NNTHE518",
+    "steps": 135,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_heart",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NPGJNJZH",
+    "steps": 261,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 4,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NS5XO1DN",
+    "steps": 41,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 1,
+    "boss_clears": [],
+    "final_ante": 1,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NZXSCHOR",
+    "steps": 17,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 3,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NEF1PWG0",
+    "steps": 44,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 17,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_wall",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NFIZYQTX",
+    "steps": 266,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 3,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N82J8MA9",
+    "steps": 37,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 26,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      4,
+      5,
+      6,
+      7
+    ],
+    "final_ante": 8,
+    "last_blind": "bl_final_heart",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N47GR4I4",
+    "steps": 325,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 22,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "final_ante": 8,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N3FP4YSY",
+    "steps": 300,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 8,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_water",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NJGIDLN0",
+    "steps": 90,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 1,
+    "boss_clears": [],
+    "final_ante": 1,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NOZ2UBC7",
+    "steps": 16,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 6,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NAN13Q18",
+    "steps": 80,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 2,
+    "boss_clears": [],
+    "final_ante": 1,
+    "last_blind": "bl_manacle",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NVZAO05R",
+    "steps": 23,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 3,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NEU48U9W",
+    "steps": 38,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 11,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_wall",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NMI9M4Z4",
+    "steps": 127,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 16,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NNL3CXCR",
+    "steps": 203,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 27,
+    "boss_clears": [
+      1,
+      2,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_acorn",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NLYZ4XCH",
+    "steps": 318,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 23,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "final_ante": 8,
+    "last_blind": "bl_final_vessel",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NKT2PDY7",
+    "steps": 281,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 3,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NX81QH0V",
+    "steps": 38,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 12,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NHNER0OK",
+    "steps": 127,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 8,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_manacle",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NWEAATWH",
+    "steps": 84,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_vessel",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NJWS79L0",
+    "steps": 256,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 17,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_arm",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NWVI6WS3",
+    "steps": 257,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_leaf",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NFM6PITL",
+    "steps": 285,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_vessel",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N5USSSHM",
+    "steps": 291,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 11,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_mouth",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NTGJRTZN",
+    "steps": 138,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_acorn",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NJG0ERZ7",
+    "steps": 302,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 17,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_eye",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NH0MZJPA",
+    "steps": 178,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 2,
+    "boss_clears": [],
+    "final_ante": 1,
+    "last_blind": "bl_pillar",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NIIOX7FT",
+    "steps": 29,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_heart",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NFK2RIHV",
+    "steps": 358,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 9,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NB8K7A2V",
+    "steps": 87,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 27,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_bell",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N4BHN5Y5",
+    "steps": 353,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 8,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_wall",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NVX56Y5R",
+    "steps": 84,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 5,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_needle",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NO2521BU",
+    "steps": 44,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 0,
+    "boss_clears": [],
+    "final_ante": 1,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NIR8HPCW",
+    "steps": 8,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 8,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_house",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NNNMHESX",
+    "steps": 90,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 5,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_fish",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NN9WMAQB",
+    "steps": 55,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 8,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_psychic",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NRA4JQJD",
+    "steps": 73,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 9,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NR7XDJ2Z",
+    "steps": 102,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 20,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "final_ante": 7,
+    "last_blind": "bl_club",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N5SA33GZ",
+    "steps": 247,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 20,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "final_ante": 7,
+    "last_blind": "bl_flint",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N4AK3DF7",
+    "steps": 251,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 14,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_flint",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NKMSNHO1",
+    "steps": 141,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 14,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_tooth",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NXG3215U",
+    "steps": 259,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_leaf",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N0RE94XJ",
+    "steps": 282,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 11,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_wall",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NRJJ8JNK",
+    "steps": 120,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 23,
+    "boss_clears": [
+      1,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "final_ante": 7,
+    "last_blind": "bl_plant",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NBAAXWU1",
+    "steps": 234,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 16,
+    "boss_clears": [
+      1,
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N6NNARPD",
+    "steps": 147,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_acorn",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NTM9I5VT",
+    "steps": 239,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 10,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NQZT0KKW",
+    "steps": 108,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 2,
+    "boss_clears": [],
+    "final_ante": 1,
+    "last_blind": "bl_hook",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NMUQS31P",
+    "steps": 29,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 14,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_hook",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NMC1MQHX",
+    "steps": 194,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 15,
+    "boss_clears": [
+      1,
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N13HVJQ4",
+    "steps": 153,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 7,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NZ2SGMDY",
+    "steps": 82,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 3,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NI0LIENW",
+    "steps": 38,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 12,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NF956DKK",
+    "steps": 175,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 7,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NN5O9KJV",
+    "steps": 74,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 7,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N20DEBIF",
+    "steps": 73,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 19,
+    "boss_clears": [
+      1,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NQXM5IBG",
+    "steps": 160,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 19,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "final_ante": 7,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NBWRWJQA",
+    "steps": 285,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 20,
+    "boss_clears": [
+      1,
+      2,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_needle",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NAOE8SYA",
+    "steps": 273,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_leaf",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N2KVLISL",
+    "steps": 366,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 8,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_fish",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NEPP8OLU",
+    "steps": 93,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 9,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NAUPK329",
+    "steps": 109,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 4,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NCHV1GNL",
+    "steps": 48,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_heart",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N2HYO2VJ",
+    "steps": 257,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 9,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N7FS4TIS",
+    "steps": 120,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 20,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_tooth",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NFJJ8NIH",
+    "steps": 246,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 6,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NM4EGUKT",
+    "steps": 76,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 10,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NB5NR3MT",
+    "steps": 103,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_acorn",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NB3KF1AP",
+    "steps": 334,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 17,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_water",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N6IPNTEV",
+    "steps": 216,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 16,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NL3WE4VN",
+    "steps": 201,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 14,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_eye",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "ND3UU1WO",
+    "steps": 176,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 13,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NLX2M21B",
+    "steps": 155,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 8,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_manacle",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N9FEP7MJ",
+    "steps": 94,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_bell",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NOKBLF84",
+    "steps": 291,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_vessel",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NAA2OZ7C",
+    "steps": 274,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 27,
+    "boss_clears": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_acorn",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NE0WS1EE",
+    "steps": 338,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 14,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_fish",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NR74Z55N",
+    "steps": 166,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_heart",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N3290KTB",
+    "steps": 310,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 27,
+    "boss_clears": [
+      1,
+      2,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_heart",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NWU675VO",
+    "steps": 244,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 17,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_flint",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NVRXB31G",
+    "steps": 233,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 22,
+    "boss_clears": [
+      1,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "final_ante": 7,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NYOLN7TB",
+    "steps": 352,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 27,
+    "boss_clears": [
+      1,
+      2,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_leaf",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NGO14LK4",
+    "steps": 381,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 13,
+    "boss_clears": [
+      1,
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_club",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NZ4NI9K5",
+    "steps": 139,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_acorn",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NKHJXDJU",
+    "steps": 317,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 4,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NMDRR5WI",
+    "steps": 49,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 10,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NOGVCZX4",
+    "steps": 129,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 16,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N5H73V2Q",
+    "steps": 157,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 3,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NIWGV4HL",
+    "steps": 42,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 2,
+    "boss_clears": [],
+    "final_ante": 1,
+    "last_blind": "bl_hook",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NDY8SMZC",
+    "steps": 30,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 20,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "final_ante": 7,
+    "last_blind": "bl_manacle",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NNJ39GC0",
+    "steps": 267,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 13,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N8DEQYTO",
+    "steps": 209,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_acorn",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NCCXVLMC",
+    "steps": 319,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 17,
+    "boss_clears": [
+      1,
+      2,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_flint",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NKWJIMI5",
+    "steps": 238,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 4,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N63VHUHU",
+    "steps": 44,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 3,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NNIK4A5L",
+    "steps": 34,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 2,
+    "boss_clears": [],
+    "final_ante": 1,
+    "last_blind": "bl_hook",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NRJFZ719",
+    "steps": 28,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 14,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_needle",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NK1XQFVH",
+    "steps": 201,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_leaf",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NI9Z8UE4",
+    "steps": 304,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_vessel",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N8EUT79A",
+    "steps": 275,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 6,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NUO6AVXW",
+    "steps": 58,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 27,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_heart",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NH1VOF46",
+    "steps": 355,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 12,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NZ75ZMSI",
+    "steps": 158,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 8,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_needle",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N109INYS",
+    "steps": 87,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 11,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_water",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NITJNM8A",
+    "steps": 136,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 14,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_wheel",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NQACXVM0",
+    "steps": 183,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 14,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_fish",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NOUTVOF4",
+    "steps": 218,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 8,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_wall",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N81Q3VI0",
+    "steps": 94,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_heart",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NFCYDDV6",
+    "steps": 347,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 10,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N3XC8X1M",
+    "steps": 114,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 5,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_goad",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NI0HU2B6",
+    "steps": 59,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 6,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N79Y104Q",
+    "steps": 67,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 23,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "final_ante": 8,
+    "last_blind": "bl_final_vessel",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NEAQIUJ2",
+    "steps": 261,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 26,
+    "boss_clears": [
+      1,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "final_ante": 8,
+    "last_blind": "bl_final_heart",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NURXCNWQ",
+    "steps": 342,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_leaf",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NR5PWURL",
+    "steps": 286,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 18,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "final_ante": 7,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NQH40T2U",
+    "steps": 256,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 14,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_wheel",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N2V7A86F",
+    "steps": 188,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 8,
+    "boss_clears": [
+      1,
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_wall",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NT2BHTM9",
+    "steps": 79,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 23,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "final_ante": 8,
+    "last_blind": "bl_final_vessel",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NQ1O7FEH",
+    "steps": 267,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 9,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NU61DHDU",
+    "steps": 96,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 22,
+    "boss_clears": [
+      1,
+      2,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "final_ante": 7,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NS733NH9",
+    "steps": 253,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 16,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N0CB3W57",
+    "steps": 185,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 21,
+    "boss_clears": [
+      0,
+      1,
+      2,
+      3,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N52697J8",
+    "steps": 241,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 3,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NGCEDT20",
+    "steps": 34,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 2,
+    "boss_clears": [],
+    "final_ante": 1,
+    "last_blind": "bl_hook",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NQRLJL0F",
+    "steps": 25,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 8,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_eye",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NO6F6U1Y",
+    "steps": 80,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 19,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_fish",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NRXE12I3",
+    "steps": 265,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 10,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N45XVDGC",
+    "steps": 106,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 2,
+    "boss_clears": [],
+    "final_ante": 1,
+    "last_blind": "bl_head",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NOAZQYV9",
+    "steps": 26,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 15,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N8RH1OP9",
+    "steps": 186,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 5,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_flint",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NKN50ACP",
+    "steps": 55,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 21,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      4,
+      5,
+      6
+    ],
+    "final_ante": 7,
+    "last_blind": "bl_wall",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NBD7L4AB",
+    "steps": 231,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 15,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_wheel",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NL7CMDFC",
+    "steps": 197,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 6,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NQGUKPX0",
+    "steps": 61,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 23,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "final_ante": 8,
+    "last_blind": "bl_final_vessel",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N9AAL0F5",
+    "steps": 279,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 9,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NE3TN361",
+    "steps": 121,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_bell",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N4IXCIDZ",
+    "steps": 264,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 6,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N5OGCQ0S",
+    "steps": 64,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_acorn",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N8GHAV4F",
+    "steps": 362,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_vessel",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NILAUZKD",
+    "steps": 336,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 12,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_psychic",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NXOCUX7E",
+    "steps": 134,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 23,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "final_ante": 8,
+    "last_blind": "bl_final_heart",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NEOAF5MV",
+    "steps": 321,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_acorn",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NGHPWBWD",
+    "steps": 298,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 3,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NAHN3WBM",
+    "steps": 38,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_bell",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NK5C3JCM",
+    "steps": 318,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 3,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NE3KDG4J",
+    "steps": 38,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 9,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N9DFE2Q1",
+    "steps": 109,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 15,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N4VUBBWM",
+    "steps": 204,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 30,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      3,
+      4,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_vessel",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NTWFK5EU",
+    "steps": 316,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 14,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_arm",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NUOBVMR5",
+    "steps": 199,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 10,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NSSOBWRJ",
+    "steps": 106,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_acorn",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NJ88F4O5",
+    "steps": 290,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 8,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_flint",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N7RS6LSV",
+    "steps": 73,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 16,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NZS66RMS",
+    "steps": 188,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 9,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N6KBASEH",
+    "steps": 93,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 6,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NV441YHQ",
+    "steps": 56,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_leaf",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "N28JI9VY",
+    "steps": 229,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 15,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_a",
+    "seed": "NUXTGH1W",
+    "steps": 220,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 6,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PKZLQM0G",
+    "steps": 71,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 6,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PVUTX9YA",
+    "steps": 68,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 5,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_house",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PYVFHV5X",
+    "steps": 47,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 17,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_psychic",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PD9TY7ZZ",
+    "steps": 230,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 14,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_manacle",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "POGBH105",
+    "steps": 191,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 15,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PB2KHM8A",
+    "steps": 195,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 15,
+    "boss_clears": [
+      1,
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P5DSL8TD",
+    "steps": 157,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 8,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_psychic",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P2CKIIH8",
+    "steps": 93,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 27,
+    "boss_clears": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_vessel",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PFJRLRCT",
+    "steps": 351,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 2,
+    "boss_clears": [],
+    "final_ante": 1,
+    "last_blind": "bl_hook",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PD8QWR6K",
+    "steps": 25,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 9,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_house",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P9PWN25Y",
+    "steps": 124,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 17,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_fish",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P90765KD",
+    "steps": 213,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 6,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PLL86Z7I",
+    "steps": 61,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_vessel",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PH8J5B5Q",
+    "steps": 280,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 16,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_needle",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P8ZXD7HB",
+    "steps": 158,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 16,
+    "boss_clears": [
+      1,
+      2,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PN2HYFHB",
+    "steps": 184,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 9,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PDOETUYG",
+    "steps": 97,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 22,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      6
+    ],
+    "final_ante": 7,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PMM2204P",
+    "steps": 250,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 14,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_psychic",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PIWS01WX",
+    "steps": 178,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 11,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_wall",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PFEPPV8C",
+    "steps": 151,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 2,
+    "boss_clears": [],
+    "final_ante": 1,
+    "last_blind": "bl_pillar",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P2KAM8J9",
+    "steps": 29,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 21,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "final_ante": 8,
+    "last_blind": "bl_final_vessel",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P8EHVS5T",
+    "steps": 246,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 8,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_fish",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PWUWYURB",
+    "steps": 77,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 19,
+    "boss_clears": [
+      1,
+      2,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PG0Y43QF",
+    "steps": 234,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 15,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PZJ1LM20",
+    "steps": 239,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 11,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_needle",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PPQB7P25",
+    "steps": 153,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 17,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_flint",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P0JX5T54",
+    "steps": 216,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 7,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PKJCXT2C",
+    "steps": 70,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_vessel",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P45DH8AC",
+    "steps": 267,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 17,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_fish",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P3VUSTBC",
+    "steps": 215,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 2,
+    "boss_clears": [],
+    "final_ante": 1,
+    "last_blind": "bl_goad",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PURNENN1",
+    "steps": 28,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_bell",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PX58H2LH",
+    "steps": 301,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 16,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PRZD08DV",
+    "steps": 167,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 11,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_fish",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PTLB12GF",
+    "steps": 136,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 18,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_needle",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PCV16FKX",
+    "steps": 263,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 9,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PAHPUZCM",
+    "steps": 118,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 17,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_needle",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PIM4BH65",
+    "steps": 254,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 13,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PFVZQLF7",
+    "steps": 150,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_leaf",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PEORSKAH",
+    "steps": 302,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_vessel",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PSLXF4LA",
+    "steps": 307,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 19,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "final_ante": 7,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PNEEHTYF",
+    "steps": 264,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 23,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "final_ante": 8,
+    "last_blind": "bl_final_vessel",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PJP85X7K",
+    "steps": 379,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 23,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "final_ante": 8,
+    "last_blind": "bl_final_vessel",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PJO7FM8Y",
+    "steps": 320,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 14,
+    "boss_clears": [
+      1,
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_club",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PJFCQ2P7",
+    "steps": 108,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 12,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_arm",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PK7ARBB1",
+    "steps": 151,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 8,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_fish",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PIZRPEKM",
+    "steps": 94,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 11,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_head",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PGXC1UNZ",
+    "steps": 164,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 4,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P5CR1958",
+    "steps": 46,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 6,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PVOOBZ2Z",
+    "steps": 62,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 5,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_needle",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P2P1EDTU",
+    "steps": 59,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 9,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PAU1BRD9",
+    "steps": 94,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 8,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_wheel",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PDVDCAA9",
+    "steps": 78,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 20,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "final_ante": 7,
+    "last_blind": "bl_eye",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PRLNHS7O",
+    "steps": 308,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 4,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PTFSXQDD",
+    "steps": 70,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_leaf",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PZU15C0R",
+    "steps": 290,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 17,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_needle",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PNTNUPU2",
+    "steps": 202,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 8,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_needle",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P922SAGL",
+    "steps": 99,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_bell",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P3D7SRDX",
+    "steps": 323,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 27,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_bell",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PU0UXJ11",
+    "steps": 367,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_bell",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P4BQE2AS",
+    "steps": 316,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_vessel",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PHXUPKI7",
+    "steps": 306,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 6,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PSWRFRJA",
+    "steps": 112,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 3,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PXWJUCKU",
+    "steps": 43,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 1,
+    "boss_clears": [],
+    "final_ante": 1,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PLDRG0M7",
+    "steps": 17,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 15,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PVUDV8IJ",
+    "steps": 185,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 19,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "final_ante": 7,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PL3WYIGQ",
+    "steps": 264,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 27,
+    "boss_clears": [
+      1,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_vessel",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P21H525M",
+    "steps": 349,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 5,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_mouth",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PF3YYEAF",
+    "steps": 53,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 11,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_tooth",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PO2DXF5G",
+    "steps": 131,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 9,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PC3RD2DV",
+    "steps": 118,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 8,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_manacle",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PMPJZ3E2",
+    "steps": 105,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_bell",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PCNKGGO4",
+    "steps": 278,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 8,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_needle",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PJDQDBZD",
+    "steps": 88,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 4,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P2O8JYO4",
+    "steps": 49,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 23,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "final_ante": 8,
+    "last_blind": "bl_final_acorn",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P4I2P0DM",
+    "steps": 219,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 4,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PBAHG76Y",
+    "steps": 45,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 7,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PRFXX6SK",
+    "steps": 68,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 27,
+    "boss_clears": [
+      1,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_acorn",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PNOOKJMX",
+    "steps": 275,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 9,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_psychic",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P3S3L0GS",
+    "steps": 95,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 6,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PS2CSEHF",
+    "steps": 76,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 8,
+    "boss_clears": [
+      1,
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_house",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PJOZ57R2",
+    "steps": 82,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 23,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "final_ante": 8,
+    "last_blind": "bl_final_leaf",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PHZT3JZP",
+    "steps": 324,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 15,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_fish",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PH7PP9LY",
+    "steps": 178,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 15,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P6831ZJ1",
+    "steps": 204,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 13,
+    "boss_clears": [
+      1,
+      2,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PN5P8GFX",
+    "steps": 128,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_acorn",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PM2RHYZC",
+    "steps": 301,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 7,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PTE7PX3S",
+    "steps": 86,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 15,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_mouth",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PFDCN28S",
+    "steps": 183,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 6,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PBQ77D65",
+    "steps": 84,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_vessel",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P37WY0WI",
+    "steps": 275,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_bell",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PGRDT72Z",
+    "steps": 268,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 23,
+    "boss_clears": [
+      1,
+      2,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "final_ante": 7,
+    "last_blind": "bl_head",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PJW38G1Y",
+    "steps": 254,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 11,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_window",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PEO0M9R2",
+    "steps": 136,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 20,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "final_ante": 7,
+    "last_blind": "bl_window",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P2F5HD6W",
+    "steps": 246,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 13,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PA77B7A6",
+    "steps": 168,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 11,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_needle",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PN50GKKX",
+    "steps": 121,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 5,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_window",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P89QHAG2",
+    "steps": 63,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 5,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_flint",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PNOWAOOP",
+    "steps": 49,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 2,
+    "boss_clears": [],
+    "final_ante": 1,
+    "last_blind": "bl_window",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PHCB76NJ",
+    "steps": 28,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_heart",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PDM9LYMX",
+    "steps": 296,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 19,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "final_ante": 7,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P8U96X7J",
+    "steps": 300,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 5,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_wall",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PQZM8CBF",
+    "steps": 53,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 17,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_manacle",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PF97QEDG",
+    "steps": 198,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 5,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_pillar",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PS9GB8NM",
+    "steps": 54,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_bell",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PK3RKPGF",
+    "steps": 213,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 11,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_mouth",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PECKOPI0",
+    "steps": 128,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 4,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PFIE4RMI",
+    "steps": 53,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 17,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_mark",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PBX4ML5P",
+    "steps": 234,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 14,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_needle",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PH2ZSGNI",
+    "steps": 170,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 7,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PRAS53H1",
+    "steps": 93,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 12,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PAG2LEAZ",
+    "steps": 137,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 8,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_wall",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PYHJILGL",
+    "steps": 88,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 22,
+    "boss_clears": [
+      1,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "final_ante": 7,
+    "last_blind": "bl_psychic",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PYMRQA6A",
+    "steps": 294,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 14,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_wall",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P0XA7VFC",
+    "steps": 160,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_acorn",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PEJ8F9OU",
+    "steps": 284,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 15,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_needle",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P9ZEJNV6",
+    "steps": 171,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 8,
+    "boss_clears": [
+      1,
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_pillar",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PXJ2MGA2",
+    "steps": 82,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_leaf",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PBU467W5",
+    "steps": 260,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 7,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PSZBD8JH",
+    "steps": 74,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 5,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_pillar",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PBDASVD7",
+    "steps": 65,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_heart",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P7JZLQ14",
+    "steps": 252,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 4,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PZ6NXGYL",
+    "steps": 109,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 23,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "final_ante": 8,
+    "last_blind": "bl_final_acorn",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PQNDKN4S",
+    "steps": 364,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 21,
+    "boss_clears": [
+      1,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "final_ante": 7,
+    "last_blind": "bl_fish",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P79HHQ9T",
+    "steps": 265,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 6,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_hook",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PQV260ER",
+    "steps": 74,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_acorn",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P3F8X33Y",
+    "steps": 334,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_vessel",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PZLBK2LA",
+    "steps": 343,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 8,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_eye",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PVMCI5A2",
+    "steps": 100,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_leaf",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PS1BHRVC",
+    "steps": 267,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 3,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PUXW99RJ",
+    "steps": 29,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 16,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PHFIVXEL",
+    "steps": 147,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 22,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "final_ante": 8,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PAFFD4OX",
+    "steps": 311,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 13,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PEIG99A2",
+    "steps": 168,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 11,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_flint",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PDR7BEIA",
+    "steps": 130,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 27,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_acorn",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PNYNAIH7",
+    "steps": 309,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 11,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_needle",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PMC67WER",
+    "steps": 145,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 20,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "final_ante": 7,
+    "last_blind": "bl_wall",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P6F3Z73O",
+    "steps": 212,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 23,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      5,
+      6
+    ],
+    "final_ante": 7,
+    "last_blind": "bl_head",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PHD000IA",
+    "steps": 268,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 12,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PVFLQEJD",
+    "steps": 161,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 8,
+    "boss_clears": [
+      1,
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_mouth",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PZD6GZ9K",
+    "steps": 84,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 11,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_wall",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P6H1DX9Q",
+    "steps": 145,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 1,
+    "boss_clears": [],
+    "final_ante": 1,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PHQN5ZKI",
+    "steps": 16,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_bell",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P32MJHX9",
+    "steps": 326,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_leaf",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PD8ZM3UJ",
+    "steps": 186,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 8,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_mark",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P8IVUCEW",
+    "steps": 99,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 10,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_mouth",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PASNOPEB",
+    "steps": 79,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 7,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PTDBAX1B",
+    "steps": 72,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 3,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PF86RSFE",
+    "steps": 34,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 23,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "final_ante": 8,
+    "last_blind": "bl_final_leaf",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P8SEMX02",
+    "steps": 275,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 13,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PHSSRGOR",
+    "steps": 141,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_heart",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P8M08N9I",
+    "steps": 344,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 11,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_needle",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P5YMWXO5",
+    "steps": 128,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 3,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PTAT8F08",
+    "steps": 34,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_acorn",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PGAUT4V8",
+    "steps": 281,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 9,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PD8LLSEF",
+    "steps": 109,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_leaf",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PMHSCIP1",
+    "steps": 333,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_vessel",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P1GDKCQU",
+    "steps": 304,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 13,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "POKVMZ4S",
+    "steps": 172,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 17,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_pillar",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PZR7X39F",
+    "steps": 231,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 3,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PS4FCPNY",
+    "steps": 36,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 12,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_plant",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PGFDS51G",
+    "steps": 152,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 20,
+    "boss_clears": [
+      1,
+      2,
+      2,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_eye",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PMO2UMRS",
+    "steps": 240,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 13,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PQXPVV77",
+    "steps": 190,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 30,
+    "boss_clears": [
+      1,
+      2,
+      2,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_acorn",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PVQI7X9A",
+    "steps": 359,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 6,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PY846NJE",
+    "steps": 72,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 11,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_pillar",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PJNPKBEP",
+    "steps": 128,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 3,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P4BMUCY7",
+    "steps": 32,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_vessel",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PX7O1QSP",
+    "steps": 320,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 9,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P15DMAH5",
+    "steps": 95,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 6,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PGPIHJZK",
+    "steps": 77,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 8,
+    "boss_clears": [
+      1,
+      2
+    ],
+    "final_ante": 3,
+    "last_blind": "bl_club",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PZMSHH1T",
+    "steps": 99,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_vessel",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P0GMZEH5",
+    "steps": 275,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 11,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_window",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PDXGN8RK",
+    "steps": 125,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 14,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_house",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PUWTGQDT",
+    "steps": 156,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 17,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_flint",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P5GNOE33",
+    "steps": 216,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 11,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_wall",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PG1SGBAP",
+    "steps": 128,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 23,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      6
+    ],
+    "final_ante": 7,
+    "last_blind": "bl_eye",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PUZEQYDF",
+    "steps": 347,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 16,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PSU3BQE6",
+    "steps": 252,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 11,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_wall",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P8OC15B1",
+    "steps": 147,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 27,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_vessel",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PUBFTC3Q",
+    "steps": 350,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 0,
+    "boss_clears": [],
+    "final_ante": 1,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PAQIYV4G",
+    "steps": 8,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_acorn",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PQR9B0BE",
+    "steps": 317,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 17,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_club",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P14CBLJN",
+    "steps": 220,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 12,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "final_ante": 5,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "P9GTC6V3",
+    "steps": 136,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 11,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_arm",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PU5DU4BV",
+    "steps": 131,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 1,
+    "boss_clears": [],
+    "final_ante": 1,
+    "last_blind": "bl_big",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PZJ356XY",
+    "steps": 17,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 3,
+    "boss_clears": [
+      1
+    ],
+    "final_ante": 2,
+    "last_blind": "bl_small",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PQ3HWN8H",
+    "steps": 34,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 17,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "final_ante": 6,
+    "last_blind": "bl_eye",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PPJX9SUL",
+    "steps": 243,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 9,
+    "boss_clears": [
+      1,
+      2,
+      3
+    ],
+    "final_ante": 4,
+    "last_blind": "bl_club",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PTU336S9",
+    "steps": 107,
+    "truncated": 0,
+    "won": 0
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_vessel",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PGKW4FBC",
+    "steps": 294,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_acorn",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PYLUPLJ1",
+    "steps": 253,
+    "truncated": 0,
+    "won": 1
+  },
+  {
+    "blinds": 24,
+    "boss_clears": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "final_ante": 9,
+    "last_blind": "bl_final_bell",
+    "moves": 0,
+    "panel": "panel_b",
+    "seed": "PCCX3SQD",
+    "steps": 304,
+    "truncated": 0,
+    "won": 1
+  }
+]

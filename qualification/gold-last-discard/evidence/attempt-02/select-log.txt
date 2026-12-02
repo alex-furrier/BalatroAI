@@ -1,0 +1,17 @@
+<checkout>/.venv/lib/python3.12/site-packages/torch/nn/modules/transformer.py:382: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+Traceback (most recent call last):
+  File "<checkout>/qualification/last_discard.py", line 392, in <module>
+    branch(a.phase == "score")
+  File "<checkout>/.venv/lib/python3.12/site-packages/torch/utils/_contextlib.py", line 116, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "<checkout>/qualification/last_discard.py", line 277, in branch
+    variation = twins(vec, arr, origins, handles, policy)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<checkout>/qualification/last_discard.py", line 249, in twins
+    O.step_rows(vec, commands)
+  File "<checkout>/engine-py/python/shop_oracle.py", line 239, in step_rows
+    return vec.step_arrays(np.ascontiguousarray(rows[:, 0]), np.ascontiguousarray(rows[:, 1]),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+balatro_env.IllegalActionError: env 6: action type 3 is masked in state SelectingHand

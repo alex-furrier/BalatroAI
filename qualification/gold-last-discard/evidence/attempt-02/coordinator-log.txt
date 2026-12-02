@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "<checkout>/qualification/last_discard.py", line 350, in <module>
+    votes=Counter()
+    ^^^^^^^^^^^^^^^^
+  File "<checkout>/qualification/last_discard.py", line 340, in run
+    normal={(r["root"],r["w"],r["sub"]):r for r in record}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<checkout>/qualification/gold_midgame.py", line 485, in guard
+    raise RuntimeError(
+RuntimeError: select exited 1; see <checkout>/runs/gold-last-discard-v1/guards/select.log

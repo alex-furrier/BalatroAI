@@ -1,0 +1,9 @@
+<checkout>/.venv/lib/python3.12/site-packages/torch/nn/modules/transformer.py:382: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(
+Traceback (most recent call last):
+  File "<checkout>/qualification/last_discard.py", line 343, in <module>
+    natural(a.phase == "hybrid")
+  File "<checkout>/qualification/last_discard.py", line 188, in natural
+    assert r["seed"] == seeds[i] and (8 in tape.bosses[i]) == bool(r["won"])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
