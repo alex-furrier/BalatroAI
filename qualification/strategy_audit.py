@@ -289,4 +289,6 @@ if __name__ == "__main__":
     p.add_argument("--out", type=Path, required=True)
     a = p.parse_args()
     a.out.parent.mkdir(exist_ok=True, parents=True)
-    a.out.write_text(json.dumps(audit(a.folder), separators=(",", ":")) + "\n")
+    a.out.write_text(
+        json.dumps(audit(a.folder), separators=(",", ":"), sort_keys=True) + "\n"
+    )
