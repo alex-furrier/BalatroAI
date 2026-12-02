@@ -184,8 +184,11 @@ def natural(hybrid=False):
             assert len(tape.applied) == len(tape.blind_outcomes)
             origins.extend(tape.origins)
             excluded.extend(tape.excluded)
-            for i,r in enumerate(rows):
-                assert r["seed"] == seeds[i] and (8 in tape.bosses[i]) == bool(r["won"])
+            by_seed = {r["seed"]: r for r in rows}
+            assert set(by_seed) == set(seeds)
+            for i,seed in enumerate(seeds):
+                r = by_seed[seed]
+                assert (8 in tape.bosses[i]) == bool(r["won"])
                 ledger.append(dict(panel=panel,boss_clears=tape.bosses[i],**r))
             focal.update(tape.blind_outcomes)
             counts.update(tape.refusals); counts.update(tape.events)
@@ -318,14 +321,22 @@ def branch(scoring=False):
         g.write(OUT / "choices.json",chosen)
 
 
-def run():
+def run(resume=False):
     register()
-    start = time.time()
-    deadline = time.monotonic() + 40*60
-    with (OUT / "start.json").open("x") as f:
-        json.dump({"start_epoch":start,"cap_s":2400,"bootstrap_seed":1202301}, f)
-    g.guard([sys.executable,"-m","pytest","-q","engine-py/python/tests/test_whatif.py"],OUT,"native-tests",deadline)
+    if not resume:
+        with (OUT / "start.json").open("x") as f:
+            json.dump({"start_epoch":time.time(),"cap_s":2400,"bootstrap_seed":1202301}, f)
+    start = get(OUT/"start.json")["start_epoch"]
+    deadline = time.monotonic() + 40*60 - (time.time()-start)
+    if not resume:
+        g.guard([sys.executable,"-m","pytest","-q","engine-py/python/tests/test_whatif.py"],OUT,"native-tests",deadline)
+    assert get(OUT/"guards/native-tests.json")["status"]=="completed"
     for phase in ("release","select","hybrid","score"):
+        receipt=OUT/"guards"/(phase+".json")
+        if resume and receipt.exists():
+            if get(receipt)["status"]!="completed":
+                raise RuntimeError(f"Inspect and archive incomplete {phase} before resuming")
+            continue
         g.guard([sys.executable,__file__,phase],OUT,phase,deadline)
     g.guard([sys.executable,str(g.ROOT/"qualification/last_discard_results.py")],OUT,"analysis",deadline)
     g.write(OUT/"complete.json",{"elapsed_s":time.time()-start,"result_sha256":g.sha(OUT/"results.json")})
@@ -333,10 +344,10 @@ def run():
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("phase", choices=("register","run","release","select","hybrid","score"))
+    p.add_argument("phase", choices=("register","run","resume","release","select","hybrid","score"))
     a = p.parse_args()
-    if a.phase == "run":
-        run()
+    if a.phase in ("run","resume"):
+        run(a.phase=="resume")
     elif a.phase == "register":
         register()
     elif a.phase in ("release","hybrid"):
