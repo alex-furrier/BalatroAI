@@ -372,7 +372,26 @@ pub const GX_PAYOUT: usize = 18; // log2(1+projected end-of-round $)/8
 pub const GX_TO_INTEREST: usize = 19; // $ to the next interest bracket /5
 pub const GX_ABOVE_CAP: usize = 20; // $ above the interest cap /25, clamped to 1
 pub const GX_RENT_DUE: usize = 21; // rental upkeep due per round /10
-pub const G_X_LEN: usize = 40; // 22..39 reserved zeros
+// Iter 4 public expert shop & boss features (100% public, zero-leak, G_X_LEN=40 unchanged):
+pub const GX_ADEQ_NEXT: usize = 22; // clamp(log10(est_blind_score / next_blind_req), -3, 3)
+pub const GX_ADEQ_BOSS: usize = 23; // clamp(log10(est_blind_score / current_ante_boss_req), -3, 3)
+pub const GX_ADEQ_BOSS_EFF: usize = 24; // boss-aware adequacy (Needle/Flint/Eye/Wall/Vessel/debuff)
+pub const GX_BLINDS_TO_GOAL: usize = 25; // remaining blinds to goal ante boss / 24
+pub const GX_L_REQ_GOAL_BOSS: usize = 26; // log10(goal_ante_normal_boss_req) / 6
+pub const GX_ADEQ_GOAL_BOSS: usize = 27; // clamp(log10(est_blind_score / goal_ante_normal_boss_req), -3, 3)
+pub const GX_SHOP_REROLLS: usize = 28; // intra-shop rerolls / 5
+pub const GX_SHOP_SELLS: usize = 29; // intra-shop sells / 5
+pub const GX_SHOP_BUYS: usize = 30; // intra-shop buys / 5
+pub const GX_SHOP_PACKS: usize = 31; // intra-shop packs opened / 5
+pub const GX_REROLLS_ABOVE_CAP: usize = 32; // unclamped max(0, $ - interest_floor) / max(1, reroll_cost) / 10
+pub const GX_NET_ROUND_CASH: usize = 33; // signed (expected_payout - rent_due) / 10
+pub const GX_BOSS_DECK_DEBUFF_SHARE: usize = 34; // fraction of full deck debuffed by upcoming boss
+pub const GX_BOSS_PERISH_RISK: usize = 35; // fraction of non-debuffed jokers perishing <= blinds_to_boss
+pub const GX_BOSS_HAND_CONCENTRATION: usize = 36; // max_hand_played / max(1, total_hands_played)
+pub const GX_DEFEATED_SUIT_BOSSES: usize = 37; // count of already-defeated suit bosses / 4
+pub const GX_FOOL_HAS_TARGET: usize = 38; // 1.0 if last_tarot_planet is valid non-Fool target
+pub const GX_OBELISK_MARGIN: usize = 39; // (max_hand_played - second_max_hand_played) / 10
+pub const G_X_LEN: usize = 40;
 
 /// sign(x) * log2(1 + |x|) — the ENV_SPEC scaling for unbounded scalars.
 ///

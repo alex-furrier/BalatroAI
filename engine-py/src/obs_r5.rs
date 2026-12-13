@@ -134,8 +134,10 @@ fn fill_shop_playing_card(row: &mut [f32], c: &GenCard) {
     let rank = balatro_engine::deck::rank_from_letter(b[2] as char);
     let suit = balatro_engine::deck::suit_from_letter(b[0] as char);
     row[C_PRESENT] = 1.0;
-    row[C_RANK + (rank - 2) as usize] = 1.0;
-    row[C_SUIT + crate::core::suit_index(suit)] = 1.0;
+    if c.center_key != "m_stone" {
+        row[C_RANK + (rank - 2) as usize] = 1.0;
+        row[C_SUIT + crate::core::suit_index(suit)] = 1.0;
+    }
     row[C_ENH] = crate::core::enhancement_id_from_center(&c.center_key) as f32;
     row[C_ED] = crate::core::gen_edition_id(c.edition) as f32;
 }

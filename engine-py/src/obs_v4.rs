@@ -27,7 +27,8 @@ use crate::core::{EnvCore, ObsMut};
 use crate::spec::*;
 use balatro_engine::card::{Enhancement, Seal, Suit};
 use balatro_engine::content;
-use balatro_engine::game::{BlindKind, BlindState, State, RENTAL_RATE};
+use balatro_engine::game::{get_blind_amount, BlindKind, BlindState, Game, State, RENTAL_RATE};
+use balatro_engine::hand_eval::HAND_TYPES;
 use balatro_engine::item_gen::center_set;
 use balatro_engine::jokers::Joker;
 use balatro_engine::jokers_wave5::{calculate_dollar_bonus, on_round_end, RoundEndState};
@@ -464,6 +465,285 @@ fn fill_g_x(env: &EnvCore, o: &mut ObsMut<'_>) {
         x[GX_ABOVE_CAP] = (((d - g.interest_cap).max(0.0)) / 25.0).min(1.0) as f32;
     }
     x[GX_RENT_DUE] = (RENTAL_RATE * g.jokers.iter().filter(|j| j.rental).count() as f64 / 10.0) as f32;
+
+    // ---- Iter 4: 18 public expert shop & boss features g_x[22..39] ----
+    fill_g_x_expert(env, x);
+}
+
+#[inline]
+fn fnv_mix(mut h: u64, v: u64) -> u64 {
+    h ^= v;
+    h.wrapping_mul(0x0000_0100_0000_01B3)
+}
+
+/// Order-independent public signature of the board (jokers + hand levels + deck multiset + deck_id).
+fn public_board_sig(g: &Game) -> u64 {
+    let mut h = 0xCBF2_9CE4_8422_2325u64;
+    h = fnv_mix(h, g.deck_id as u64);
+    h = fnv_mix(h, g.round_resets_hands as u64);
+    h = fnv_mix(h, g.round_resets_discards as u64);
+    h = fnv_mix(h, g.jokers.len() as u64);
+    for j in &g.jokers {
+        let mut jh = j.sort_id ^ ((j.debuff as u64) << 1) ^ ((j.perish_tally as u64) << 8);
+        for b in j.kind.key().bytes() {
+            jh = fnv_mix(jh, b as u64);
+        }
+        jh = fnv_mix(jh, j.mult.to_bits());
+        jh = fnv_mix(jh, j.chips.to_bits());
+        jh = fnv_mix(jh, j.x_mult.to_bits());
+        h = fnv_mix(h, jh);
+    }
+    for ht in HAND_TYPES {
+        let lv = g.levels.get(ht);
+        h = fnv_mix(h, ((lv.level as u64) << 32) | (lv.played as u64));
+    }
+    // Order-independent multiset sum over all cards in deck + hand + discard_pile
+    let mut card_acc = 0u64;
+    let mut card_cnt = 0u64;
+    for c in g.deck.cards.iter().chain(g.hand.iter()).chain(g.discard_pile.iter()) {
+        card_cnt += 1;
+        let ch = ((c.id as u64) & 0x1F)
+            | ((suit_idx(c.suit) as u64) << 5)
+            | ((c.enhancement as u64) << 8)
+            | ((c.edition.map_or(0u64, |e| e as u64 + 1)) << 12)
+            | ((c.seal.map_or(0u64, |s| s as u64 + 1)) << 16)
+            | ((c.perma_bonus.to_bits() >> 32) << 20);
+        card_acc = card_acc.wrapping_add(ch.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
+    }
+    h = fnv_mix(h, card_cnt);
+    h = fnv_mix(h, card_acc);
+    h | 1
+}
+
+/// Cached expected ln(max(1.0, single_hand_score)) from public state (auto-handles Plasma deck).
+fn cached_macro_ln(env: &EnvCore) -> f64 {
+    let g = &env.game;
+    let sig = public_board_sig(g);
+    if let Ok(guard) = env.macro_ln_cache.lock() {
+        if guard.0 == sig {
+            return guard.1;
+        }
+    }
+    let id: Vec<usize> = (0..g.jokers.len()).collect();
+    let val = g.macro_objective(&id).unwrap_or_else(|| {
+        // Fallback for degenerate <8-card deck: best hand level base score (Plasma-aware)
+        let is_plasma = content::BACKS
+            .get(g.deck_id as usize)
+            .is_some_and(|b| b.key == "b_plasma");
+        let mut best = 1.0f64;
+        for ht in HAND_TYPES {
+            let lv = g.levels.get(ht);
+            let sc = if is_plasma {
+                let avg = 0.5 * (lv.chips + lv.mult);
+                avg * avg
+            } else {
+                lv.chips * lv.mult
+            };
+            if sc > best {
+                best = sc;
+            }
+        }
+        best.max(1.0).ln()
+    });
+    let val = if val.is_finite() { val.max(0.0) } else { 0.0 };
+    if let Ok(mut guard) = env.macro_ln_cache.lock() {
+        *guard = (sig, val);
+    }
+    val
+}
+
+fn boss_debuff_share(g: &Game, boss_known: bool) -> f32 {
+    if !boss_known {
+        return 0.0;
+    }
+    let boss = g.boss.as_str();
+    if boss == "bl_final_leaf" {
+        return if g.jokers.is_empty() { 0.0 } else { 1.0 };
+    }
+    let has_pareidolia = g
+        .jokers
+        .iter()
+        .any(|j| !j.debuff && j.kind.key() == "j_pareidolia");
+    let mut total = 0u32;
+    let mut debuffed = 0u32;
+    for c in g.deck.cards.iter().chain(g.hand.iter()).chain(g.discard_pile.iter()) {
+        total += 1;
+        let is_deb = match boss {
+            "bl_goad" => !c.is_stone() && (c.suit == Suit::Spades || c.enhancement == Enhancement::Wild),
+            "bl_head" => !c.is_stone() && (c.suit == Suit::Hearts || c.enhancement == Enhancement::Wild),
+            "bl_window" => !c.is_stone() && (c.suit == Suit::Diamonds || c.enhancement == Enhancement::Wild),
+            "bl_club" => !c.is_stone() && (c.suit == Suit::Clubs || c.enhancement == Enhancement::Wild),
+            "bl_plant" => !c.is_stone() && (has_pareidolia || matches!(c.id, 11 | 12 | 13)),
+            "bl_pillar" => c.played_this_ante,
+            _ => false,
+        };
+        if is_deb {
+            debuffed += 1;
+        }
+    }
+    if total == 0 {
+        0.0
+    } else {
+        debuffed as f32 / total as f32
+    }
+}
+
+fn fill_g_x_expert(env: &EnvCore, x: &mut [f32]) {
+    let g = &env.game;
+    let ln10 = std::f64::consts::LN_10;
+
+    // Resolve current blind schedule (exact parity with fill_preview_and_pace)
+    let mut req = g.blind_requirements();
+    if env.config.is_v5() && !req.boss_known && matches!(g.state, State::Shop | State::PackOpen) {
+        let mult = content::BLINDS
+            .iter()
+            .find(|b| b.key == g.boss)
+            .map(|p| p.mult)
+            .unwrap_or(2.0);
+        req.chips[2] = get_blind_amount(g.ante, g.scaling) * mult * g.ante_scaling as f64;
+        req.boss_known = true;
+    }
+
+    let live_blind = |s: BlindState| {
+        s != BlindState::Defeated && s != BlindState::Skipped && s != BlindState::Hide
+    };
+    let blinds_left_in_ante: u32 = g.blind_states.iter().filter(|&&s| live_blind(s)).count() as u32;
+    let goal_ante = env.config.goal_ante.unwrap_or(g.win_ante);
+    let blinds_to_goal = ((goal_ante - g.ante).max(0) as u32) * 3 + blinds_left_in_ante;
+    x[GX_BLINDS_TO_GOAL] = (blinds_to_goal as f32 / 24.0).clamp(0.0, 2.0);
+
+    let goal_boss_req = (get_blind_amount(goal_ante, g.scaling) * 2.0 * g.ante_scaling as f64).max(1.0);
+    x[GX_L_REQ_GOAL_BOSS] = if goal_boss_req.is_finite() {
+        (goal_boss_req.log10() / 6.0).clamp(0.0, 4.0) as f32
+    } else {
+        4.0
+    };
+
+    // Boss deck debuff share (g_x[34]) — needed both directly and for GX_ADEQ_BOSS_EFF
+    let deb_share = boss_debuff_share(g, req.boss_known);
+    x[GX_BOSS_DECK_DEBUFF_SHARE] = deb_share;
+
+    // Adequacy features g_x[22, 23, 24, 27] in Shop, BlindSelect, and PackOpen
+    if matches!(g.state, State::Shop | State::BlindSelect | State::PackOpen) {
+        let base_ln = cached_macro_ln(env);
+        let burglar_bonus: u32 = g
+            .jokers
+            .iter()
+            .filter(|j| !j.debuff && j.kind.key() == "j_burglar")
+            .count() as u32
+            * 3;
+        let base_hands = (g.round_resets_hands + burglar_bonus).max(1) as f64;
+        let next_kind = env.blind_on_deck() as usize;
+        let next_req = req.chips[next_kind.min(2)].max(1.0);
+        let boss_req = req.chips[2].max(1.0);
+
+        let adeq = |est_ln: f64, req_c: f64| -> f32 {
+            if !req_c.is_finite() || req_c <= 0.0 {
+                return -3.0;
+            }
+            ((est_ln - req_c.ln()) / ln10).clamp(-3.0, 3.0) as f32
+        };
+
+        let est_blind_ln = base_ln + base_hands.ln();
+        x[GX_ADEQ_NEXT] = adeq(est_blind_ln, next_req);
+        x[GX_ADEQ_BOSS] = adeq(est_blind_ln, boss_req);
+        x[GX_ADEQ_GOAL_BOSS] = adeq(est_blind_ln, goal_boss_req);
+
+        // Boss-aware adequacy (Needle 1-hand, Flint 0.25x, Eye secondary-hand, Water, debuff share;
+        // Wall 4x & Violet Vessel 6x are already reflected in boss_req)
+        let mut eff_hands = base_hands;
+        let mut eff_ln = base_ln;
+        if req.boss_known {
+            match g.boss.as_str() {
+                "bl_needle" => eff_hands = 1.0,
+                "bl_flint" => eff_ln -= 4.0f64.ln(),
+                "bl_eye" => {
+                    if eff_hands > 1.0 {
+                        eff_hands = 1.0 + 0.6 * (eff_hands - 1.0);
+                    }
+                }
+                "bl_water" => eff_ln += 0.85f64.ln(),
+                _ => {}
+            }
+            if deb_share > 0.0 {
+                eff_ln += (1.0 - 0.5 * deb_share as f64).max(0.25).ln();
+            }
+        }
+        x[GX_ADEQ_BOSS_EFF] = adeq(eff_ln + eff_hands.max(1.0).ln(), boss_req);
+    }
+
+    // Intra-shop public action memory counters g_x[28..31]
+    if matches!(g.state, State::Shop | State::PackOpen) {
+        x[GX_SHOP_REROLLS] = (env.shop_rerolls as f32 / 5.0).min(4.0);
+        x[GX_SHOP_SELLS] = (env.shop_sells as f32 / 5.0).min(4.0);
+        x[GX_SHOP_BUYS] = (env.shop_buys as f32 / 5.0).min(4.0);
+        x[GX_SHOP_PACKS] = (env.shop_packs as f32 / 5.0).min(4.0);
+    }
+
+    // Unclamped rerolls above interest floor (Green Deck no_interest -> floor=0)
+    let interest_floor = if g.no_interest || g.interest_cap <= 0.0 {
+        0.0
+    } else {
+        g.interest_cap
+    };
+    let rr_cost = g.temp_reroll_cost.unwrap_or(g.reroll_cost).max(1.0);
+    let rr_above = ((g.dollars - interest_floor).max(0.0) / rr_cost / 10.0).min(10.0);
+    x[GX_REROLLS_ABOVE_CAP] = if rr_above.is_finite() { rr_above as f32 } else { 0.0 };
+
+    // Signed net round cash: (expected_payout - rent_due) / 10
+    let exp_pay = projected_payout(env);
+    let rent_due = RENTAL_RATE * g.jokers.iter().filter(|j| j.rental).count() as f64;
+    let net_cash = ((exp_pay - rent_due) / 10.0).clamp(-10.0, 20.0);
+    x[GX_NET_ROUND_CASH] = if net_cash.is_finite() { net_cash as f32 } else { 0.0 };
+
+    // Perishable joker risk before current ante's boss
+    let non_deb_jokers = g.jokers.iter().filter(|j| !j.debuff).count();
+    if non_deb_jokers > 0 {
+        let b_to_boss = blinds_left_in_ante.max(1);
+        let at_risk = g
+            .jokers
+            .iter()
+            .filter(|j| !j.debuff && j.perishable && j.perish_tally > 0 && j.perish_tally <= b_to_boss)
+            .count();
+        x[GX_BOSS_PERISH_RISK] = at_risk as f32 / non_deb_jokers as f32;
+    }
+
+    // Hand concentration & Obelisk margin from public per-hand play counts
+    let mut total_played = 0u32;
+    let mut max1 = 0u32;
+    let mut max2 = 0u32;
+    for ht in HAND_TYPES {
+        let p = g.levels.get(ht).played;
+        total_played = total_played.saturating_add(p);
+        if p >= max1 {
+            max2 = max1;
+            max1 = p;
+        } else if p > max2 {
+            max2 = p;
+        }
+    }
+    if total_played > 0 {
+        x[GX_BOSS_HAND_CONCENTRATION] = max1 as f32 / total_played as f32;
+        x[GX_OBELISK_MARGIN] = ((max1 - max2) as f32 / 10.0).min(5.0);
+    }
+
+    // Already-defeated suit bosses / 4 (strictly public history, never leaks future boss)
+    const SUIT_BOSSES: [&str; 4] = ["bl_goad", "bl_head", "bl_window", "bl_club"];
+    let mut def_suits = 0u32;
+    for &sb in &SUIT_BOSSES {
+        let used = g.item_ctx.bosses_used.get(sb).copied().unwrap_or(0);
+        let cur_unbeaten = (g.boss == sb && g.blind_states[2] != BlindState::Defeated) as i64;
+        if used > cur_unbeaten {
+            def_suits += 1;
+        }
+    }
+    x[GX_DEFEATED_SUIT_BOSSES] = def_suits as f32 / 4.0;
+
+    // Fool has valid non-Fool Tarot/Planet target
+    x[GX_FOOL_HAS_TARGET] = g
+        .last_tarot_planet
+        .as_deref()
+        .is_some_and(|k| !k.is_empty() && k != "c_fool") as u8 as f32;
 }
 
 // ---------------------------------------------------------------------------
@@ -642,4 +922,113 @@ fn fill_preview_and_pace(env: &EnvCore, o: &mut ObsMut<'_>) {
             pv[PV_ANY_LUCK] = any_luck as u8 as f32;
         }
     });
+}
+
+#[cfg(test)]
+mod iter4_expert_tests {
+    use super::*;
+    use crate::core::{Action, EnvConfig};
+
+    fn make_v5_env(seed: &str, stake: u8, deck_key: &str) -> EnvCore {
+        let mut cfg = EnvConfig::default();
+        cfg.obs_version = 5;
+        cfg.stake = stake;
+        cfg.deck = content::BACKS
+            .iter()
+            .position(|b| b.key == deck_key)
+            .expect("deck_key") as u8;
+        cfg.auto_order = true;
+        cfg.copier_phase_swap = true;
+        let mut env = EnvCore::new(cfg);
+        env.reset(seed);
+        env
+    }
+
+    fn read_gx(env: &EnvCore) -> [f32; G_X_LEN] {
+        let mut gx = [0.0f32; G_X_LEN];
+        fill_g_x_expert(env, &mut gx);
+        gx
+    }
+
+    #[test]
+    fn iter4_gx_expert_zero_leak_and_signal() {
+        let env_gold = make_v5_env("VAL0000", 8, "b_red");
+        let gx_bs = read_gx(&env_gold);
+        for (i, &v) in gx_bs[22..40].iter().enumerate() {
+            assert!(v.is_finite(), "Non-finite g_x[{}]={}", 22 + i, v);
+        }
+        assert!(gx_bs[GX_BLINDS_TO_GOAL] > 0.9, "Ante 1 Small should have ~24 blinds to goal");
+        assert!(gx_bs[GX_L_REQ_GOAL_BOSS] > 0.90, "Gold Ante 8 req=400k -> log10/6 ~ 0.934");
+
+        // White vs Gold goal boss requirement scale differs explicitly
+        let env_white = make_v5_env("VAL0000", 1, "b_red");
+        let gx_w = read_gx(&env_white);
+        assert!(
+            gx_bs[GX_L_REQ_GOAL_BOSS] > gx_w[GX_L_REQ_GOAL_BOSS] + 0.08,
+            "Gold goal boss req must exceed White: {} vs {}",
+            gx_bs[GX_L_REQ_GOAL_BOSS],
+            gx_w[GX_L_REQ_GOAL_BOSS]
+        );
+
+        // Plasma deck handles ((chips+mult)/2)^2 cleanly
+        let env_plasma = make_v5_env("VAL0000", 8, "b_plasma");
+        let gx_pl = read_gx(&env_plasma);
+        assert!(gx_pl[GX_ADEQ_NEXT].is_finite() && gx_pl[GX_ADEQ_BOSS].is_finite());
+
+        // Green deck handles no_interest -> interest_floor = 0 cleanly
+        let mut env_green = make_v5_env("VAL0000", 8, "b_green");
+        env_green.game.dollars = 20.0;
+        let gx_gr = read_gx(&env_green);
+        assert!(gx_gr[GX_REROLLS_ABOVE_CAP] > 0.3, "Green deck has floor=0 so $20 gives rerolls>0");
+
+        // Twin-world zero-leak test: reverse draw-pile order + perturb RNG stream
+        let mut env_a = make_v5_env("VAL0003", 8, "b_red");
+        let mut env_b = make_v5_env("VAL0003", 8, "b_red");
+        env_b.game.deck.cards.reverse();
+        env_b.game.rng = balatro_engine::rng::BalatroRng::new("DIFFERENT_HIDDEN_SEED_999");
+        let gx_a = read_gx(&env_a);
+        let gx_b = read_gx(&env_b);
+        let mut max_diff = 0.0f32;
+        for i in 22..40 {
+            max_diff = max_diff.max((gx_a[i] - gx_b[i]).abs());
+        }
+        assert_eq!(max_diff, 0.0, "Twin-world leak detected in BlindSelect: max_diff={max_diff}");
+
+        // Advance into Shop and verify intra-shop counters + twin-world zero-leak in Shop
+        env_a.step(&Action::SelectBlind).unwrap();
+        while env_a.game.state == State::SelectingHand {
+            let acts = env_a.legal_actions();
+            let play = acts
+                .iter()
+                .find(|a| matches!(a, Action::Play(_)))
+                .cloned()
+                .unwrap_or_else(|| acts[0].clone());
+            env_a.step(&play).unwrap();
+        }
+        if env_a.game.state == State::RoundEval {
+            env_a.step(&Action::CashOut).unwrap();
+        }
+        if env_a.game.state == State::Shop {
+            env_a.game.dollars = 50.0;
+            let gx_s0 = read_gx(&env_a);
+            assert_eq!(gx_s0[GX_SHOP_REROLLS], 0.0);
+            env_a.step(&Action::Reroll).unwrap();
+            let gx_s1 = read_gx(&env_a);
+            assert!((gx_s1[GX_SHOP_REROLLS] - 0.2).abs() < 1e-6, "Reroll counter failed: {}", gx_s1[GX_SHOP_REROLLS]);
+
+            // Twin-world in Shop: shuffle deck order + perturb hidden RNG
+            let mut env_s2 = env_a.clone();
+            env_s2.game.deck.cards.reverse();
+            env_s2.game.rng = balatro_engine::rng::BalatroRng::new("SHOP_TWIN_WORLD_B");
+            if let Ok(mut c) = env_s2.macro_ln_cache.lock() {
+                *c = (0, 0.0);
+            }
+            let gx_s2 = read_gx(&env_s2);
+            let mut shop_max_diff = 0.0f32;
+            for i in 22..40 {
+                shop_max_diff = shop_max_diff.max((gx_s1[i] - gx_s2[i]).abs());
+            }
+            assert_eq!(shop_max_diff, 0.0, "Twin-world leak detected in Shop: {shop_max_diff}");
+        }
+    }
 }

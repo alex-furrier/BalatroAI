@@ -419,6 +419,7 @@ fn parse_config(d: Option<&Bound<'_, PyDict>>) -> PyResult<EnvConfig> {
             "preview" => cfg.preview = v.extract()?,
             "precise_facedown" => cfg.precise_facedown = v.extract()?,
             "auto_order" => cfg.auto_order = v.extract()?,
+            "copier_phase_swap" => cfg.copier_phase_swap = v.extract()?,
             "auto_card_order" => card_order = Some(v.extract()?),
             "ordered_targets" => ordered_tg = Some(v.extract()?),
             "tactician" => {
@@ -2658,6 +2659,108 @@ impl BalatroVecEnv {
         Ok(())
     }
 
+    // Research fixture only: exactly two fresh held lanes, same reset seed.
+    // Run SELECT by the ordinary bound step_arrays API, not through this method.
+    fn n_fixture_v1(&mut self, py: Python<'_>, case: &str, reverse: bool) -> PyResult<()> {
+        use balatro_engine::card::{Enhancement, Suit};
+        use balatro_engine::game::{BlindKind, BlindState, PackItem, PackState, State};
+        if self.core.n() != 2 || self.bufs.is_none() {
+            return Err(PyValueError::new_err("bind two lanes first"));
+        }
+        let guards = self.bufs.as_ref().unwrap().lock(py, 2)?;
+        let ptrs = guards.ptrs;
+        for (i, slot) in self.core.slots.iter_mut().enumerate() {
+            let c = &mut slot.core;
+            if c.steps != 0 || c.game.state != State::BlindSelect || c.n_probe.is_some() {
+                return Err(PyValueError::new_err("fresh reset required"));
+            }
+            let alt = (i == 1) ^ reverse;
+            match case {
+                "swap" | "dagger" | "flat" | "visible" => {
+                    let mut keys = vec!["j_joker", "j_blueprint", "j_brainstorm", "j_half", "j_burglar"];
+                    if case == "flat" {
+                        keys = vec!["j_joker"; 5];
+                        // Deterministic reveal after one High Card without changing scoring.
+                        c.set_hand_levels(&[("High Card".into(), 100)]).map_err(PyValueError::new_err)?;
+                        c.set_consumables(&["c_mercury".into()]).map_err(PyValueError::new_err)?;
+                    }
+                    if case == "dagger" {
+                        // Dagger cannot slice its Eternal neighbor. Synthetic capacity
+                        // case: move one protected slot across the base/tail boundary.
+                        keys.pop();
+                        keys.insert(0, "j_ceremonial");
+                        keys.extend(["j_even_steven", "j_odd_todd", "j_mime", "j_sock_and_buskin", "j_baron", "j_duo"]);
+                    }
+                    c.set_jokers(&keys.into_iter().map(String::from).collect::<Vec<_>>())
+                        .map_err(PyValueError::new_err)?;
+                    let g = &mut c.game;
+                    g.ante = if case == "flat" { 1 } else { 8 };
+                    g.blind_states = [BlindState::Defeated, BlindState::Defeated, BlindState::Select];
+                    g.blind_on_deck = BlindKind::Boss;
+                    g.boss = if case == "visible" { "bl_final_vessel" } else { "bl_final_acorn" }.into();
+                    g.joker_slots = g.jokers.len() as i64;
+                    g.jokers[if case == "dagger" { 1 } else { 0 }].eternal = true;
+                    g.jokers[2].rental = true;
+                    g.jokers[3].perishable = true;
+                    g.joker_meta[if case == "dagger" { 1 } else { 0 }].extra_value = 4.0;
+                    c.n_probe = Some((alt && case != "visible", Vec::new()));
+                }
+                "hand" | "ordinary" | "pool" | "discard" | "facedown" => {
+                    c.step(&Action::SelectBlind).map_err(PyValueError::new_err)?;
+                    let g = &mut c.game;
+                    if case == "facedown" {
+                        g.hand[0].face_down = true;
+                        g.hand[1].face_down = true;
+                        if alt { g.hand.swap(0, 1); }
+                    } else {
+                        let mut x = match case {
+                            "pool" => g.deck.cards[0],
+                            "discard" => g.deck.cards.pop().unwrap(),
+                            _ => g.hand[0],
+                        };
+                        if case != "ordinary" { x.enhancement = Enhancement::Stone; }
+                        x.id = if alt { 14 } else { 2 };
+                        x.suit = if alt { Suit::Diamonds } else { Suit::Clubs };
+                        match case {
+                            "pool" => {
+                                for card in &mut g.deck.cards { card.enhancement = Enhancement::Bonus; }
+                                g.deck.cards[0] = x;
+                            }
+                            "discard" => g.discard_pile.push(x),
+                            _ => g.hand[0] = x,
+                        }
+                    }
+                }
+                "shop" | "pack" => {
+                    c.build_shop_rung(&[], &[], &["j_joker".into()], 3, 20.0, "bl_ox", 0)
+                        .map_err(PyValueError::new_err)?;
+                    let g = &mut c.game;
+                    let item = &mut g.shop.as_mut().unwrap().jokers[0];
+                    item.center_key = "m_stone".into();
+                    item.front_key = Some(if alt { "D_A" } else { "C_2" }.into());
+                    if case == "pack" {
+                        let card = g.shop.as_mut().unwrap().jokers.pop().unwrap();
+                        g.pack = Some(PackState {
+                            key: "p_standard_normal_1".into(), kind: "Standard", choices_left: 1,
+                            cards: vec![PackItem { card, seal: None }], hand_dealt: false, interrupt: State::Shop,
+                        });
+                        g.state = State::PackOpen;
+                    }
+                }
+                _ => return Err(PyValueError::new_err("unknown case")),
+            }
+            slot.masks = slot.core.masks();
+            // As in set_build_goals: lock held, both indices in bounds, no workers running.
+            unsafe { ptrs.write_obs_masks(i, slot) };
+        }
+        Ok(())
+    }
+
+    fn n_order_trace_v1(&self) -> Vec<Vec<(String, Vec<u64>)>> {
+        self.core.slots.iter().map(|s| s.core.n_probe.as_ref()
+            .map(|(_, t)| t.clone()).unwrap_or_default()).collect()
+    }
+
     // ---- what-if lanes (whatif.rs, docs/SHOP_ORACLE.md) ------------------
 
     /// snapshot(lane) -> handle: copy of the lane's whole env state.
@@ -2707,6 +2810,11 @@ impl BalatroVecEnv {
     /// Facts about lane `lane` (ante, round, state, dollars, blind_states, ...).
     fn lane_info<'py>(&self, py: Python<'py>, lane: usize) -> PyResult<Bound<'py, PyDict>> {
         whatif::py::lane_info(self, py, lane)
+    }
+
+    /// Total phase-aware copier swaps executed across all lanes.
+    fn copier_swap_count(&self) -> u64 {
+        self.core.slots.iter().map(|s| s.core.copier_swaps).sum()
     }
 }
 

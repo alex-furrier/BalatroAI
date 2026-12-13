@@ -188,6 +188,9 @@ pub struct EnvConfig {
     /// masked, except (budget 2) while a Ceremonial Dagger is owned: which
     /// neighbour it eats is a real decision the macro never makes. Default off.
     pub auto_order: bool,
+    /// Phase-aware Blueprint/Brainstorm swap before SelectBlind / OpenPack / EndShop
+    /// (requires `auto_order: true`). Default off.
+    pub copier_phase_swap: bool,
     /// Per-episode stake sampling for training across difficulties: relative
     /// weights of stakes 1..=8 (need not sum to 1). `None` = every episode at
     /// `stake`. The draw is a pure function of the episode seed
@@ -403,6 +406,7 @@ impl Default for EnvConfig {
             move_budget: -1,
             preview: true,
             auto_order: false,
+            copier_phase_swap: false,
             stake_mix: None,
             deck_mix: None,
             goal_ante: None,
@@ -1128,6 +1132,7 @@ pub struct EnvCore {
     /// ends (`ability.wheel_flipped`), so the discard-pile composition leaves
     /// them out. Cleared when the discard pile empties (round end) and at reset.
     pub blind_discards: Vec<Card>,
+    pub n_probe: Option<(bool, Vec<(String, Vec<u64>)>)>,
     /// Reverse-curriculum: which rung this episode was seeded from (-1 = a
     /// normal reset, no injection). Set by the rung builders; surfaced in info
     /// so the trainer can bucket learning curves per rung. Purely a start-state
@@ -1166,6 +1171,8 @@ pub struct EnvCore {
     pub order_fp: u64,
     /// `auto_order`: macro searches run this episode (diagnostics / tests).
     pub order_searches: u32,
+    /// `copier_phase_swap`: phase-aware Blueprint/Brainstorm swaps executed.
+    pub copier_swaps: u64,
     /// `auto_order`: ante at the last macro search. The macro objective uses
     /// hand levels, play counts and the deck list, which drift between
     /// joker-set changes, so it is refreshed once per ante as well.
@@ -1182,6 +1189,13 @@ pub struct EnvCore {
     pub tac_rejects: u64,
     /// Build goals (`crate::build`): the episode's goal and its counters (default without the key).
     pub bs: crate::build::BuildState,
+    /// Iter 4 intra-shop public action memory counters (reset on fresh shop entry / episode reset).
+    pub shop_rerolls: u32,
+    pub shop_sells: u32,
+    pub shop_buys: u32,
+    pub shop_packs: u32,
+    /// Cached public board macro ln(hand_score) keyed by order-independent public board signature.
+    pub macro_ln_cache: std::sync::Arc<std::sync::Mutex<(u64, f64)>>,
 }
 
 /// Order-DEPENDENT fingerprint of the joker slots.
@@ -1231,6 +1245,7 @@ impl EnvCore {
             voucher_unlock_bits: vec![false; N_UNLOCKABLE_VOUCHERS],
             tag_discovered_bits: vec![false; N_DISCOVERABLE_TAGS],
             blind_discards: Vec::new(),
+            n_probe: None,
             last_rung: -1,
             joker_moves: 0,
             reach: Vec::new(),
@@ -1241,12 +1256,18 @@ impl EnvCore {
             order_sig: 0,
             order_fp: 0,
             order_searches: 0,
+            copier_swaps: 0,
             order_ante: 0,
             tac: None,
             tac_calls: 0,
             tac_stats: Vec::new(),
             tac_rejects: 0,
             bs: Default::default(),
+            shop_rerolls: 0,
+            shop_sells: 0,
+            shop_buys: 0,
+            shop_packs: 0,
+            macro_ln_cache: std::sync::Arc::new(std::sync::Mutex::new((0, 0.0))),
         };
         e.tac = e.config.tactician.map(|kind| {
             Tactician::new(TacticsConfig {
@@ -1264,6 +1285,7 @@ impl EnvCore {
     }
 
     pub fn reset(&mut self, seed: &str) {
+        self.n_probe = None;
         self.seed = seed.to_string();
         let keys = catalog::unlockable_joker_keys();
         let v5 = self.config.is_v5();
@@ -1379,6 +1401,13 @@ impl EnvCore {
         self.order_searches = 0;
         self.order_ante = 0;
         self.tac_calls = 0;
+        self.shop_rerolls = 0;
+        self.shop_sells = 0;
+        self.shop_buys = 0;
+        self.shop_packs = 0;
+        if let Ok(mut c) = self.macro_ln_cache.lock() {
+            *c = (0, 0.0);
+        }
         // Build goals: drawn from the seed with their own salt, after everything above.
         self.build_reset();
     }
@@ -1488,6 +1517,145 @@ impl EnvCore {
         }
         self.tac_stats[idx + TSF_OVERRIDDEN] += 1;
         Some(new)
+    }
+
+    /// `copier_phase_swap`: legally reorder Blueprint / Brainstorm onto phase-trigger
+    /// jokers immediately before SelectBlind, OpenPack, or EndShop (public info only;
+    /// respects pinned/Dagger). Returns the pre-swap `sort_id` sequence when a swap
+    /// occurred so the caller can restore scoring order immediately after `apply(a)`
+    /// (since `joker_order` refuses to move a copier off a `SIDE_EFFECT_COPY_KEYS` joker).
+    fn copier_phase_swap_before(&mut self, a: &Action) -> Option<Vec<u64>> {
+        if !(self.config.auto_order && self.config.copier_phase_swap) {
+            return None;
+        }
+        let g = &self.game;
+        let n = g.jokers.len();
+        if n < 2 || g.state == State::GameOver {
+            return None;
+        }
+        // Never disturb Ceremonial Dagger. (Jokers are never face-down in BlindSelect/Shop.)
+        if g.jokers.iter().any(|j| j.kind.key() == "j_ceremonial") {
+            return None;
+        }
+        let has_copier = g.jokers.iter().any(|j| {
+            !j.debuff && matches!(j.kind.key(), "j_blueprint" | "j_brainstorm")
+        });
+        if !has_copier {
+            return None;
+        }
+        let cons_free = g.consumables.len() < g.consumable_slots;
+        let jok_free = g.jokers.len() < g.joker_slots.max(0) as usize;
+        let has_cons = !g.consumables.is_empty();
+
+        let target_idx: Option<usize> = match (g.state, a) {
+            (State::BlindSelect, Action::SelectBlind) => {
+                let prio: &[(&str, bool)] = &[
+                    ("j_burglar", true),
+                    ("j_certificate", true),
+                    ("j_cartomancer", cons_free),
+                    ("j_riff_raff", jok_free),
+                    ("j_marble", true),
+                ];
+                prio.iter().find_map(|&(k, ok)| {
+                    if !ok {
+                        return None;
+                    }
+                    g.jokers.iter().position(|j| !j.debuff && j.kind.key() == k)
+                })
+            }
+            (State::Shop, Action::OpenPack(_)) => {
+                if cons_free {
+                    g.jokers.iter().position(|j| !j.debuff && j.kind.key() == "j_hallucination")
+                } else {
+                    None
+                }
+            }
+            (State::Shop, Action::EndShop) => {
+                if has_cons {
+                    g.jokers.iter().position(|j| !j.debuff && j.kind.key() == "j_perkeo")
+                } else {
+                    None
+                }
+            }
+            _ => None,
+        };
+        let t = target_idx?;
+
+        let lead = g.jokers.iter().take_while(|j| j.pinned).count();
+        if t < lead {
+            return None;
+        }
+        let mut blueprints = Vec::new();
+        let mut brainstorms = Vec::new();
+        let mut others = Vec::new();
+        for i in lead..n {
+            if i == t {
+                continue;
+            }
+            let j = &g.jokers[i];
+            if !j.debuff && j.kind.key() == "j_blueprint" {
+                blueprints.push(i);
+            } else if !j.debuff && j.kind.key() == "j_brainstorm" {
+                brainstorms.push(i);
+            } else {
+                others.push(i);
+            }
+        }
+        if blueprints.is_empty() && (lead > 0 || brainstorms.is_empty()) {
+            return None;
+        }
+        let mut order = Vec::with_capacity(n);
+        for i in 0..lead {
+            order.push(i);
+        }
+        order.extend_from_slice(&blueprints);
+        order.push(t);
+        order.extend_from_slice(&others);
+        order.extend_from_slice(&brainstorms);
+
+        let is_ident = order.iter().enumerate().all(|(k, &o)| k == o);
+        if is_ident {
+            return None;
+        }
+        let saved_ids: Vec<u64> = self.game.jokers.iter().map(|j| j.sort_id).collect();
+        if self.game.apply_joker_order(&order) {
+            self.copier_swaps += 1;
+            Some(saved_ids)
+        } else {
+            None
+        }
+    }
+
+    /// Restore the pre-swap joker order (by `sort_id`, keeping any newly created jokers
+    /// such as from Riff-Raff at the end, and respecting pinned jokers).
+    fn copier_phase_swap_restore(&mut self, saved_ids: &[u64]) {
+        let n = self.game.jokers.len();
+        if n < 2 || self.game.state == State::GameOver {
+            return;
+        }
+        let lead = self.game.jokers.iter().take_while(|j| j.pinned).count();
+        let mut order = Vec::with_capacity(n);
+        let mut used = vec![false; n];
+        for i in 0..lead {
+            order.push(i);
+            used[i] = true;
+        }
+        for &sid in saved_ids {
+            if let Some(pos) = self.game.jokers.iter().position(|j| j.sort_id == sid) {
+                if !used[pos] {
+                    order.push(pos);
+                    used[pos] = true;
+                }
+            }
+        }
+        for i in 0..n {
+            if !used[i] {
+                order.push(i);
+            }
+        }
+        if order.len() == n {
+            let _ = self.game.apply_joker_order(&order);
+        }
     }
 
     /// `auto_order`: let the engine arrange the jokers after action `a`.
@@ -2162,6 +2330,14 @@ impl EnvCore {
             m.joker_move_x = [false; JOK_X5];
             m.action_type[A_MOVE_JOKER] = false;
         }
+        if self.n_concealed() {
+            m.joker_sell.fill(false);
+            m.joker_sell_x.fill(false);
+            m.joker_move.fill(false);
+            m.joker_move_x.fill(false);
+            m.action_type[A_SELL_JOKER] = false;
+            m.action_type[A_MOVE_JOKER] = false;
+        }
         let cn = g.consumables.len().min(self.cons_cap());
         for i in 0..cn {
             let (usable, bounds) = match self.consumable_usable(&g.consumables[i].key, true) {
@@ -2513,6 +2689,18 @@ impl EnvCore {
                 .is_some_and(|c| c.face_down && c.edition.is_some())
     }
 
+    fn n_mark(&mut self, label: &str) {
+        if let Some((_, trace)) = &mut self.n_probe {
+            trace.push((label.to_owned(), self.game.jokers.iter().map(|j| j.sort_id).collect()));
+        }
+    }
+
+    fn n_concealed(&self) -> bool {
+        let g = &self.game;
+        g.state == State::SelectingHand && g.blind.as_ref()
+            .and_then(|bl| bl.boss.as_ref()).is_some_and(|b| b.key == "bl_final_acorn")
+    }
+
     fn apply(&mut self, a: &Action) -> Result<Option<LastPlay>, String> {
         // The reach arrangement lives until the next action that is not a reach.
         if let Action::Reach(p, s) = a {
@@ -2523,6 +2711,8 @@ impl EnvCore {
         if self.aura_blind_miss(a) {
             return Ok(None);
         }
+        let prev_state = self.game.state;
+        let allow_seating = !self.n_concealed();
         let g = &mut self.game;
         let ok = match a {
             Action::SelectBlind => {
@@ -2534,8 +2724,11 @@ impl EnvCore {
                 true
             }
             Action::Play(pos) => {
-                if self.config.auto_card_order {
+                if self.config.auto_card_order && allow_seating {
                     seat_best_card_order(g, pos);
+                    if let Some((_, t)) = &mut self.n_probe {
+                        t.push(("card_called".into(), g.hand.iter().map(|c| c.sort_id as u64).collect()));
+                    }
                 }
                 let r = g.play(pos.clone());
                 return Ok(Some(LastPlay {
@@ -2626,6 +2819,32 @@ impl EnvCore {
                  edition-free target)"
             ));
         }
+        // Update public intra-shop action memory counters.
+        let post_state = self.game.state;
+        if post_state == State::Shop && !matches!(prev_state, State::Shop | State::PackOpen) {
+            self.shop_rerolls = 0;
+            self.shop_sells = 0;
+            self.shop_buys = 0;
+            self.shop_packs = 0;
+        } else if matches!(prev_state, State::Shop | State::PackOpen) {
+            match a {
+                Action::Reroll => self.shop_rerolls = self.shop_rerolls.saturating_add(1),
+                Action::SellJoker(_) | Action::SellConsumable(_) => {
+                    self.shop_sells = self.shop_sells.saturating_add(1);
+                }
+                Action::Buy(_) | Action::BuyAndUse(_) => {
+                    self.shop_buys = self.shop_buys.saturating_add(1);
+                }
+                Action::OpenPack(_) => self.shop_packs = self.shop_packs.saturating_add(1),
+                Action::EndShop => {
+                    self.shop_rerolls = 0;
+                    self.shop_sells = 0;
+                    self.shop_buys = 0;
+                    self.shop_packs = 0;
+                }
+                _ => {}
+            }
+        }
         Ok(None)
     }
 
@@ -2687,17 +2906,48 @@ impl EnvCore {
                 .collect(),
             _ => Vec::new(),
         };
+        self.n_mark("entry");
+        let entering_acorn = matches!(a, Action::SelectBlind)
+            && self.blind_on_deck() == BlindKind::Boss && self.game.boss == "bl_final_acorn";
+        let saved_copier_order = if !entering_acorn && !self.n_concealed()
+            && self.config.auto_order && self.config.copier_phase_swap {
+            self.copier_phase_swap_before(a)
+        } else {
+            None
+        };
+        self.n_mark("pre_apply");
         let last_play = self.apply(a)?;
+        if self.n_probe.is_some() && matches!(a, Action::SelectBlind) && self.steps == 0 {
+            self.n_mark("natural");
+            if self.n_probe.as_ref().unwrap().0 {
+                let g = &mut self.game;
+                if g.jokers.len() < 2 || g.joker_meta.len() != g.jokers.len() {
+                    return Err("invalid probe survivors".into());
+                }
+                let last = g.jokers.len() - 1;
+                let first = g.jokers.iter().position(|j| j.eternal).ok_or("missing probe Eternal")?;
+                let other = if first >= MAX_JOKERS || first == last { 0 } else { last };
+                g.jokers.swap(first, other);
+                g.joker_meta.swap(first, other);
+            }
+        }
+        self.n_mark("post_apply");
+        if let Some(saved_ids) = saved_copier_order {
+            self.copier_phase_swap_restore(&saved_ids);
+            self.n_mark("restore_called");
+        }
         if self.config.is_v5() {
             self.blind_discards.extend(blind_now);
             if self.game.discard_pile.is_empty() {
                 self.blind_discards.clear();
             }
         }
-        if self.config.auto_order {
+        if self.config.auto_order && !self.n_concealed() {
             self.auto_order_after(a);
+            self.n_mark("auto_called");
         }
         self.steps += 1;
+        self.n_mark("post_auto");
         // Consecutive move_joker counter (move budget): any other action resets.
         self.joker_moves = if matches!(a, Action::MoveJoker(..)) {
             self.joker_moves.saturating_add(1)
@@ -3305,8 +3555,10 @@ impl EnvCore {
                     let b = front.as_bytes();
                     let rank = balatro_engine::deck::rank_from_letter(b[2] as char);
                     let suit = balatro_engine::deck::suit_from_letter(b[0] as char);
-                    row[C_RANK + (rank - 2) as usize] = 1.0;
-                    row[C_SUIT + suit_index(suit)] = 1.0;
+                    if item.card.center_key != "m_stone" {
+                        row[C_RANK + (rank - 2) as usize] = 1.0;
+                        row[C_SUIT + suit_index(suit)] = 1.0;
+                    }
                     row[C_ENH] = enhancement_id_from_center(&item.card.center_key) as f32;
                 }
             }
@@ -3600,6 +3852,24 @@ impl EnvCore {
             crate::obs_r5::fill_r5(self, o);
             self.fill_x5_globals(o);
         }
+        if self.n_concealed() {
+            o.jokers.fill(0.0);
+            o.jokers_x.fill(0.0);
+            o.jokers_id.fill(0);
+            if self.config.is_v5() {
+                o.x5[X5_JOKERS..X5_CONS].fill(0.0);
+                o.x5_id[X5I_JOKERS..X5I_CONS].fill(0);
+            }
+            if self.config.is_v4() {
+                o.sub_play.fill(0.0);
+                for k in [PV_VALID, PV_BEST_L_SCORE, PV_BEST_TYPE, PV_N_CLEAR,
+                          PV_ANY_LUCK, PV_OVERFLOW, PV_NAN_SCORE] {
+                    o.g_pv[k] = 0.0;
+                }
+                o.g_x[GX_IDOL_RANK..=GX_PAYOUT].fill(0.0);
+                o.g_x[22..40].fill(0.0);
+            }
+        }
     }
 
     /// The global columns of `x5` (revision 5): the reach budget, how many held
@@ -3672,10 +3942,10 @@ fn fill_card_row(row: &mut [f32], c: &Card) {
         row[C_FORCED] = c.forced_selection as u8 as f32;
         return;
     }
-    if (2..=14).contains(&c.id) {
+    if !c.is_stone() && (2..=14).contains(&c.id) {
         row[C_RANK + (c.id - 2) as usize] = 1.0;
     }
-    row[C_SUIT + suit_index(c.suit)] = 1.0;
+    if !c.is_stone() { row[C_SUIT + suit_index(c.suit)] = 1.0; }
     row[C_ENH] = enhancement_id(c.enhancement) as f32;
     row[C_ED] = card_edition_id(c.edition) as f32;
     row[C_SEAL] = seal_id(c.seal) as f32;
@@ -3700,8 +3970,8 @@ fn is_modified(c: &Card) -> bool {
 /// draw-order information.
 fn deck_mod_sort_key(c: &Card) -> (i64, i64, i64, i64, i64) {
     (
-        c.id as i64,
-        suit_index(c.suit) as i64,
+        if c.is_stone() { 0 } else { c.id as i64 },
+        if c.is_stone() { 0 } else { suit_index(c.suit) as i64 },
         enhancement_id(c.enhancement) as i64,
         seal_id(c.seal) as i64,
         card_edition_id(c.edition) as i64,
@@ -3719,10 +3989,10 @@ fn deck_mod_board_key(c: &Card) -> (bool, bool, u64) {
 /// omits board-only columns (debuff / played_ante / perma).
 fn fill_deck_mod_row(row: &mut [f32], c: &Card) {
     row[C_PRESENT] = 1.0;
-    if (2..=14).contains(&c.id) {
+    if !c.is_stone() && (2..=14).contains(&c.id) {
         row[C_RANK + (c.id - 2) as usize] = 1.0;
     }
-    row[C_SUIT + suit_index(c.suit)] = 1.0;
+    if !c.is_stone() { row[C_SUIT + suit_index(c.suit)] = 1.0; }
     row[C_ENH] = enhancement_id(c.enhancement) as f32;
     row[C_ED] = card_edition_id(c.edition) as f32;
     row[C_SEAL] = seal_id(c.seal) as f32;
@@ -3738,7 +4008,7 @@ fn fill_deck_mod_board_cols(row: &mut [f32], c: &Card) {
 }
 
 pub(crate) fn fold_card_distribution(deck_remaining: &mut [f32], deck_aux: &mut [f32], c: &Card) {
-    if (2..=14).contains(&c.id) {
+    if !c.is_stone() && (2..=14).contains(&c.id) {
         deck_remaining[suit_index(c.suit) * 13 + (c.id - 2) as usize] += 1.0;
     }
     let enh = enhancement_id(c.enhancement);
