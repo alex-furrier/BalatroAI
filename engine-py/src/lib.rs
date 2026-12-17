@@ -946,6 +946,8 @@ fn obs_to_py<'py>(py: Python<'py>, o: Obs) -> PyResult<Bound<'py, PyDict>> {
     d.set_item("x5", o.x5.into_pyarray(py))?;
     d.set_item("x5_id", o.x5_id.into_pyarray(py))?;
     d.set_item("g_build", o.g_build.into_pyarray(py))?;
+    #[cfg(feature = "tier-c")]
+    d.set_item("transition", f32_2d(py, o.transition, N_TRANSITION, F_TRANSITION)?)?;
     Ok(d)
 }
 
@@ -1393,6 +1395,8 @@ struct ObsBatch {
     x5: *mut f32,
     x5_id: *mut i64,
     g_build: *mut f32,
+    #[cfg(feature = "tier-c")]
+    transition: *mut f32,
 }
 unsafe impl Send for ObsBatch {}
 unsafe impl Sync for ObsBatch {}
@@ -1424,6 +1428,8 @@ struct ObsVecs {
     x5: Vec<f32>,
     x5_id: Vec<i64>,
     g_build: Vec<f32>,
+    #[cfg(feature = "tier-c")]
+    transition: Vec<f32>,
 }
 
 impl ObsVecs {
@@ -1456,6 +1462,8 @@ impl ObsVecs {
             x5: vec![0.0; n * X5_LEN],
             x5_id: vec![0; n * X5_ID_LEN],
             g_build: vec![0.0; n * G_BUILD_LEN],
+            #[cfg(feature = "tier-c")]
+            transition: vec![0.0; n * N_TRANSITION * F_TRANSITION],
         }
     }
 
@@ -1487,6 +1495,8 @@ impl ObsVecs {
             x5: self.x5.as_mut_ptr(),
             x5_id: self.x5_id.as_mut_ptr(),
             g_build: self.g_build.as_mut_ptr(),
+            #[cfg(feature = "tier-c")]
+            transition: self.transition.as_mut_ptr(),
         }
     }
 
@@ -1546,6 +1556,8 @@ impl ObsVecs {
         d.set_item("x5", self.x5.into_pyarray(py).reshape([n, X5_LEN])?)?;
         d.set_item("x5_id", self.x5_id.into_pyarray(py).reshape([n, X5_ID_LEN])?)?;
         d.set_item("g_build", self.g_build.into_pyarray(py).reshape([n, G_BUILD_LEN])?)?;
+        #[cfg(feature = "tier-c")]
+        d.set_item("transition", self.transition.into_pyarray(py).reshape([n, N_TRANSITION, F_TRANSITION])?)?;
         Ok(d)
     }
 }
@@ -1596,6 +1608,8 @@ impl ObsBatch {
             x5: s(self.x5.add(i * X5_LEN), X5_LEN),
             x5_id: s(self.x5_id.add(i * X5_ID_LEN), X5_ID_LEN),
             g_build: s(self.g_build.add(i * G_BUILD_LEN), G_BUILD_LEN),
+            #[cfg(feature = "tier-c")]
+            transition: s(self.transition.add(i * N_TRANSITION * F_TRANSITION), N_TRANSITION * F_TRANSITION),
         }
     }
 }
@@ -3084,6 +3098,11 @@ fn env_spec(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
     // Build goals (docs/BUILD_GOALS.md): names by goal code, width of the `g_build` field.
     d.set_item("BUILD_GOALS", crate::build::BUILD_NAMES.to_vec())?;
     d.set_item("G_BUILD_LEN", G_BUILD_LEN)?;
+    #[cfg(feature = "tier-c")]
+    {
+        d.set_item("N_TRANSITION", N_TRANSITION)?;
+        d.set_item("F_TRANSITION", F_TRANSITION)?;
+    }
     // obs v4 (appended fields; docs in engine-py/README.md)
     d.set_item("N_SUB", N_SUB)?;
     d.set_item("N_SUB_BASE", N_SUB_BASE)?;

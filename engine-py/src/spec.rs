@@ -314,6 +314,12 @@ pub const SP_LUCK: usize = 10; // a luck draw was requested (real score may diff
 pub const SP_OX_ZEROES: usize = 11; // The Ox: dollars set to 0
 pub const F_SUB_PLAY: usize = 12;
 
+// Play, discard, joker sales and consumable sales, in action-head order.
+#[cfg(feature = "tier-c")]
+pub const N_TRANSITION: usize = 2 * N_SUB + MAX_JOKERS + MAX_CONS_R5;
+#[cfg(feature = "tier-c")]
+pub const F_TRANSITION: usize = 11 + 6 * MAX_JOKERS;
+
 /// `g_pv` columns (global preview / pace block).
 pub const PV_VALID: usize = 0; // SelectingHand and >= 1 row has SP_OK
 pub const PV_BEST_L_SCORE: usize = 1; // best l_score over SP_OK rows

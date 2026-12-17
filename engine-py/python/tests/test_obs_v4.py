@@ -35,6 +35,10 @@ N = 16
 def test_layout_appends_v4_after_v3():
     f = P["obs_f"]
     names = list(f)
+    if "F_TRANSITION" in SPEC:
+        assert names.pop() == "transition"
+        assert tuple(f["transition"]["shape"]) == (1300, 71)
+        assert f["transition"]["offset"] == f["g_build"]["offset"] + f["g_build"]["len"]
     assert names[-10:-4] == list(V4_KEYS)         # the revision-5 arrays follow
     assert names[-4:] == ["g_r5", "tok_r5", "x5", "g_build"]   # then the build goal (docs/BUILD_GOALS.md)
     for k, shp in V4_SHAPES.items():
@@ -46,8 +50,27 @@ def test_layout_appends_v4_after_v3():
     assert f["g_r5"]["offset"] == P["OBS_F_V3"] + 637 * 12 + 24 + 36 + 20 + 80 + 40
     assert f["tok_r5"]["offset"] == f["g_r5"]["offset"] + f["g_r5"]["len"]
     assert f["g_build"]["offset"] == f["x5"]["offset"] + f["x5"]["len"]
-    assert P["OBS_F"] == f["g_build"]["offset"] + f["g_build"]["len"]
+    last = f["transition"] if "F_TRANSITION" in SPEC else f["g_build"]
+    assert P["OBS_F"] == last["offset"] + last["len"]
     assert SPEC["MODELED_SKIP_TAGS"] and len(SPEC["MODELED_SKIP_TAGS"]) == 24
+
+
+@pytest.mark.skipif("F_TRANSITION" not in SPEC, reason="requires tier-c wheel")
+@pytest.mark.parametrize("version", [4, 5])
+def test_transition_vector_matches_packed_after_deal(version):
+    cfg = {"obs_version": version, "auto_card_order": True}
+    seeds = [171, 172]
+    ref = be.BalatroVecEnv(len(seeds), cfg)
+    lean = be.BalatroVecEnv(len(seeds), cfg)
+    ref.reset(seeds)
+    lean.reset_arrays(seeds)
+    obs, *_ = ref.step([{"type": 0} for _ in seeds])  # SelectBlind
+    zeros = np.zeros(len(seeds), dtype=np.int64)
+    lean.step_arrays(zeros, zeros, zeros, np.zeros((len(seeds), 3), dtype=np.int64), zeros)
+    views, _ = packed.unpack(lean.buffers())
+    assert obs["transition"].shape == (len(seeds), 1300, 71)
+    assert np.all(obs["transition"][:, 0, 0] == 1)
+    np.testing.assert_array_equal(obs["transition"], views["transition"])
 
 
 def test_config_keys():

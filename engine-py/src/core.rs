@@ -699,6 +699,8 @@ pub struct Obs {
     pub x5_id: Vec<i64>, // X5_ID_LEN
     /// Build goals: one-hot of the current goal (`HAND_TYPES` order), zero without one.
     pub g_build: Vec<f32>, // G_BUILD_LEN
+    #[cfg(feature = "tier-c")]
+    pub transition: Vec<f32>,
 }
 
 /// Mutable, zero-initialised view of one observation (same fields and lengths
@@ -730,6 +732,8 @@ pub struct ObsMut<'a> {
     pub x5: &'a mut [f32],
     pub x5_id: &'a mut [i64],
     pub g_build: &'a mut [f32],
+    #[cfg(feature = "tier-c")]
+    pub transition: &'a mut [f32],
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -3309,6 +3313,8 @@ impl EnvCore {
             x5: vec![0.0; X5_LEN],
             x5_id: vec![0; X5_ID_LEN],
             g_build: vec![0.0; G_BUILD_LEN],
+            #[cfg(feature = "tier-c")]
+            transition: vec![0.0; N_TRANSITION * F_TRANSITION],
         };
         {
             let mut m = ObsMut {
@@ -3338,6 +3344,8 @@ impl EnvCore {
                 x5: &mut o.x5,
                 x5_id: &mut o.x5_id,
                 g_build: &mut o.g_build,
+                #[cfg(feature = "tier-c")]
+                transition: &mut o.transition,
             };
             self.fill_obs(&mut m);
         }
@@ -3381,6 +3389,8 @@ impl EnvCore {
         let tok_r5 = take(&mut f, FF[17].len);
         let x5 = take(&mut f, FF[18].len);
         let g_build = take(&mut f, FF[19].len);
+        #[cfg(feature = "tier-c")]
+        let transition = take(&mut f, FF[20].len);
         let jokers_id = take(&mut ids, IF[0].len);
         let consumables_id = take(&mut ids, IF[1].len);
         let shop_id = take(&mut ids, IF[2].len);
@@ -3414,6 +3424,8 @@ impl EnvCore {
             x5,
             x5_id,
             g_build,
+            #[cfg(feature = "tier-c")]
+            transition,
         };
         self.fill_obs(&mut m);
     }
@@ -3862,6 +3874,8 @@ impl EnvCore {
             }
             if self.config.is_v4() {
                 o.sub_play.fill(0.0);
+                #[cfg(feature = "tier-c")]
+                o.transition.fill(0.0);
                 for k in [PV_VALID, PV_BEST_L_SCORE, PV_BEST_TYPE, PV_N_CLEAR,
                           PV_ANY_LUCK, PV_OVERFLOW, PV_NAN_SCORE] {
                     o.g_pv[k] = 0.0;

@@ -282,6 +282,9 @@ impl Card {
 }
 
 pub struct PlayResult {
+    /// Actual played, scoring-face and held passes (transition parity oracle).
+    #[cfg(feature = "tier-c")]
+    pub passes: [u32; 3],
     pub hand: HandType,
     /// floor(chips * mult) added to the round score.
     pub score: f64,
@@ -787,6 +790,8 @@ pub fn evaluate_play_boss(
             }
             let jokers_destroyed = after_hook(jokers, &hinfo!(), &globals, rng);
             return PlayResult {
+                #[cfg(feature = "tier-c")]
+                passes: [0; 3],
                 hand: text,
                 score: 0.0,
                 dollars: reject_dollars,
@@ -889,6 +894,8 @@ pub fn evaluate_play_boss(
         chips = mod_chips((chips * 0.5 + 0.5).floor().max(0.0), chip_cap);
     }
 
+    #[cfg(feature = "tier-c")]
+    let mut passes = [0u32; 3];
     // Hook 2: per scoring card (state_events.lua:648-780).
     for &i in &scoring {
         if play[i].debuff {
@@ -924,6 +931,11 @@ pub fn evaluate_play_boss(
             }
         }
         for _ in 0..reps {
+            #[cfg(feature = "tier-c")]
+            {
+                passes[0] += 1;
+                passes[1] += u32::from(crate::jokers::is_face(&play[i], globals.pareidolia));
+            }
             // effects[1]: the card's own eval_card play-area effects
             // (common_events.lua:592-621), applied in evaluate_play field
             // order: chips → mult → p_dollars → x_mult → edition. The
@@ -993,6 +1005,8 @@ pub fn evaluate_play_boss(
         let mut reps = 1usize;
         let mut j = 0usize;
         while j < reps {
+            #[cfg(feature = "tier-c")]
+            { passes[2] += 1; }
             // effects[1]: eval_card hand-area (common_events.lua:624-639):
             // h_mult (no base-game source on plain cards) + steel x_mult.
             let hx = held[hi].get_chip_h_x_mult();
@@ -1226,6 +1240,8 @@ pub fn evaluate_play_boss(
     }
 
     PlayResult {
+        #[cfg(feature = "tier-c")]
+        passes,
         hand: text,
         score: (chips * mult).floor(),
         dollars,

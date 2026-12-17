@@ -1,0 +1,96 @@
+#![cfg(feature = "tier-c")]
+use balatro_engine::card::Enhancement;
+use balatro_engine::preview::SUBSETS;
+use balatro_engine::scoring::BossState;
+use balatro_env::core::{Action, EnvConfig, EnvCore};
+use balatro_env::packed::{OBS_F, OBS_F_FIELDS, OBS_I};
+use balatro_env::spec::{F_TRANSITION, MAX_JOKERS, N_SUB};
+
+fn both(e: &EnvCore) -> Vec<f32> {
+    let mut f = vec![f32::NAN; OBS_F];
+    let mut ids = vec![0; OBS_I];
+    e.obs_into(&mut f, &mut ids);
+    let t = e.obs().transition;
+    let field = OBS_F_FIELDS.last().unwrap();
+    assert_eq!(field.name, "transition");
+    assert_eq!(&f[field.offset..], &t);
+    t
+}
+
+#[test]
+fn packed_reference_public_twins_and_legal_rows() {
+    for version in [4, 5] {
+        for auto in [false, true] {
+            let mut cfg = EnvConfig::default().with_obs_version(version);
+            cfg.auto_card_order = auto;
+            let mut e = EnvCore::new(cfg);
+            e.reset("TIERCPU");
+            e.step(&Action::SelectBlind).unwrap();
+            e.game.debug_add_joker("j_square", None);
+            e.game.debug_add_joker("j_trading", None);
+            e.game.debug_add_joker("j_campfire", None);
+            e.game.debug_add_consumable("c_fool");
+            let t = both(&e);
+            let four = SUBSETS.iter().position(|s| s.len == 4).unwrap();
+            assert_eq!(t[four * F_TRANSITION + 12], 4.);
+            assert_eq!(t[N_SUB * F_TRANSITION + 6], 3.);
+            assert_eq!(
+                t[(2 * N_SUB + MAX_JOKERS) * F_TRANSITION + 11 + 2 * 6 + 3],
+                0.25
+            );
+            e.game.deck.cards.reverse();
+            assert_eq!(both(&e), t);
+            let mut bell = e.clone();
+            bell.game.blind.as_mut().unwrap().boss = Some(BossState::new("bl_final_bell"));
+            while bell.game.hand.len() < 11 {
+                bell.game.hand.push(bell.game.deck.cards.pop().unwrap());
+            }
+            bell.game.hand[10].forced_selection = true;
+            let k = bell.hand_perm().unmap(10);
+            assert!(k < 10);
+            let forced = both(&bell);
+            for (i, s) in SUBSETS.iter().enumerate().filter(|(_, s)| s.len == 1) {
+                let selected = s.idx[0] as usize == k;
+                let offset = i * F_TRANSITION;
+                assert_eq!(
+                    forced[offset + 1],
+                    if selected { (1u32 << k) as f32 } else { 0. }
+                );
+                assert_eq!(
+                    forced[N_SUB * F_TRANSITION + offset + 6],
+                    if selected { 3. } else { 0. }
+                );
+            }
+            e.game.discards_left = 0;
+            assert!(
+                both(&e)[N_SUB * F_TRANSITION..2 * N_SUB * F_TRANSITION]
+                    .iter()
+                    .all(|&x| x == 0.)
+            );
+            e.game.hands_left = 0;
+            assert!(both(&e)[..N_SUB * F_TRANSITION].iter().all(|&x| x == 0.));
+            e.game.hands_left = 2;
+            e.game.discards_left = 2;
+            for mode in 0..3 {
+                let mut x = e.clone();
+                match mode {
+                    0 => x.game.hand[0].face_down = true,
+                    1 => x.game.hand[0].enhancement = Enhancement::Stone,
+                    _ => {
+                        x.game.blind.as_mut().unwrap().boss = Some(BossState::new("bl_final_acorn"))
+                    }
+                }
+                let masked = both(&x);
+                assert!(masked.iter().all(|&v| v == 0.));
+                if mode == 2 {
+                    x.game.jokers.swap(0, 1);
+                } else {
+                    x.game.hand[0].id = if x.game.hand[0].id == 13 { 2 } else { 13 };
+                }
+                assert_eq!(both(&x), masked);
+            }
+            e.config.preview = false;
+            assert!(both(&e).iter().all(|&x| x == 0.));
+        }
+    }
+}

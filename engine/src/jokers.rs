@@ -717,7 +717,7 @@ fn get_id(c: &Card) -> i32 {
 
 /// `Card:is_face()` (card.lua:964-970). `pareidolia` = Pareidolia owned
 /// (non-debuffed): every non-debuffed card is a face card.
-fn is_face(c: &Card, pareidolia: bool) -> bool {
+pub(crate) fn is_face(c: &Card, pareidolia: bool) -> bool {
     if c.debuff {
         return false;
     }

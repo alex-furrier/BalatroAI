@@ -300,6 +300,8 @@ pub enum PreviewMode {
 /// Preview of one candidate play.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PlayPreview {
+    #[cfg(feature = "tier-c")]
+    pub transition: Transition,
     /// The selection is playable under the environment's selection rules
     /// (state, bounds, forced cards, Psychic steering). All other fields are
     /// meaningless (zeroed) when false.
@@ -345,9 +347,16 @@ pub struct PlayPreview {
     pub held_hidden_matters: bool,
 }
 
+#[cfg(feature = "tier-c")]
+mod transitions;
+#[cfg(feature = "tier-c")]
+pub use transitions::{CounterDelta, Transition};
+
 impl Default for PlayPreview {
     fn default() -> Self {
         PlayPreview {
+            #[cfg(feature = "tier-c")]
+            transition: Transition::default(),
             valid: false,
             hand: HandType::HighCard,
             chips: 0.0,
@@ -806,6 +815,8 @@ pub(crate) struct Prep {
     /// A held card's hidden identity could change a previewed score
     /// ([`held_sensitive`]).
     held_sensitive: bool,
+    #[cfg(feature = "tier-c")]
+    visibility: transitions::Visibility,
 }
 
 pub(crate) struct Scratch {
@@ -830,6 +841,8 @@ impl Scratch {
 }
 
 struct CoreOut {
+    #[cfg(feature = "tier-c")]
+    events: transitions::Events,
     hand: HandType,
     chips: f64,
     mult: f64,
@@ -959,6 +972,8 @@ impl Prep {
             has_blind,
             round_chips: g.chips,
             held_sensitive: held_sensitive(g),
+            #[cfg(feature = "tier-c")]
+            visibility: transitions::Visibility::new(g),
         }
     }
 
@@ -1059,12 +1074,18 @@ impl Prep {
             self.globals.dollars - tooth_cost,
         );
         sc.levels.set_entry(core.hand, self.levels.entry(core.hand));
+        #[cfg(feature = "tier-c")]
+        let events = core.events;
         let mut out = self.finish(core, sub, tooth_cost);
         out.luck_dependent = rng.preview_draws() > 0;
         out.pre_scoring_random = self.hook && !sc.held.is_empty();
         out.played_face_down = played_face_down;
         out.held_face_down = held_face_down;
         out.held_hidden_matters = held_face_down && self.held_sensitive;
+        #[cfg(feature = "tier-c")]
+        {
+            out.transition = self.transition(&out, events, sc, hand, n, drop_held);
+        }
         out
     }
 
@@ -1085,6 +1106,8 @@ impl Prep {
             }
         }
         PlayPreview {
+            #[cfg(feature = "tier-c")]
+            transition: Transition::default(),
             valid: true,
             hand: core.hand,
             chips,
@@ -1180,6 +1203,8 @@ fn score_core<const TR: bool>(
     play: &mut [Card],
     dollars_now: f64,
 ) -> CoreOut {
+    #[cfg(feature = "tier-c")]
+    let mut events = transitions::Events::default();
     let base = &prep.globals;
     let Scratch { jokers, held, levels, boss, trace: tr } = sc;
     let mut boss = boss.as_mut();
@@ -1323,6 +1348,8 @@ fn score_core<const TR: bool>(
                 }
             }
             return CoreOut {
+                #[cfg(feature = "tier-c")]
+                events,
                 hand: text,
                 chips: 0.0,
                 mult: 0.0,
@@ -1440,6 +1467,13 @@ fn score_core<const TR: bool>(
             );
             if let Some(e) = eval {
                 reps += e.repetitions as usize;
+            }
+        }
+        #[cfg(feature = "tier-c")]
+        {
+            events.played += reps as u32;
+            if crate::jokers::is_face(&play[i], globals.pareidolia) {
+                events.faces += reps as u32;
             }
         }
         for _ in 0..reps {
@@ -1624,6 +1658,8 @@ fn score_core<const TR: bool>(
             }
             j += 1;
         }
+        #[cfg(feature = "tier-c")]
+        { events.held += reps as u32; }
         if TR {
             tr.held[hi] = hstep;
         }
@@ -1706,7 +1742,11 @@ fn score_core<const TR: bool>(
         mult = mod_mult(mult * 1.5);
     }
 
+    #[cfg(feature = "tier-c")]
+    { events.created = globals.consumable_pending; }
     CoreOut {
+        #[cfg(feature = "tier-c")]
+        events,
         hand: text,
         chips,
         mult,
