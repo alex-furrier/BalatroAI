@@ -23,6 +23,42 @@ fn both(e: &EnvCore) -> Vec<f32> {
 }
 
 #[test]
+fn fish_hidden_discard_swap_preserves_transition_bytes() {
+    for version in [4, 5] {
+        let mut e = EnvCore::new(EnvConfig::default().with_obs_version(version));
+        e.reset("DISCARD1");
+        e.build_boss_round("bl_fish", 8).unwrap();
+        e.game.blind.as_mut().unwrap().chips = 1e300;
+        e.step(&Action::Play(vec![0])).unwrap();
+        let fd = e.game.hand.iter().position(|c| c.face_down).unwrap();
+        let up = e.game.hand.iter().position(|c| !c.face_down).unwrap();
+        let mut twin = e.clone();
+        let other = twin
+            .game
+            .deck
+            .cards
+            .iter_mut()
+            .find(|c| c.suit != e.game.hand[fd].suit)
+            .unwrap();
+        std::mem::swap(&mut other.suit, &mut twin.game.hand[fd].suit);
+        std::mem::swap(&mut other.id, &mut twin.game.hand[fd].id);
+        for x in [&mut e, &mut twin] {
+            x.step(&Action::Discard(vec![fd.min(up), fd.max(up)]))
+                .unwrap();
+            assert!(x.game.hand.iter().all(|c| !c.face_down));
+            assert!(x.game.discards_left > 0 && x.game.hands_left > 0);
+            assert!(balatro_env::history::completion_odds(x).is_none());
+        }
+        assert_eq!(e.obs().transition, twin.obs().transition);
+        e.game.discards_left = 0;
+        assert_eq!(balatro_env::history::completion_odds(&e).unwrap().0, 0);
+        e.game.blind.as_mut().unwrap().chips = 0.;
+        e.step(&Action::Play(vec![0])).unwrap();
+        assert!(e.blind_discards.is_empty());
+    }
+}
+
+#[test]
 fn shuffled_modified_deck_has_identical_completion_bits() {
     for version in [4, 5] {
         let mut e = EnvCore::new(EnvConfig::default().with_obs_version(version));
@@ -111,11 +147,9 @@ fn packed_reference_public_twins_and_legal_rows() {
             let (k, odds) = balatro_env::history::completion_odds(&e).unwrap();
             assert_eq!(k, 0);
             assert!(odds.iter().all(|&p| p == 0. || p == 1.));
-            assert!(
-                both(&e)[N_SUB * F_TRANSITION..2 * N_SUB * F_TRANSITION]
-                    .iter()
-                    .all(|&x| x == 0.)
-            );
+            assert!(both(&e)[N_SUB * F_TRANSITION..2 * N_SUB * F_TRANSITION]
+                .iter()
+                .all(|&x| x == 0.));
             e.game.hands_left = 0;
             assert!(both(&e)[..N_SUB * F_TRANSITION].iter().all(|&x| x == 0.));
             e.game.hands_left = 2;

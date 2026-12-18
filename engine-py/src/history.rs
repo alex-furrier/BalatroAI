@@ -39,6 +39,10 @@ pub fn completion_odds(env: &EnvCore) -> Option<(u8, [f32; 16])> {
         0
     };
     if k > 0 {
+        // The physical pile excludes unseen discards whose identities are unknown.
+        if !env.blind_discards.is_empty() {
+            return None;
+        }
         let v5 = env.config.is_v5();
         // R4 omits unseen debuffs. Never infer Wild status from a private
         // flag, or use joint card identities beyond the visible mod list.

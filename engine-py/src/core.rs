@@ -2908,7 +2908,7 @@ impl EnvCore {
         let pre_phi = if phi_on { deck_phi(&self.game) } else { 0.0 };
         // Revision 5: remember the hand cards about to be discarded face down.
         let blind_now: Vec<Card> = match a {
-            Action::Discard(pos) if self.config.is_v5() => pos
+            Action::Discard(pos) if self.config.is_v5() || cfg!(feature = "tier-c") => pos
                 .iter()
                 .filter_map(|&p| self.game.hand.get(p))
                 .filter(|c| c.face_down)
@@ -2955,7 +2955,7 @@ impl EnvCore {
             self.copier_phase_swap_restore(&saved_ids);
             self.n_mark("restore_called");
         }
-        if self.config.is_v5() {
+        if self.config.is_v5() || cfg!(feature = "tier-c") {
             self.blind_discards.extend(blind_now);
             if self.game.discard_pile.is_empty() {
                 self.blind_discards.clear();
