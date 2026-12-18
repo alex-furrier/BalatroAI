@@ -421,6 +421,8 @@ fn parse_config(d: Option<&Bound<'_, PyDict>>) -> PyResult<EnvConfig> {
             "mask_unmodeled_skips" => mask_skips = Some(v.extract()?),
             "move_budget" => move_budget = Some(v.extract()?),
             "preview" => cfg.preview = v.extract()?,
+            #[cfg(feature = "tier-c")]
+            "facts_only" => cfg.facts_only = v.extract()?,
             "precise_facedown" => cfg.precise_facedown = v.extract()?,
             "auto_order" => cfg.auto_order = v.extract()?,
             "copier_phase_swap" => cfg.copier_phase_swap = v.extract()?,
@@ -1729,6 +1731,7 @@ struct BufSet {
     #[cfg(feature = "tier-c")]
     transition: Vec<Vec<u8>>,
     obs_f: Py<PyArrayDyn<f32>>,
+    obs_stride: usize,
     obs_i: Py<PyArrayDyn<i64>>,
     mask_b: Py<PyArrayDyn<u8>>,
     mask_i: Py<PyArrayDyn<i32>>,
@@ -1791,7 +1794,14 @@ fn take_buf<'py, T: numpy::Element + Copy>(
 
 impl BufSet {
     fn build(py: Python<'_>, n: usize, user: Option<&Bound<'_, PyDict>>) -> PyResult<BufSet> {
+        Self::with_tail(py, n, user, 0)
+    }
+
+    fn with_tail(py: Python<'_>, n: usize, user: Option<&Bound<'_, PyDict>>, tail: usize) -> PyResult<BufSet> {
         use crate::packed::*;
+        let obs_stride = OBS_F.checked_add(tail)
+            .filter(|&width| width <= isize::MAX as usize / 4 / n.max(1))
+            .ok_or_else(|| PyValueError::new_err("obs_f width overflow"))?;
         if let Some(d) = user {
             for (k, _) in d.iter() {
                 let k: String = k.extract()?;
@@ -1808,10 +1818,15 @@ impl BufSet {
                 None => Ok(None),
             }
         };
+        let floats = get("obs_f")?;
+        if tail != 0 && floats.is_none() {
+            return Err(PyValueError::new_err("obs_tail requires a caller-owned obs_f"));
+        }
         let b = BufSet {
             #[cfg(feature = "tier-c")]
             transition: vec![Vec::new(); n],
-            obs_f: take_buf::<f32>(py, get("obs_f")?.as_ref(), "obs_f", &[n, OBS_F])?.unbind(),
+            obs_stride,
+            obs_f: take_buf::<f32>(py, floats.as_ref(), "obs_f", &[n, obs_stride])?.unbind(),
             obs_i: take_buf::<i64>(py, get("obs_i")?.as_ref(), "obs_i", &[n, OBS_I])?.unbind(),
             mask_b: take_buf::<u8>(py, get("mask_b")?.as_ref(), "mask_b", &[n, MASK_B])?.unbind(),
             mask_i: take_buf::<i32>(py, get("mask_i")?.as_ref(), "mask_i", &[n, MASK_I])?.unbind(),
@@ -2013,7 +2028,7 @@ impl BufSet {
                 PyValueError::new_err(format!("buffer {name:?} cannot be borrowed: {e}"))
             })
         }
-        let mut obs_f = rw(py, &self.obs_f, "obs_f", n * OBS_F)?;
+        let mut obs_f = rw(py, &self.obs_f, "obs_f", n * self.obs_stride)?;
         let mut obs_i = rw(py, &self.obs_i, "obs_i", n * OBS_I)?;
         let mut mask_b = rw(py, &self.mask_b, "mask_b", n * MASK_B)?;
         let mut mask_i = rw(py, &self.mask_i, "mask_i", n * MASK_I)?;
@@ -2043,6 +2058,7 @@ impl BufSet {
             #[cfg(feature = "tier-c")]
             transition: self.transition.as_mut_ptr(),
             obs_f: obs_f.as_slice_mut().map_err(nc)?.as_mut_ptr(),
+            obs_stride: self.obs_stride,
             obs_i: obs_i.as_slice_mut().map_err(nc)?.as_mut_ptr(),
             mask_b: mask_b.as_slice_mut().map_err(nc)?.as_mut_ptr(),
             mask_i: mask_i.as_slice_mut().map_err(nc)?.as_mut_ptr(),
@@ -2417,13 +2433,15 @@ impl BalatroVecEnv {
     /// step_arrays / reset_arrays call is running (that call releases the GIL).
     /// Calling this replaces the previous binding. Returns the dict of
     /// buffers now in use.
-    #[pyo3(signature = (buffers=None))]
+    /// With obs_tail, each contiguous obs_f row ends in that many caller-owned floats.
+    #[pyo3(signature = (buffers=None, *, obs_tail=0))]
     fn bind_buffers<'py>(
         &mut self,
         py: Python<'py>,
         buffers: Option<&Bound<'py, PyDict>>,
+        obs_tail: usize,
     ) -> PyResult<Bound<'py, PyDict>> {
-        let b = BufSet::build(py, self.core.n(), buffers)?;
+        let b = BufSet::with_tail(py, self.core.n(), buffers, obs_tail)?;
         let d = b.to_dict(py)?;
         self.bufs = Some(b);
         Ok(d)

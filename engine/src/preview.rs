@@ -510,12 +510,18 @@ impl Game {
     /// Luck-free previews of an arbitrary list of subsets (e.g. hands larger
     /// than 8 cards). `out` is cleared and gets one entry per subset.
     pub fn preview_subset_list(&self, subsets: &[Subset], out: &mut Vec<PlayPreview>) {
+        self.preview_rows(subsets, out, true);
+    }
+
+    /// Score the same rows, optionally omitting Tier C action effects.
+    pub fn preview_rows(&self, subsets: &[Subset], out: &mut Vec<PlayPreview>, actions: bool) {
         out.clear();
         let Some(sel) = Selectability::new(self) else {
             out.resize(subsets.len(), PlayPreview::default());
             return;
         };
-        let prep = Prep::new(self, None);
+        let mut prep = Prep::new(self, None);
+        prep.actions = actions;
         let mut sc = Scratch::new(&prep.levels);
         let mut rng = BalatroRng::new_preview();
         for sub in subsets {
@@ -817,6 +823,7 @@ pub(crate) struct Prep {
     /// A held card's hidden identity could change a previewed score
     /// ([`held_sensitive`]).
     held_sensitive: bool,
+    pub(crate) actions: bool,
     #[cfg(feature = "tier-c")]
     visibility: transitions::Visibility,
 }
@@ -974,6 +981,7 @@ impl Prep {
             has_blind,
             round_chips: g.chips,
             held_sensitive: held_sensitive(g),
+            actions: true,
             #[cfg(feature = "tier-c")]
             visibility: transitions::Visibility::new(g),
         }
@@ -1085,7 +1093,7 @@ impl Prep {
         out.held_face_down = held_face_down;
         out.held_hidden_matters = held_face_down && self.held_sensitive;
         #[cfg(feature = "tier-c")]
-        {
+        if self.actions {
             out.transition = self.transition(&out, events, sc, hand, n, drop_held);
         }
         out
@@ -1472,7 +1480,7 @@ fn score_core<const TR: bool>(
             }
         }
         #[cfg(feature = "tier-c")]
-        {
+        if prep.actions {
             events.played += reps as u32;
             if crate::jokers::is_face(&play[i], globals.pareidolia) {
                 events.faces += reps as u32;
@@ -1661,7 +1669,7 @@ fn score_core<const TR: bool>(
             j += 1;
         }
         #[cfg(feature = "tier-c")]
-        { events.held += reps as u32; }
+        if prep.actions { events.held += reps as u32; }
         if TR {
             tr.held[hi] = hstep;
         }
@@ -1745,7 +1753,7 @@ fn score_core<const TR: bool>(
     }
 
     #[cfg(feature = "tier-c")]
-    { events.created = globals.consumable_pending; }
+    if prep.actions { events.created = globals.consumable_pending; }
     CoreOut {
         #[cfg(feature = "tier-c")]
         events,

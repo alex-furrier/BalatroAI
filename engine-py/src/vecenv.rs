@@ -388,6 +388,7 @@ pub struct ActionsIn<'a> {
 pub struct OutPtrs {
     pub n: usize,
     pub obs_f: *mut f32,
+    pub obs_stride: usize,
     #[cfg(feature = "tier-c")]
     pub transition: *mut Vec<u8>,
     pub obs_i: *mut i64,
@@ -474,6 +475,7 @@ impl OutBufs {
         OutPtrs {
             n: self.n,
             obs_f: self.obs_f.as_mut_ptr(),
+            obs_stride: OBS_F,
             #[cfg(feature = "tier-c")]
             transition: self.transition.as_mut_ptr(),
             obs_i: self.obs_i.as_mut_ptr(),
@@ -540,7 +542,7 @@ impl OutPtrs {
     ///
     /// SAFETY: `i < n`, and no other worker touches row `i`.
     pub(crate) unsafe fn write_obs_masks(&self, i: usize, slot: &Slot) {
-        let f = std::slice::from_raw_parts_mut(self.obs_f.add(i * OBS_F), OBS_F);
+        let f = std::slice::from_raw_parts_mut(self.obs_f.add(i * self.obs_stride), OBS_F);
         let ids = std::slice::from_raw_parts_mut(self.obs_i.add(i * OBS_I), OBS_I);
         #[cfg(not(feature = "tier-c"))]
         slot.core.obs_into(f, ids);

@@ -142,7 +142,7 @@ fn fill_transitions(env: &EnvCore, encoder: &mut balatro_engine::compact::Encode
             (true, A_SELL_JOKER, 2 * N_SUB, MAX_JOKERS),
             (false, A_SELL_CONSUMABLE, 2 * N_SUB + MAX_JOKERS, MAX_CONS_R5),
         ] {
-            if masks.action_type[verb] {
+            if !env.config.facts_only && masks.action_type[verb] {
                 for i in 0..count {
                     if if joker { masks.joker_sell_at(i) } else { masks.consumable_sell_at(i) } {
                         encoder.push(start + i, &g.preview_sale_transition(joker, i), 0);
@@ -162,13 +162,14 @@ fn fill_transitions(env: &EnvCore, encoder: &mut balatro_engine::compact::Encode
                         best = Some(i);
                         score = buf[i].score;
                     }
+                    if env.config.facts_only { continue; }
                     let mut bits = 0;
                     for k in 0..HAND_WINDOW {
                         if buf[i].scoring_mask & (1 << perm.map(k)) != 0 { bits |= 1 << k; }
                     }
                     encoder.push(i, &buf[i].transition, bits);
                 }
-                if masks.action_type[A_DISCARD] {
+                if !env.config.facts_only && masks.action_type[A_DISCARD] {
                     let positions = perm.real_sorted(&s.to_vec());
                     let t = g.preview_discard_transition(&positions);
                     encoder.push(N_SUB + i, &t, 0);
@@ -891,33 +892,31 @@ fn fill_preview_and_pace(env: &EnvCore, o: &mut ObsMut<'_>) {
     let perm = env.hand_perm();
     PV_BUF.with(|cell| {
         let mut buf = cell.borrow_mut();
-        if perm.is_identity() {
-            if env.config.auto_card_order {
-                g.preview_subsets_best_order_into(&mut buf);
-            } else {
-                g.preview_subsets_into(&mut buf);
-            }
+        let n = rows_for_hand(g.hand.len());
+        let real;
+        let rows = if perm.is_identity() {
+            &SUBSETS[..n]
         } else {
             // Window slots != real slots (Cerulean Bell card brought into the
             // window): preview the REAL cards behind every window row. The
             // score of a play is a function of the card set (played ascending
             // by real position, the rest held in real order), exactly what
             // `Game::play` does with the same real positions.
-            let n = rows_for_hand(g.hand.len());
-            let real: Vec<Subset> = SUBSETS[..n]
+            real = SUBSETS[..n]
                 .iter()
                 .map(|s| {
                     Subset::from_positions(&perm.real_sorted(&s.to_vec()))
                         .expect("window rows map to valid real subsets")
                 })
-                .collect();
-            if env.config.auto_card_order {
-                g.preview_subset_list_best_order(&real, &mut buf);
-            } else {
-                g.preview_subset_list(&real, &mut buf);
-            }
-            buf.resize(N_SUB, PlayPreview::default());
+                .collect::<Vec<Subset>>();
+            &real
+        };
+        if env.config.auto_card_order {
+            g.preview_rows_best_order(rows, &mut buf, !env.config.facts_only);
+        } else {
+            g.preview_rows(rows, &mut buf, !env.config.facts_only);
         }
+        buf.resize(N_SUB, PlayPreview::default());
         let mut any_ok = false;
         let mut best: Option<(f64, usize)> = None; // (score, row)
         let mut n_clear = 0u32;

@@ -85,6 +85,33 @@ def test_transition_vector_matches_packed_after_deal(version):
         np.testing.assert_array_equal(obs[key], views[key])
 
 
+@pytest.mark.skipif('TIER_C_ABI' not in SPEC, reason='requires tier-c wheel')
+@pytest.mark.parametrize('ordered', [False, True])
+def test_facts_only_keeps_prefix_and_caller_tail(ordered):
+    cfg = dict(obs_version=5, auto_card_order=ordered)
+    full = be.BalatroVecEnv(2, cfg)
+    fast = be.BalatroVecEnv(2, dict(cfg, facts_only=True))
+    slab = np.full((2, P['OBS_F'] + 7), -11, np.float32)
+    with pytest.raises(ValueError):
+        fast.bind_buffers({'obs_f': slab}, obs_tail=6)
+    fast.bind_buffers({'obs_f': slab}, obs_tail=7)
+    z = np.zeros(2, np.int64)
+    for vec in (full, fast):
+        vec.reset_arrays([171, 172])
+        vec.step_arrays(z, z, z, np.zeros((2, 3), np.int64), z)
+    assert slab[:, :-7].tobytes() == full.buffers()['obs_f'].tobytes()
+    assert (slab[:, -7:] == -11).all()
+    for i in range(2):
+        lanes = []
+        for vec in (full, fast):
+            wire = vec.transition_arrays()
+            lo, hi = wire['transition_offsets'][i:i+2]
+            lanes.append(wire['transition'][lo:hi].tobytes())
+        original, facts = lanes
+        assert facts[-2:] == b'\0\0' and len(facts) < len(original)
+        assert original.startswith(facts[:-2])
+
+
 def test_config_keys():
     for bad in ({"obs_version": 6}, {"obs_version": 2}):
         with pytest.raises(ValueError):

@@ -4,6 +4,8 @@ Off by default. From `engine-py`, use `cargo test --locked --features tier-c --t
 
 Scalar observations carry `transition` (u8). Vector observations carry concatenated `transition` and `transition_offsets` (u32, N+1 entries). For the packed API call `transition_arrays()` **after** `reset_arrays` or `step_arrays` for an owned snapshot of both fields. Store only the bytes and offsets. Empty lanes mean no observation (terminal or pre-v4); disabling preview retains history but no action rows. Rust `EnvCore::obs_into` returns the lane bytes; `OutBufs.transition` holds current lanes. Decode only the decision needed with `balatro_env::history::decode`, then `balatro_engine::compact::decode` on the remainder. The callback receives `(index, [f32;71])`; absent rows are +0, not a legality mask. Continue to use the original action masks.
 
+Set `facts_only: true` only for consumers that ignore action rows. This keeps score previews and the full public prefix, followed by an empty action dictionary. The default still emits all transitions. `bind_buffers(buffers, obs_tail=k)` accepts a caller-owned contiguous `obs_f` of shape `(N, OBS_F + k)` and leaves the final `k` floats of each row untouched.
+
 ## Completion prefix (ABI 3 retains the ABI 2 prefix)
 
 Every nonempty lane starts with one byte: `0x80` means unavailable (no floats), `0x81 + k` means 16 little-endian f32 probabilities follow. In Rust use `history::decode(lane)?.0.completion`. In Python, given one nonempty lane sliced using the offsets:

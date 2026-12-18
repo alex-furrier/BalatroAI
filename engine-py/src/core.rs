@@ -179,6 +179,8 @@ pub struct EnvConfig {
     /// columns of `g_pv`). `false` is the no-preview control arm (the pace /
     /// blind columns of `g_pv` stay). Default true.
     pub preview: bool,
+    /// Keep ABI 3 facts but emit an empty action dictionary.
+    pub facts_only: bool,
     /// The ENGINE orders the jokers (the development log section 6,
     /// `balatro_engine::joker_order`): the hand-independent macro order after
     /// every joker-set change and after each blind selection (Amber Acorn
@@ -405,6 +407,7 @@ impl Default for EnvConfig {
             mask_unmodeled_skips: false,
             move_budget: -1,
             preview: true,
+            facts_only: false,
             auto_order: false,
             copier_phase_swap: false,
             stake_mix: None,

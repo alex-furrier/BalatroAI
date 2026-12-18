@@ -1133,12 +1133,18 @@ impl Game {
     /// output shape as [`Game::preview_subset_list`]; rows the environment would
     /// not let the player select are `PlayPreview::default()`.
     pub fn preview_subset_list_best_order(&self, subsets: &[Subset], out: &mut Vec<PlayPreview>) {
+        self.preview_rows_best_order(subsets, out, true);
+    }
+
+    /// Keep the solver and tie order identical when only scores are needed.
+    pub fn preview_rows_best_order(&self, subsets: &[Subset], out: &mut Vec<PlayPreview>, actions: bool) {
         out.clear();
         let Some(sel) = Selectability::new(self) else {
             out.resize(subsets.len(), PlayPreview::default());
             return;
         };
         let mut solver = OrderSolver::new(self);
+        solver.prep.actions = actions;
         for sub in subsets {
             if !sel.allows(sub) {
                 out.push(PlayPreview::default());
