@@ -152,6 +152,9 @@ fn trajectory_storage_budget() {
     let mut payload = Vec::new();
     let mut max = 0;
     let mut hands = 0;
+    let mut odds_ns = Vec::new();
+    let mut encode_ns = Vec::new();
+    let mut available = 0;
     let episodes = if cfg!(debug_assertions) { 8 } else { 384 };
     for seed in 0..episodes {
         e.reset(&format!("TC{seed:06}"));
@@ -159,6 +162,16 @@ fn trajectory_storage_budget() {
             let start = Instant::now();
             let lane = e.obs_into(&mut f, &mut ids);
             elapsed += start.elapsed();
+            if e.game.state == State::SelectingHand {
+                let start = Instant::now();
+                let odds = std::hint::black_box(history::completion_odds(&e));
+                odds_ns.push(start.elapsed().as_nanos());
+                available += usize::from(odds.is_some());
+                let start = Instant::now();
+                let encoded = history::encode(&e, Encoder::default(), history::MAX_BYTES).unwrap();
+                encode_ns.push(start.elapsed().as_nanos());
+                assert_eq!(history::decode(&encoded).unwrap().0.completion, odds);
+            }
             max = max.max(lane.len());
             payload.extend(lane);
             offsets.push(u32::try_from(payload.len()).unwrap());
@@ -199,6 +212,13 @@ fn trajectory_storage_budget() {
         stored as f64 / n as f64,
         max + 4,
         elapsed.as_secs_f64() * 1e6 / n as f64
+    );
+    odds_ns.sort_unstable();
+    encode_ns.sort_unstable();
+    println!(
+        "completion median {} ns/hand state, with history and empty actions {} ns, {available}/{hands} available",
+        odds_ns[hands / 2],
+        encode_ns[hands / 2]
     );
     assert!(hands > 0 && stored <= 1024 * n);
 }

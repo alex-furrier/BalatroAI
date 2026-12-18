@@ -23,6 +23,33 @@ fn both(e: &EnvCore) -> Vec<f32> {
 }
 
 #[test]
+fn shuffled_modified_deck_has_identical_completion_bits() {
+    for version in [4, 5] {
+        let mut e = EnvCore::new(EnvConfig::default().with_obs_version(version));
+        e.reset("ODDSTWIN");
+        e.step(&Action::SelectBlind).unwrap();
+        e.game.deck.cards[0].enhancement = Enhancement::Wild;
+        e.game.deck.cards[1].enhancement = Enhancement::Stone;
+        let bytes = e.obs().transition;
+        let (facts, _) = balatro_env::history::decode(&bytes).unwrap();
+        if version == 4 {
+            assert!(facts.completion.is_none());
+            e.game.deck.cards[0].debuff = true;
+            assert_eq!(bytes, e.obs().transition);
+            continue;
+        }
+        let (k, odds) = facts.completion.unwrap();
+        assert_eq!(k, 2);
+        assert!(odds.iter().any(|&p| p > 0. && p < 1.));
+        for _ in 0..24 {
+            e.game.deck.shuffle(&mut e.game.rng, "twin");
+            let twin = e.obs().transition;
+            assert_eq!(bytes, twin);
+        }
+    }
+}
+
+#[test]
 fn packed_reference_public_twins_and_legal_rows() {
     for version in [4, 5] {
         for auto in [false, true] {
@@ -46,6 +73,11 @@ fn packed_reference_public_twins_and_legal_rows() {
             e.game.deck.cards.reverse();
             assert_eq!(both(&e), t);
             let bytes = e.obs().transition;
+            let (facts, _) = balatro_env::history::decode(&bytes).unwrap();
+            let (k, odds) = facts.completion.unwrap();
+            assert_eq!(k, 2);
+            assert!(odds.iter().any(|&p| p > 0. && p < 1.));
+            assert!(balatro_env::history::decode(&bytes[..64]).is_err());
             let mut twin = e.clone();
             for k in 0..24 {
                 twin.game.deck.cards.rotate_left(1);
@@ -76,6 +108,9 @@ fn packed_reference_public_twins_and_legal_rows() {
                 );
             }
             e.game.discards_left = 0;
+            let (k, odds) = balatro_env::history::completion_odds(&e).unwrap();
+            assert_eq!(k, 0);
+            assert!(odds.iter().all(|&p| p == 0. || p == 1.));
             assert!(
                 both(&e)[N_SUB * F_TRANSITION..2 * N_SUB * F_TRANSITION]
                     .iter()
@@ -98,6 +133,8 @@ fn packed_reference_public_twins_and_legal_rows() {
                 let masked = both(&x);
                 assert!(masked.iter().all(|&v| v == 0.));
                 let bytes = x.obs().transition;
+                let (facts, _) = balatro_env::history::decode(&bytes).unwrap();
+                assert_eq!(facts.completion.is_some(), mode == 1);
                 let original = x.clone();
                 for k in 0..24usize {
                     x.game.deck.cards.rotate_left(1);

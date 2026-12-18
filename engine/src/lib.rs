@@ -31,6 +31,8 @@ pub mod pick_trace;
 pub mod preview;
 #[cfg(feature = "tier-c")]
 pub mod compact;
+#[cfg(feature = "tier-c")]
+pub mod completion;
 pub mod rng;
 pub mod scoring;
 pub mod solver;

@@ -36,7 +36,7 @@ def test_layout_appends_v4_after_v3():
     f = P["obs_f"]
     names = list(f)
     if "F_TRANSITION" in SPEC:
-        assert SPEC["TIER_C_ABI"] == 1 and "transition" not in names
+        assert SPEC["TIER_C_ABI"] == 2 and "transition" not in names
     assert names[-10:-4] == list(V4_KEYS)         # the revision-5 arrays follow
     assert names[-4:] == ["g_r5", "tok_r5", "x5", "g_build"]   # then the build goal (docs/BUILD_GOALS.md)
     for k, shp in V4_SHAPES.items():
@@ -70,6 +70,13 @@ def test_transition_vector_matches_packed_after_deal(version):
     assert offsets.dtype == np.uint32 and len(offsets) == len(seeds) + 1
     assert offsets[0] == 0 and offsets[-1] == views["transition"].nbytes
     assert np.all(offsets[1:] > offsets[:-1])
+    for offset in offsets[:-1]:
+        lane = views["transition"][int(offset):]
+        assert lane[0] == 0x83
+        odds = np.frombuffer(lane, dtype="<f4", count=16, offset=1)
+        assert odds[SPEC["COMPLETION_FIELDS"].index("High Card")] == 1
+        assert SPEC["COMPLETION_FIELDS"][-4:] == ["Spades", "Hearts", "Clubs", "Diamonds"]
+        assert np.all((0 <= odds) & (odds <= 1))
     for key in ("transition", "transition_offsets"):
         np.testing.assert_array_equal(obs[key], views[key])
 

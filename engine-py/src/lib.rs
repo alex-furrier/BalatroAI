@@ -3130,7 +3130,10 @@ fn env_spec(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
     d.set_item("G_BUILD_LEN", G_BUILD_LEN)?;
     #[cfg(feature = "tier-c")]
     {
-        d.set_item("TIER_C_ABI", 1)?;
+        d.set_item("TIER_C_ABI", 2)?;
+        let mut names = balatro_engine::hand_eval::HAND_TYPES.map(|h| h.name()).to_vec();
+        names.extend(["Spades", "Hearts", "Clubs", "Diamonds"]);
+        d.set_item("COMPLETION_FIELDS", names)?;
         d.set_item("N_TRANSITION", N_TRANSITION)?;
         d.set_item("F_TRANSITION", F_TRANSITION)?;
     }

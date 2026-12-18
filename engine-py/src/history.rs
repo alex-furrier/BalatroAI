@@ -1,13 +1,18 @@
 //! Public facts at settled action boundaries. Never read the engine's private
 //! boss tallies: a chain of Boss tags may have drawn unobserved intermediates.
+use crate::spec::{MAX_DECK_MODS, MAX_DECK_MODS_X};
 use crate::{catalog, core::EnvCore};
-use balatro_engine::{compact, content};
+use balatro_engine::{card::Enhancement, compact, completion, content, game::State};
 use std::collections::BTreeMap;
 
 pub const MAX_BYTES: usize = 64 * 1024;
 
-#[derive(Debug, PartialEq, Eq)]
+/// ABI 2 lanes start with 0x80 (unavailable) or 0x81 + draw count.
+const ABSENT: u8 = 0x80;
+
+#[derive(Debug, PartialEq)]
 pub struct Facts {
+    pub completion: Option<(u8, [f32; 16])>,
     /// Synthetic curriculum starts lack a witnessed prefix.
     pub history_known: bool,
     pub bosses_used: BTreeMap<u8, u32>,
@@ -15,6 +20,40 @@ pub struct Facts {
     pub last_fool: u16,
     pub planets: u16,
     pub pending_tags: Vec<u8>,
+}
+
+pub fn completion_odds(env: &EnvCore) -> Option<(u8, [f32; 16])> {
+    let g = &env.game;
+    if g.state != State::SelectingHand
+        || env.n_concealed()
+        || g.hand.len() > env.hand_cap()
+        || g.jokers.len() > env.joker_cap()
+        || g.hand.iter().any(|c| c.face_down)
+    {
+        return None;
+    }
+    let deck = &g.deck.cards;
+    let k = if g.discards_left > 0 && g.hands_left > 0 {
+        deck.len().min(2)
+    } else {
+        0
+    };
+    if k > 0 {
+        let v5 = env.config.is_v5();
+        // R4 omits unseen debuffs. Never infer Wild status from a private
+        // flag, or use joint card identities beyond the visible mod list.
+        let mut mods = 0;
+        for c in deck {
+            if !v5 && c.enhancement == Enhancement::Wild {
+                return None;
+            }
+            mods += usize::from(crate::core::is_modified(c) || (v5 && c.perma_bonus > 0.0));
+        }
+        if mods > MAX_DECK_MODS + if v5 { MAX_DECK_MODS_X } else { 0 } {
+            return None;
+        }
+    }
+    Some((k as u8, completion::odds(&g.hand, deck, k, g.eval_ctx())))
 }
 
 pub fn encode(
@@ -31,7 +70,16 @@ pub fn encode(
     if bosses.contains_key(&0) {
         return Err("unknown boss");
     }
-    let mut out = vec![bosses.len() as u8];
+    let mut out = Vec::with_capacity(96);
+    if let Some((k, odds)) = completion_odds(env) {
+        out.push(ABSENT + 1 + k);
+        for p in odds {
+            out.extend(p.to_le_bytes());
+        }
+    } else {
+        out.push(ABSENT);
+    }
+    out.push(bosses.len() as u8);
     for (id, count) in bosses {
         out.push(id);
         out.extend(count.to_le_bytes());
@@ -74,6 +122,26 @@ pub fn encode(
 }
 
 pub fn decode(mut bytes: &[u8]) -> Result<(Facts, &[u8]), compact::Error> {
+    let completion = match *bytes.split_off_first().ok_or("missing ABI 2 header")? {
+        ABSENT => None,
+        tag @ 0x81..=0x83 => {
+            let mut odds = [0.; 16];
+            for p in &mut odds {
+                *p = f32::from_le_bytes(
+                    bytes
+                        .split_off(..4)
+                        .ok_or("missing odds")?
+                        .try_into()
+                        .unwrap(),
+                );
+                if !(0.0..=1.0).contains(p) {
+                    return Err("invalid odds");
+                }
+            }
+            Some((tag - ABSENT - 1, odds))
+        }
+        _ => return Err("invalid ABI 2 header"),
+    };
     let mut bosses_used = BTreeMap::new();
     let n = bytes.split_off_first().ok_or("missing history")?;
     for _ in 0..*n {
@@ -104,6 +172,7 @@ pub fn decode(mut bytes: &[u8]) -> Result<(Facts, &[u8]), compact::Error> {
         .to_vec();
     Ok((
         Facts {
+            completion,
             bosses_used,
             history_known: flags & 2 != 0,
             gros_michel_extinct: flags & 1 != 0,

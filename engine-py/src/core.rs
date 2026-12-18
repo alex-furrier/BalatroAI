@@ -3992,7 +3992,7 @@ fn fill_card_row(row: &mut [f32], c: &Card) {
 /// both the real draw pile and the face-down-hand fold.
 /// obs v2 H1: a card carries a modifier (enhancement / seal / edition) that the
 /// marginal histograms can't link to its rank+suit.
-fn is_modified(c: &Card) -> bool {
+pub(crate) fn is_modified(c: &Card) -> bool {
     enhancement_id(c.enhancement) > 0 || seal_id(c.seal) > 0 || card_edition_id(c.edition) > 0
 }
 

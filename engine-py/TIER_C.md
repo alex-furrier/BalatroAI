@@ -1,10 +1,29 @@
 # Tier C: experimental public action facts
 
-Off by default. From `engine-py`, use `cargo test --locked --features tier-c --test tier_c` or `maturin build --locked --release --features tier-c --out /tmp/tier-c-wheels`. Build in a disposable checkout/environment, not with `maturin develop`. The feature leaves the packed width unchanged. Require `env_spec()["TIER_C_ABI"] == 1`; do not install this build over a training wheel. Default builds have no new keys. The old dense prototype is not wire-compatible.
+Off by default. From `engine-py`, use `cargo test --locked --features tier-c --test tier_c` or `maturin build --locked --release --features tier-c --out /tmp/tier-c-wheels`. Build in a disposable checkout/environment, not with `maturin develop`. The feature leaves the packed width unchanged. Require `env_spec()["TIER_C_ABI"] == 2`; do not install this build over a training wheel. Default builds have no new keys. The old dense prototype is not wire-compatible.
 
 Scalar observations carry `transition` (u8). Vector observations carry concatenated `transition` and `transition_offsets` (u32, N+1 entries). For the packed API call `transition_arrays()` **after** `reset_arrays` or `step_arrays` for an owned snapshot of both fields. Store only the bytes and offsets. Empty lanes mean no observation (terminal or pre-v4); disabling preview retains history but no action rows. Rust `EnvCore::obs_into` returns the lane bytes; `OutBufs.transition` holds current lanes. Decode only the decision needed with `balatro_env::history::decode`, then `balatro_engine::compact::decode` on the remainder. The callback receives `(index, [f32;71])`; absent rows are +0, not a legality mask. Continue to use the original action masks.
 
-Wire order (little endian): u8 boss-entry count, sorted (u8 1-based blind ID, u32 revealed picks) pairs, u8 flags (bit 0 witnessed Gros Michel extinction, bit 1 history known; ignore history without this bit), u16 last eligible Fool catalog ID (0 none), u16 distinct Planet mask in PLANETS order, u16 queue length and ordered u8 TAGS indices. Only settled `EnvCore` actions update the boss ledger; do not substitute private selection counts or resume from an unrelated game snapshot. R4 omits the unseen post-boss shop pick. No stock or random-stream identity is in this payload.
+## Completion prefix (ABI 2 only)
+
+Every nonempty lane starts with one byte: `0x80` means unavailable (no floats), `0x81 + k` means 16 little-endian f32 probabilities follow. In Rust use `history::decode(lane)?.0.completion`. In Python, given one nonempty lane sliced using the offsets:
+
+```python
+tag = int(lane[0])
+assert tag in range(0x80, 0x84)
+if tag != 0x80:
+    k = tag - 0x81
+    p = np.frombuffer(lane, dtype="<f4", offset=1, count=16)
+    odds = dict(zip(env_spec()["COMPLETION_FIELDS"], p, strict=True))
+```
+
+Order is `HAND_TYPES` (Flush Five, Flush House, Five of a Kind, Straight Flush, Four of a Kind, Full House, Flush, Straight, Three of a Kind, Two Pair, Pair, High Card), then Spades, Hearts, Clubs, Diamonds. Events overlap. Each asks whether **any subset of one to five cards** from the visible hand plus a uniform unordered draw of `k` physical cards contains the pattern. With both hands and discards remaining, `k = min(2, draw pile size)`; otherwise `k = 0`. This is a fixed two-card opportunity, not a discard recommendation, replacement simulation, eventual win rate or forecast of boss effects. It ignores hand slot limits, forced selections, scoring, future debuff changes and draw triggers. No existing cards are removed. A made hand remains certain.
+
+Stone has no rank or suit but can play High Card. Wild keeps its rank and matches every suit unless debuffed (then its printed suit applies). Active Smeared merges black suits and red suits. Shortcut permits one missing rank between successive straight ranks. Four Fingers lowers flush and straight to four, and their witnesses need only fit together in one five-card play. Odds use current public status only. The prefix is unavailable outside hand selection, on Acorn, for face-down or clipped hands or clipped Joker lists, and when drawing with a clipped modified deck list or unseen Wild in R4 (no public deck debuff column). Unavailable is not zero. ABI 1 lanes have no prefix; do not mix versions.
+
+## History and action stream
+
+After the prefix, wire order (little endian): u8 boss-entry count, sorted (u8 1-based blind ID, u32 revealed picks) pairs, u8 flags (bit 0 witnessed Gros Michel extinction, bit 1 history known; ignore history without this bit), u16 last eligible Fool catalog ID (0 none), u16 distinct Planet mask in PLANETS order, u16 queue length and ordered u8 TAGS indices. Only settled `EnvCore` actions update the boss ledger; do not substitute private selection counts or resume from an unrelated game snapshot. R4 omits the unseen post-boss shop pick. No stock or random-stream identity is in this payload.
 
 The action stream starts with a u16 dictionary size. Each tuple has two 9-byte bitmaps (LSB first, column order): literal ones including validity/reset, then raw exceptions followed by their f32 values in column order. Membership is separate. Runs are (u16 first index, u16 length with high bit for a single repeated word), then one word per row or one for the repeated run. Low ten bits are membership; the upper six are tuple ID (63 escapes to a following u16). `history::encode` and `Encoder::finish` return an error on insufficient capacity; observation production fails rather than truncating above 64 KiB/lane. This is an exceptional bound, not a rollout stride or a per-decision 1 KiB limit.
 
