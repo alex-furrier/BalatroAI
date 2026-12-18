@@ -126,16 +126,16 @@ pub fn fill_v4(env: &EnvCore, o: &mut ObsMut<'_>) {
     #[cfg(feature = "tier-c")]
     {
         let mut encoder = balatro_engine::compact::Encoder::default();
-        if env.config.preview && !env.n_concealed() && !g.hand.iter().any(|c| c.face_down || c.is_stone()) {
-            fill_transitions(env, &mut encoder);
-        }
-        *o.transition = crate::history::encode(env, encoder, crate::history::MAX_BYTES)
+        let row = if env.config.preview && !env.n_concealed() && !g.hand.iter().any(|c| c.face_down || c.is_stone()) {
+            fill_transitions(env, &mut encoder)
+        } else { None };
+        *o.transition = crate::history::encode(env, row, encoder, crate::history::MAX_BYTES)
             .expect("invalid or oversized tier-c observation");
     }
 }
 
 #[cfg(feature = "tier-c")]
-fn fill_transitions(env: &EnvCore, encoder: &mut balatro_engine::compact::Encoder) {
+fn fill_transitions(env: &EnvCore, encoder: &mut balatro_engine::compact::Encoder) -> Option<usize> {
         let g = &env.game;
         let masks = env.obs_masks();
         for (joker, verb, start, count) in [
@@ -150,12 +150,18 @@ fn fill_transitions(env: &EnvCore, encoder: &mut balatro_engine::compact::Encode
                 }
             }
         }
-        if g.state != State::SelectingHand { return; }
+        if g.state != State::SelectingHand { return None; }
         let perm = env.hand_perm();
         PV_BUF.with(|cell| {
             let buf = cell.borrow();
+            let mut best = None;
+            let mut score = f64::NEG_INFINITY;
             for (i, s) in SUBSETS.iter().take(rows_for_hand(g.hand.len())).enumerate() {
                 if masks.action_type[A_PLAY] && masks.build.allows(i) && g.hands_left > 0 && buf[i].valid {
+                    if buf[i].score > score {
+                        best = Some(i);
+                        score = buf[i].score;
+                    }
                     let mut bits = 0;
                     for k in 0..HAND_WINDOW {
                         if buf[i].scoring_mask & (1 << perm.map(k)) != 0 { bits |= 1 << k; }
@@ -168,7 +174,8 @@ fn fill_transitions(env: &EnvCore, encoder: &mut balatro_engine::compact::Encode
                     encoder.push(N_SUB + i, &t, 0);
                 }
             }
-        });
+            best
+        })
 }
 
 // ---------------------------------------------------------------------------

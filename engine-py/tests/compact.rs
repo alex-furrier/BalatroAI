@@ -132,7 +132,7 @@ fn maximal_board_all_rows_and_vector_parity() {
                 "maximal v{version} auto={auto} payload={} bytes",
                 bytes.len()
             );
-            assert!(history::encode(e, Encoder::default(), 1).is_err());
+            assert!(history::encode(e, None, Encoder::default(), 1).is_err());
         }
     }
 }
@@ -154,6 +154,7 @@ fn trajectory_storage_budget() {
     let mut hands = 0;
     let mut odds_ns = Vec::new();
     let mut encode_ns = Vec::new();
+    let mut tempo_ns = Vec::new();
     let mut available = 0;
     let episodes = if cfg!(debug_assertions) { 8 } else { 384 };
     for seed in 0..episodes {
@@ -167,8 +168,15 @@ fn trajectory_storage_budget() {
                 let odds = std::hint::black_box(history::completion_odds(&e));
                 odds_ns.push(start.elapsed().as_nanos());
                 available += usize::from(odds.is_some());
+                let facts = history::decode(&lane).unwrap().0;
+                let row = (facts.tempo[3] as usize).checked_sub(1);
                 let start = Instant::now();
-                let encoded = history::encode(&e, Encoder::default(), history::MAX_BYTES).unwrap();
+                let tempo = balatro_env::tempo::vector(&e, &facts.bosses_used, row);
+                tempo_ns.push(start.elapsed().as_nanos());
+                assert_eq!(tempo, facts.tempo);
+                let start = Instant::now();
+                let encoded =
+                    history::encode(&e, row, Encoder::default(), history::MAX_BYTES).unwrap();
                 encode_ns.push(start.elapsed().as_nanos());
                 assert_eq!(history::decode(&encoded).unwrap().0.completion, odds);
             }
@@ -215,6 +223,8 @@ fn trajectory_storage_budget() {
     );
     odds_ns.sort_unstable();
     encode_ns.sort_unstable();
+    tempo_ns.sort_unstable();
+    println!("boss tempo median {} ns/hand state", tempo_ns[hands / 2]);
     println!(
         "completion median {} ns/hand state, with history and empty actions {} ns, {available}/{hands} available",
         odds_ns[hands / 2],

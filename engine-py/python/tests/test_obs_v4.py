@@ -36,7 +36,9 @@ def test_layout_appends_v4_after_v3():
     f = P["obs_f"]
     names = list(f)
     if "F_TRANSITION" in SPEC:
-        assert SPEC["TIER_C_ABI"] == 2 and "transition" not in names
+        assert SPEC["TIER_C_ABI"] == 3 and "transition" not in names
+        assert len(SPEC["BOSS_POOL_KEYS"]) == 28
+        assert len(SPEC["BOSS_TEMPO_FIELDS"]) == 32
     assert names[-10:-4] == list(V4_KEYS)         # the revision-5 arrays follow
     assert names[-4:] == ["g_r5", "tok_r5", "x5", "g_build"]   # then the build goal (docs/BUILD_GOALS.md)
     for k, shp in V4_SHAPES.items():
@@ -72,7 +74,9 @@ def test_transition_vector_matches_packed_after_deal(version):
     assert np.all(offsets[1:] > offsets[:-1])
     for offset in offsets[:-1]:
         lane = views["transition"][int(offset):]
-        assert lane[0] == 0x83
+        assert lane[0] == 0x83 and lane[65] == 0x93
+        tempo = np.frombuffer(lane, dtype="<f4", count=32, offset=66)
+        assert np.isfinite(tempo).all() and tempo[3] > 0 and tempo[6] > 0
         odds = np.frombuffer(lane, dtype="<f4", count=16, offset=1)
         assert odds[SPEC["COMPLETION_FIELDS"].index("High Card")] == 1
         assert SPEC["COMPLETION_FIELDS"][-4:] == ["Spades", "Hearts", "Clubs", "Diamonds"]

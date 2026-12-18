@@ -7,11 +7,12 @@ use std::collections::BTreeMap;
 
 pub const MAX_BYTES: usize = 64 * 1024;
 
-/// ABI 2 lanes start with 0x80 (unavailable) or 0x81 + draw count.
+/// ABI 3 lanes start with 0x80 (unavailable) or 0x81 + draw count.
 const ABSENT: u8 = 0x80;
 
 #[derive(Debug, PartialEq)]
 pub struct Facts {
+    pub tempo: crate::tempo::Tempo,
     pub completion: Option<(u8, [f32; 16])>,
     /// Synthetic curriculum starts lack a witnessed prefix.
     pub history_known: bool,
@@ -62,6 +63,7 @@ pub fn completion_odds(env: &EnvCore) -> Option<(u8, [f32; 16])> {
 
 pub fn encode(
     env: &EnvCore,
+    row: Option<usize>,
     actions: compact::Encoder,
     capacity: usize,
 ) -> Result<Vec<u8>, compact::Error> {
@@ -74,7 +76,7 @@ pub fn encode(
     if bosses.contains_key(&0) {
         return Err("unknown boss");
     }
-    let mut out = Vec::with_capacity(96);
+    let mut out = Vec::with_capacity(240);
     if let Some((k, odds)) = completion_odds(env) {
         out.push(ABSENT + 1 + k);
         for p in odds {
@@ -82,6 +84,13 @@ pub fn encode(
         }
     } else {
         out.push(ABSENT);
+    }
+    out.push(0x93);
+    for value in crate::tempo::vector(env, &bosses, row) {
+        if !value.is_finite() {
+            return Err("invalid boss tempo");
+        }
+        out.extend(value.to_le_bytes());
     }
     out.push(bosses.len() as u8);
     for (id, count) in bosses {
@@ -126,7 +135,7 @@ pub fn encode(
 }
 
 pub fn decode(mut bytes: &[u8]) -> Result<(Facts, &[u8]), compact::Error> {
-    let completion = match *bytes.split_off_first().ok_or("missing ABI 2 header")? {
+    let completion = match *bytes.split_off_first().ok_or("missing completion header")? {
         ABSENT => None,
         tag @ 0x81..=0x83 => {
             let mut odds = [0.; 16];
@@ -144,8 +153,24 @@ pub fn decode(mut bytes: &[u8]) -> Result<(Facts, &[u8]), compact::Error> {
             }
             Some((tag - ABSENT - 1, odds))
         }
-        _ => return Err("invalid ABI 2 header"),
+        _ => return Err("invalid completion header"),
     };
+    if bytes.split_off_first() != Some(&0x93) {
+        return Err("missing ABI 3 tempo");
+    }
+    let mut tempo = [0.; crate::tempo::FIELDS.len()];
+    for v in &mut tempo {
+        *v = f32::from_le_bytes(
+            bytes
+                .split_off(..4)
+                .ok_or("missing tempo")?
+                .try_into()
+                .unwrap(),
+        );
+        if !v.is_finite() {
+            return Err("invalid boss tempo");
+        }
+    }
     let mut bosses_used = BTreeMap::new();
     let n = bytes.split_off_first().ok_or("missing history")?;
     for _ in 0..*n {
@@ -176,6 +201,7 @@ pub fn decode(mut bytes: &[u8]) -> Result<(Facts, &[u8]), compact::Error> {
         .to_vec();
     Ok((
         Facts {
+            tempo,
             completion,
             bosses_used,
             history_known: flags & 2 != 0,

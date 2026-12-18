@@ -22,6 +22,8 @@ pub mod obs_v4;
 pub mod packed;
 #[cfg(feature = "tier-c")]
 pub mod history;
+#[cfg(feature = "tier-c")]
+pub mod tempo;
 pub mod spec;
 pub mod subsets;
 pub mod vecenv;
@@ -3130,7 +3132,9 @@ fn env_spec(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
     d.set_item("G_BUILD_LEN", G_BUILD_LEN)?;
     #[cfg(feature = "tier-c")]
     {
-        d.set_item("TIER_C_ABI", 2)?;
+        d.set_item("TIER_C_ABI", 3)?;
+        d.set_item("BOSS_TEMPO_FIELDS", tempo::FIELDS.to_vec())?;
+        d.set_item("BOSS_POOL_KEYS", balatro_engine::content::BLINDS.iter().skip(2).map(|b| b.key).collect::<Vec<_>>())?;
         let mut names = balatro_engine::hand_eval::HAND_TYPES.map(|h| h.name()).to_vec();
         names.extend(["Spades", "Hearts", "Clubs", "Diamonds"]);
         d.set_item("COMPLETION_FIELDS", names)?;

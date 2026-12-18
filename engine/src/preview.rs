@@ -350,6 +350,8 @@ pub struct PlayPreview {
 #[cfg(feature = "tier-c")]
 mod transitions;
 #[cfg(feature = "tier-c")]
+pub mod boss;
+#[cfg(feature = "tier-c")]
 pub use transitions::{CounterDelta, Transition};
 
 impl Default for PlayPreview {
