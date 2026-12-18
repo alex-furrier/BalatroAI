@@ -1005,6 +1005,7 @@ fn info_to_py<'py>(
     d.set_item("ante", g.ante)?;
     d.set_item("round", g.round)?;
     d.set_item("won", g.won)?;
+    d.set_item("retail_won", g.retail_won)?;
     d.set_item("state", format!("{:?}", g.state))?;
     d.set_item("blind", g.blind.as_ref().map(|b| b.key.clone()))?;
     d.set_item("chips", g.chips)?;

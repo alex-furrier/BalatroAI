@@ -594,7 +594,7 @@ fn dump(g: &mut Game) -> String {
         "{{\"ok\":true,\"stake\":{},\"hand_size\":{},\"used_vouchers\":[{}],\
          \"state\":{},\"dollars\":{},\"chips\":{},\"hands_left\":{},\
          \"discards_left\":{},\"hands_played\":{},\"discards_used\":{},\"ante\":{},\
-         \"round\":{},\"won\":{},\"reroll_cost\":{},\"deck_count\":{},\
+         \"round\":{},\"won\":{},\"retail_won\":{},\"reroll_cost\":{},\"deck_count\":{},\
          \"joker_count\":{},\"joker_slots\":{},\"consumable_slots\":{},\
          \"hand\":[{}],\"deck\":[{}],\"jokers\":[{}],\"consumables\":[{}],\
          \"blinds\":{{{}}},\"blind\":{},\"shop\":{},\"pack\":{},\"hand_levels\":{{{}}}}}",
@@ -611,6 +611,7 @@ fn dump(g: &mut Game) -> String {
         g.ante,
         g.round,
         g.won,
+        g.retail_won,
         jnum(g.reroll_cost),
         g.deck.cards.len(),
         g.jokers.len(),

@@ -180,7 +180,7 @@ pub struct CurrentBlind {
     pub chips: f64,
     pub dollars: f64,
     pub mult: f64,
-    /// Boss-effect state (None for Small/Big).
+    /// Active boss effects (None for Small/Big or after defeat).
     pub boss: Option<BossState>,
 }
 
@@ -400,7 +400,10 @@ pub struct Game {
     pub force_boss: Option<String>,
 
     pub win_ante: i32,
+    /// A successful run, used for rewards and termination.
     pub won: bool,
+    /// Raw G.GAME.won, also true on a losing win-ante boss round.
+    pub retail_won: bool,
     /// `G.GAME.stake` (1 = White … 8 = Gold). Set once at start_run
     /// (game.lua:2049-2059); the ladder modifiers derived from it are applied
     /// to the fields below (scaling, item_ctx enable_* flags, starting
@@ -1031,6 +1034,7 @@ impl Game {
             force_boss: force.map(str::to_string),
             win_ante: 8,
             won: false,
+            retail_won: false,
             stake,
             scaling,
             ante_scaling: deck_ante_scaling,
@@ -2348,6 +2352,8 @@ impl Game {
                 .as_ref()
                 .is_some_and(|b| b.kind == BlindKind::Boss);
             self.end_of_round_joker_pass(true, boss);
+            // state_events.lua:111-116 sets this before testing game_over.
+            self.retail_won |= boss && self.ante == self.win_ante;
             // The same loop calls `calculate_perishable` (and `calculate_rental`) on every joker BEFORE the game-over branch
             // (state_events.lua:99-110 vs :115): the losing round still counts a perishable tally down (found by the first
             // lockstep on a fully unlocked profile: UW448BFW ended with a tally of 2 in the game, 3 in the engine;
@@ -2964,6 +2970,7 @@ impl Game {
         // therefore counted BEFORE the pass removes it.
         let rentals = self.jokers.iter().filter(|j| j.rental).count();
         self.end_of_round_joker_pass(false, blind.kind == BlindKind::Boss);
+        self.retail_won |= blind.kind == BlindKind::Boss && self.ante == self.win_ante;
         // Rental / perishable dynamics — the same end_round joker loop
         // (state_events.lua:100-110): calculate_rental fires an immediate
         // ease_dollars(-rental_rate) per rental joker (card.lua:2271-2275),
@@ -3078,6 +3085,9 @@ impl Game {
         // Cards return: hand -> discard, discard -> deck. Transient flags
         // reset (facing resets physically; set_blind(nil) at Blind:defeat
         // clears debuffs, blind.lua:336+650-651).
+        // Retain the blind for round evaluation, but retire its effects before
+        // a joker reset or consumable removal can refresh playing-card debuffs.
+        self.blind.as_mut().unwrap().boss = None;
         self.discard_pile.append(&mut self.hand);
         while let Some(c) = self.discard_pile.pop() {
             self.deck.emplace_front(c);
