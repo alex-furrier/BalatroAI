@@ -700,7 +700,7 @@ pub struct Obs {
     /// Build goals: one-hot of the current goal (`HAND_TYPES` order), zero without one.
     pub g_build: Vec<f32>, // G_BUILD_LEN
     #[cfg(feature = "tier-c")]
-    pub transition: Vec<f32>,
+    pub transition: Vec<u8>,
 }
 
 /// Mutable, zero-initialised view of one observation (same fields and lengths
@@ -733,7 +733,7 @@ pub struct ObsMut<'a> {
     pub x5_id: &'a mut [i64],
     pub g_build: &'a mut [f32],
     #[cfg(feature = "tier-c")]
-    pub transition: &'a mut [f32],
+    pub transition: &'a mut Vec<u8>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -1136,6 +1136,8 @@ pub struct EnvCore {
     /// ends (`ability.wheel_flipped`), so the discard-pile composition leaves
     /// them out. Cleared when the discard pile empties (round end) and at reset.
     pub blind_discards: Vec<Card>,
+    #[cfg(feature = "tier-c")]
+    pub(crate) past_bosses: std::collections::BTreeMap<u8, u32>,
     pub n_probe: Option<(bool, Vec<(String, Vec<u64>)>)>,
     /// Reverse-curriculum: which rung this episode was seeded from (-1 = a
     /// normal reset, no injection). Set by the rung builders; surfaced in info
@@ -1249,6 +1251,8 @@ impl EnvCore {
             voucher_unlock_bits: vec![false; N_UNLOCKABLE_VOUCHERS],
             tag_discovered_bits: vec![false; N_DISCOVERABLE_TAGS],
             blind_discards: Vec::new(),
+            #[cfg(feature = "tier-c")]
+            past_bosses: Default::default(),
             n_probe: None,
             last_rung: -1,
             joker_moves: 0,
@@ -1337,6 +1341,8 @@ impl EnvCore {
             self.tag_discovered_bits = vec![false; tcenters.len()];
         }
         self.blind_discards.clear();
+        #[cfg(feature = "tier-c")]
+        self.past_bosses.clear();
         self.unlock_bits = bits;
         // `unlocked_extra` passes each key the pool `unlocked ~= false` gate,
         // injected before the start_run item draws (the real game applies
@@ -2699,7 +2705,7 @@ impl EnvCore {
         }
     }
 
-    fn n_concealed(&self) -> bool {
+    pub(crate) fn n_concealed(&self) -> bool {
         let g = &self.game;
         g.state == State::SelectingHand && g.blind.as_ref()
             .and_then(|bl| bl.boss.as_ref()).is_some_and(|b| b.key == "bl_final_acorn")
@@ -2920,7 +2926,16 @@ impl EnvCore {
             None
         };
         self.n_mark("pre_apply");
+        #[cfg(feature = "tier-c")]
+        let previous = (!self.next_ante_hidden_in_obs()).then(|| catalog::blind_id(&self.game.boss) as u8);
         let last_play = self.apply(a)?;
+        #[cfg(feature = "tier-c")]
+        if std::mem::take(&mut self.game.boss_redrawn) {
+            if let Some(id) = previous {
+                let count = self.past_bosses.entry(id).or_default();
+                *count = count.checked_add(1).expect("tier-c boss count overflow");
+            }
+        }
         if self.n_probe.is_some() && matches!(a, Action::SelectBlind) && self.steps == 0 {
             self.n_mark("natural");
             if self.n_probe.as_ref().unwrap().0 {
@@ -3314,7 +3329,7 @@ impl EnvCore {
             x5_id: vec![0; X5_ID_LEN],
             g_build: vec![0.0; G_BUILD_LEN],
             #[cfg(feature = "tier-c")]
-            transition: vec![0.0; N_TRANSITION * F_TRANSITION],
+            transition: Vec::new(),
         };
         {
             let mut m = ObsMut {
@@ -3356,7 +3371,7 @@ impl EnvCore {
     /// `ids`: `OBS_I` i64; layout in [`crate::packed`]). Zeroes the row first.
     /// Shares [`fill_obs`](Self::fill_obs) with [`obs`](Self::obs), so the two
     /// can never drift.
-    pub fn obs_into(&self, f: &mut [f32], ids: &mut [i64]) {
+    pub fn obs_into(&self, f: &mut [f32], ids: &mut [i64]) -> crate::packed::Sidecar {
         use crate::packed::{OBS_F, OBS_F_FIELDS as FF, OBS_I, OBS_I_FIELDS as IF};
         assert_eq!(f.len(), OBS_F, "obs_into: f32 row length");
         assert_eq!(ids.len(), OBS_I, "obs_into: i64 row length");
@@ -3390,7 +3405,7 @@ impl EnvCore {
         let x5 = take(&mut f, FF[18].len);
         let g_build = take(&mut f, FF[19].len);
         #[cfg(feature = "tier-c")]
-        let transition = take(&mut f, FF[20].len);
+        let mut transition = Vec::new();
         let jokers_id = take(&mut ids, IF[0].len);
         let consumables_id = take(&mut ids, IF[1].len);
         let shop_id = take(&mut ids, IF[2].len);
@@ -3425,9 +3440,11 @@ impl EnvCore {
             x5_id,
             g_build,
             #[cfg(feature = "tier-c")]
-            transition,
+            transition: &mut transition,
         };
         self.fill_obs(&mut m);
+        #[cfg(feature = "tier-c")]
+        { transition }
     }
 
     /// The single observation builder. Every slice of `o` must be zeroed.
@@ -3874,8 +3891,7 @@ impl EnvCore {
             }
             if self.config.is_v4() {
                 o.sub_play.fill(0.0);
-                #[cfg(feature = "tier-c")]
-                o.transition.fill(0.0);
+
                 for k in [PV_VALID, PV_BEST_L_SCORE, PV_BEST_TYPE, PV_N_CLEAR,
                           PV_ANY_LUCK, PV_OVERFLOW, PV_NAN_SCORE] {
                     o.g_pv[k] = 0.0;

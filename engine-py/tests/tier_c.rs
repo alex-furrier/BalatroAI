@@ -9,12 +9,17 @@ use balatro_env::spec::{F_TRANSITION, MAX_JOKERS, N_SUB};
 fn both(e: &EnvCore) -> Vec<f32> {
     let mut f = vec![f32::NAN; OBS_F];
     let mut ids = vec![0; OBS_I];
-    e.obs_into(&mut f, &mut ids);
-    let t = e.obs().transition;
-    let field = OBS_F_FIELDS.last().unwrap();
-    assert_eq!(field.name, "transition");
-    assert_eq!(&f[field.offset..], &t);
-    t
+    let packed = e.obs_into(&mut f, &mut ids);
+    let obs = e.obs();
+    assert_eq!(packed, obs.transition);
+    assert_eq!(OBS_F_FIELDS.last().unwrap().name, "g_build");
+    let mut dense = vec![0.; 1300 * F_TRANSITION]; // test oracle only
+    let (_, actions) = balatro_env::history::decode(&packed).unwrap();
+    balatro_engine::compact::decode(actions, |i, row| {
+        dense[i * F_TRANSITION..(i + 1) * F_TRANSITION].copy_from_slice(&row);
+    })
+    .unwrap();
+    dense
 }
 
 #[test]
@@ -40,6 +45,15 @@ fn packed_reference_public_twins_and_legal_rows() {
             );
             e.game.deck.cards.reverse();
             assert_eq!(both(&e), t);
+            let bytes = e.obs().transition;
+            let mut twin = e.clone();
+            for k in 0..24 {
+                twin.game.deck.cards.rotate_left(1);
+                twin.game.rng = balatro_engine::rng::BalatroRng::new(&format!("DECK{k}"));
+                assert_eq!(bytes, twin.obs().transition);
+            }
+            twin.game.jokers[0].debuff = true;
+            assert_ne!(bytes, twin.obs().transition);
             let mut bell = e.clone();
             bell.game.blind.as_mut().unwrap().boss = Some(BossState::new("bl_final_bell"));
             while bell.game.hand.len() < 11 {
@@ -77,17 +91,33 @@ fn packed_reference_public_twins_and_legal_rows() {
                     0 => x.game.hand[0].face_down = true,
                     1 => x.game.hand[0].enhancement = Enhancement::Stone,
                     _ => {
+                        x.game.debug_add_joker("j_dna", None);
                         x.game.blind.as_mut().unwrap().boss = Some(BossState::new("bl_final_acorn"))
                     }
                 }
                 let masked = both(&x);
                 assert!(masked.iter().all(|&v| v == 0.));
-                if mode == 2 {
-                    x.game.jokers.swap(0, 1);
-                } else {
-                    x.game.hand[0].id = if x.game.hand[0].id == 13 { 2 } else { 13 };
+                let bytes = x.obs().transition;
+                let original = x.clone();
+                for k in 0..24usize {
+                    x.game.deck.cards.rotate_left(1);
+                    x.game.rng = balatro_engine::rng::BalatroRng::new(&format!("TWIN{k}"));
+                    if mode == 2 {
+                        x.game.jokers.clone_from(&original.game.jokers);
+                        x.game.joker_meta.clone_from(&original.game.joker_meta);
+                        let mut permutation = k;
+                        for n in (2..=4).rev() {
+                            let i = permutation % n;
+                            x.game.jokers.swap(n - 1, i);
+                            x.game.joker_meta.swap(n - 1, i);
+                            permutation /= n;
+                        }
+                    } else {
+                        x.game.hand[0].id = 2 + (k % 13) as i32;
+                        x.game.hand[0].suit = x.game.deck.cards[0].suit;
+                    }
+                    assert_eq!(bytes, x.obs().transition);
                 }
-                assert_eq!(both(&x), masked);
             }
             e.config.preview = false;
             assert!(both(&e).iter().all(|&x| x == 0.));

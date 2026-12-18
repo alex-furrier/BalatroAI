@@ -20,6 +20,8 @@ pub mod kit;
 pub mod obs_r5;
 pub mod obs_v4;
 pub mod packed;
+#[cfg(feature = "tier-c")]
+pub mod history;
 pub mod spec;
 pub mod subsets;
 pub mod vecenv;
@@ -947,7 +949,7 @@ fn obs_to_py<'py>(py: Python<'py>, o: Obs) -> PyResult<Bound<'py, PyDict>> {
     d.set_item("x5_id", o.x5_id.into_pyarray(py))?;
     d.set_item("g_build", o.g_build.into_pyarray(py))?;
     #[cfg(feature = "tier-c")]
-    d.set_item("transition", f32_2d(py, o.transition, N_TRANSITION, F_TRANSITION)?)?;
+    d.set_item("transition", o.transition.into_pyarray(py))?;
     Ok(d)
 }
 
@@ -1396,7 +1398,7 @@ struct ObsBatch {
     x5_id: *mut i64,
     g_build: *mut f32,
     #[cfg(feature = "tier-c")]
-    transition: *mut f32,
+    transition: *mut Vec<u8>,
 }
 unsafe impl Send for ObsBatch {}
 unsafe impl Sync for ObsBatch {}
@@ -1429,7 +1431,7 @@ struct ObsVecs {
     x5_id: Vec<i64>,
     g_build: Vec<f32>,
     #[cfg(feature = "tier-c")]
-    transition: Vec<f32>,
+    transition: Vec<Vec<u8>>,
 }
 
 impl ObsVecs {
@@ -1463,7 +1465,7 @@ impl ObsVecs {
             x5_id: vec![0; n * X5_ID_LEN],
             g_build: vec![0.0; n * G_BUILD_LEN],
             #[cfg(feature = "tier-c")]
-            transition: vec![0.0; n * N_TRANSITION * F_TRANSITION],
+            transition: vec![Vec::new(); n],
         }
     }
 
@@ -1557,7 +1559,7 @@ impl ObsVecs {
         d.set_item("x5_id", self.x5_id.into_pyarray(py).reshape([n, X5_ID_LEN])?)?;
         d.set_item("g_build", self.g_build.into_pyarray(py).reshape([n, G_BUILD_LEN])?)?;
         #[cfg(feature = "tier-c")]
-        d.set_item("transition", self.transition.into_pyarray(py).reshape([n, N_TRANSITION, F_TRANSITION])?)?;
+        add_transitions(py, &d, &self.transition)?;
         Ok(d)
     }
 }
@@ -1609,7 +1611,7 @@ impl ObsBatch {
             x5_id: s(self.x5_id.add(i * X5_ID_LEN), X5_ID_LEN),
             g_build: s(self.g_build.add(i * G_BUILD_LEN), G_BUILD_LEN),
             #[cfg(feature = "tier-c")]
-            transition: s(self.transition.add(i * N_TRANSITION * F_TRANSITION), N_TRANSITION * F_TRANSITION),
+            transition: &mut *self.transition.add(i),
         }
     }
 }
@@ -1721,6 +1723,8 @@ const BUILD_FIN_KEYS: [&str; 6] = [
 /// views of pinned torch tensors). Holding the `Py` handles keeps every owner
 /// alive for as long as the env uses them.
 struct BufSet {
+    #[cfg(feature = "tier-c")]
+    transition: Vec<Vec<u8>>,
     obs_f: Py<PyArrayDyn<f32>>,
     obs_i: Py<PyArrayDyn<i64>>,
     mask_b: Py<PyArrayDyn<u8>>,
@@ -1802,6 +1806,8 @@ impl BufSet {
             }
         };
         let b = BufSet {
+            #[cfg(feature = "tier-c")]
+            transition: vec![Vec::new(); n],
             obs_f: take_buf::<f32>(py, get("obs_f")?.as_ref(), "obs_f", &[n, OBS_F])?.unbind(),
             obs_i: take_buf::<i64>(py, get("obs_i")?.as_ref(), "obs_i", &[n, OBS_I])?.unbind(),
             mask_b: take_buf::<u8>(py, get("mask_b")?.as_ref(), "mask_b", &[n, MASK_B])?.unbind(),
@@ -1970,8 +1976,20 @@ struct BufGuards<'py> {
     ptrs: OutPtrs,
 }
 
+#[cfg(feature = "tier-c")]
+fn add_transitions<'py>(py: Python<'py>, d: &Bound<'py, PyDict>, lanes: &[Vec<u8>]) -> PyResult<()> {
+    let mut offsets = vec![0u32];
+    for lane in lanes {
+        let end = offsets.last().unwrap().checked_add(lane.len() as u32)
+            .ok_or_else(|| PyValueError::new_err("tier-c offset overflow"))?;
+        offsets.push(end);
+    }
+    d.set_item("transition_offsets", offsets.into_pyarray(py))?;
+    d.set_item("transition", lanes.concat().into_pyarray(py))
+}
+
 impl BufSet {
-    fn lock<'py>(&self, py: Python<'py>, n: usize) -> PyResult<BufGuards<'py>> {
+    fn lock<'py>(&mut self, py: Python<'py>, n: usize) -> PyResult<BufGuards<'py>> {
         use crate::packed::*;
         fn rw<'py, T: numpy::Element>(
             py: Python<'py>,
@@ -2019,6 +2037,8 @@ impl BufSet {
         let nc = |_| PyValueError::new_err("buffer is not contiguous");
         let ptrs = OutPtrs {
             n,
+            #[cfg(feature = "tier-c")]
+            transition: self.transition.as_mut_ptr(),
             obs_f: obs_f.as_slice_mut().map_err(nc)?.as_mut_ptr(),
             obs_i: obs_i.as_slice_mut().map_err(nc)?.as_mut_ptr(),
             mask_b: mask_b.as_slice_mut().map_err(nc)?.as_mut_ptr(),
@@ -2416,6 +2436,15 @@ impl BalatroVecEnv {
         self.bufs.as_ref().unwrap().to_dict(py)
     }
 
+    /// Owned ragged snapshot from the most recent packed write, not a bound view.
+    #[cfg(feature = "tier-c")]
+    fn transition_arrays<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
+        let bufs = self.bufs.as_ref().ok_or_else(|| PyValueError::new_err("reset arrays first"))?;
+        let d = PyDict::new(py);
+        add_transitions(py, &d, &bufs.transition)?;
+        Ok(d)
+    }
+
     /// step_arrays(a_type, a_sub, a_ptr, a_tgt, a_ntgt) -> n_finished.
     ///
     /// int64 numpy arrays of shape [N], [N], [N], [N,3], [N] with the
@@ -2466,7 +2495,7 @@ impl BalatroVecEnv {
             py,
             &[("a_type", t), ("a_sub", s), ("a_ptr", p), ("a_tgt", g), ("a_ntgt", k)],
         )?;
-        let guards = self.bufs.as_ref().unwrap().lock(py, n)?;
+        let guards = self.bufs.as_mut().unwrap().lock(py, n)?;
         let ptrs = guards.ptrs;
         let core = &mut self.core;
         let res = py.allow_threads(|| core.step_arrays(&act, &ptrs));
@@ -2492,7 +2521,7 @@ impl BalatroVecEnv {
         if self.bufs.is_none() {
             self.bufs = Some(BufSet::build(py, n, None)?);
         }
-        let guards = self.bufs.as_ref().unwrap().lock(py, n)?;
+        let guards = self.bufs.as_mut().unwrap().lock(py, n)?;
         let ptrs = guards.ptrs;
         let core = &mut self.core;
         py.allow_threads(|| core.reset_arrays(&resolved, &ptrs));
@@ -2658,7 +2687,7 @@ impl BalatroVecEnv {
         if self.bufs.is_none() {
             self.bufs = Some(BufSet::build(py, n, None)?);
         }
-        let guards = self.bufs.as_ref().unwrap().lock(py, n)?;
+        let guards = self.bufs.as_mut().unwrap().lock(py, n)?;
         let ptrs = guards.ptrs;
         for (&l, &c) in lanes.iter().zip(&codes) {
             let slot = &mut self.core.slots[l];
@@ -2681,7 +2710,7 @@ impl BalatroVecEnv {
         if self.core.n() != 2 || self.bufs.is_none() {
             return Err(PyValueError::new_err("bind two lanes first"));
         }
-        let guards = self.bufs.as_ref().unwrap().lock(py, 2)?;
+        let guards = self.bufs.as_mut().unwrap().lock(py, 2)?;
         let ptrs = guards.ptrs;
         for (i, slot) in self.core.slots.iter_mut().enumerate() {
             let c = &mut slot.core;
@@ -3100,6 +3129,7 @@ fn env_spec(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
     d.set_item("G_BUILD_LEN", G_BUILD_LEN)?;
     #[cfg(feature = "tier-c")]
     {
+        d.set_item("TIER_C_ABI", 1)?;
         d.set_item("N_TRANSITION", N_TRANSITION)?;
         d.set_item("F_TRANSITION", F_TRANSITION)?;
     }

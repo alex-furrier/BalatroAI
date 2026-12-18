@@ -2,6 +2,38 @@ use balatro_engine::card::{Card, Suit};
 use balatro_engine::game::Game;
 use balatro_engine::preview::{PlayPreview, PreviewMode};
 
+#[cfg(feature = "tier-c")]
+fn roundtrip(g: &Game) {
+    use balatro_engine::{compact, preview::SUBSETS};
+    let mut expected = vec![[0.; 71]; compact::ROWS];
+    let mut encoder = compact::Encoder::default();
+    for (i, (s, p)) in SUBSETS.iter().zip(g.preview_subsets()).enumerate() {
+        if p.valid {
+            expected[i] = compact::project(&p.transition, p.scoring_mask);
+            encoder.push(i, &p.transition, p.scoring_mask);
+        }
+        let t = g.preview_discard_transition(&s.to_vec());
+        expected[i + SUBSETS.len()] = compact::project(&t, 0);
+        encoder.push(i + SUBSETS.len(), &t, 0);
+    }
+    for (joker, start, count) in [
+        (true, 1274, g.jokers.len()),
+        (false, 1284, g.consumables.len()),
+    ] {
+        for i in 0..count {
+            let t = g.preview_sale_transition(joker, i);
+            expected[start + i] = compact::project(&t, 0);
+            encoder.push(start + i, &t, 0);
+        }
+    }
+    let bytes = encoder.finish(65536).unwrap();
+    let mut decoded = vec![[0.; 71]; compact::ROWS];
+    compact::decode(&bytes, |i, row| decoded[i] = row).unwrap();
+    for (i, (got, want)) in decoded.iter().zip(expected).enumerate() {
+        assert_eq!(got.map(f32::to_bits), want.map(f32::to_bits), "row {i}");
+    }
+}
+
 fn fixture(keys: &[&str], ranks: &[i32]) -> Game {
     let mut g = Game::new_run("TIERCPU");
     g.select_blind();
@@ -118,6 +150,8 @@ fn matched_legacy_rows_different_real_changes() {
             } else {
                 p.transition
             };
+            #[cfg(feature = "tier-c")]
+            roundtrip(&g);
             let j = g.jokers[0];
             let cash = g.dollars;
             let slots = g.consumables.len() as i32;
@@ -199,6 +233,7 @@ mod matrix {
 
     fn check(mut g: Game, n: usize, discard: bool) -> Transition {
         let pos: Vec<_> = (0..n).collect();
+        roundtrip(&g);
         let before = g.jokers.clone();
         let cash = g.dollars;
         let slots = g.consumables.len() as i32;
@@ -322,17 +357,20 @@ mod matrix {
         }
         let mut g = fixture(&["j_green_joker"], &[13, 6]);
         g.hand[0].enhancement = Enhancement::Glass;
+        roundtrip(&g);
         let t = g.preview_play(&[0], PreviewMode::LuckFree).transition;
         assert_eq!(t.cards, None);
         assert_eq!(t.cash, Some(0.));
         assert!(t.activations_valid && t.counters[0].valid);
         g.hand[0].enhancement = Enhancement::Lucky;
+        roundtrip(&g);
         assert_eq!(
             g.preview_play(&[0], PreviewMode::LuckFree).transition,
             Transition::default()
         );
         g.hand[0].enhancement = Enhancement::None;
         g.blind.as_mut().unwrap().boss = Some(BossState::new("bl_hook"));
+        roundtrip(&g);
         assert_eq!(
             g.preview_play(&[0], PreviewMode::LuckFree).transition,
             Transition::default()
@@ -411,6 +449,7 @@ mod matrix {
                 let before = g.jokers[0].x_mult;
                 let d = g.dollars;
                 let t = g.preview_sale_transition(joker, joker as usize);
+                roundtrip(&g);
                 assert!(if joker {
                     g.sell_joker(1)
                 } else {

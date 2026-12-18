@@ -105,13 +105,13 @@ fn packed_equals_obs(e: &EnvCore) -> (Vec<f32>, Obs) {
     let o = e.obs();
     let mut f = vec![0f32; OBS_F];
     let mut ids = vec![0i64; OBS_I];
-    e.obs_into(&mut f, &mut ids);
+    let _sidecar = e.obs_into(&mut f, &mut ids);
+    #[cfg(feature = "tier-c")]
+    assert_eq!(_sidecar, o.transition);
     let arrays = [
         &o.hand, &o.jokers, &o.consumables, &o.shop, &o.pack, &o.pack_effect,
         &o.deck_remaining, &o.deck_aux, &o.deck_mods, &o.global, &o.sub_play, &o.g_pv,
         &o.shop_x, &o.pack_x, &o.jokers_x, &o.g_x, &o.g_r5, &o.tok_r5, &o.x5, &o.g_build,
-        #[cfg(feature = "tier-c")]
-        &o.transition,
     ];
     let flat: Vec<f32> = arrays.iter().flat_map(|a| a.iter().copied()).collect();
     assert_eq!(flat.len(), f.len());

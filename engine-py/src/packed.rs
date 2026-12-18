@@ -65,8 +65,14 @@ const fn total<const N: usize>(f: &[FieldSpec; N]) -> usize {
     f[N - 1].offset + f[N - 1].len
 }
 
+/// Variable-length extension; never part of the fixed f32 stride.
+#[cfg(feature = "tier-c")]
+pub type Sidecar = Vec<u8>;
+#[cfg(not(feature = "tier-c"))]
+pub type Sidecar = ();
+
 /// Float observation arrays (f32), in packed order.
-pub const OBS_F_FIELDS: [FieldSpec; 20 + cfg!(feature = "tier-c") as usize] = build([
+pub const OBS_F_FIELDS: [FieldSpec; 20] = build([
     ("hand", &[MAX_HAND, F_CARD]),
     ("jokers", &[MAX_JOKERS, F_JOKER]),
     ("consumables", &[MAX_CONS, F_CONS]),
@@ -91,8 +97,6 @@ pub const OBS_F_FIELDS: [FieldSpec; 20 + cfg!(feature = "tier-c") as usize] = bu
     ("x5", &[X5_LEN]),
     // ---- build goals (docs/BUILD_GOALS.md; all zero without a goal) ----
     ("g_build", &[G_BUILD_LEN]),
-    #[cfg(feature = "tier-c")]
-    ("transition", &[N_TRANSITION, F_TRANSITION]),
 ]);
 pub const OBS_F: usize = total(&OBS_F_FIELDS);
 /// Width of the v3 part of a packed float row (the v4 fields start here).

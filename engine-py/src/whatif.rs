@@ -496,7 +496,7 @@ pub(crate) mod py {
         if env.bufs.is_none() {
             env.bufs = Some(BufSet::build(py, n, None)?);
         }
-        let guards = env.bufs.as_ref().unwrap().lock(py, n)?;
+        let guards = env.bufs.as_mut().unwrap().lock(py, n)?;
         let ptrs = guards.ptrs;
         let (store, core) = (&env.wi, &mut env.core);
         let ws = world_seeds.as_deref();

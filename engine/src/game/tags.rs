@@ -255,6 +255,8 @@ impl Game {
         if !from_tag {
             self.dollars -= 10.0;
         }
+        #[cfg(feature = "tier-c")]
+        { self.boss_redrawn = true; }
         self.boss = match &self.force_boss {
             Some(key) => key.clone(),
             None => get_new_boss(&mut self.rng, &mut self.item_ctx).to_string(),

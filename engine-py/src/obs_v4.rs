@@ -124,7 +124,19 @@ pub fn fill_v4(env: &EnvCore, o: &mut ObsMut<'_>) {
     fill_g_x(env, o);
     fill_preview_and_pace(env, o);
     #[cfg(feature = "tier-c")]
-    if env.config.preview && !g.hand.iter().any(|c| c.face_down || c.is_stone()) {
+    {
+        let mut encoder = balatro_engine::compact::Encoder::default();
+        if env.config.preview && !env.n_concealed() && !g.hand.iter().any(|c| c.face_down || c.is_stone()) {
+            fill_transitions(env, &mut encoder);
+        }
+        *o.transition = crate::history::encode(env, encoder, crate::history::MAX_BYTES)
+            .expect("invalid or oversized tier-c observation");
+    }
+}
+
+#[cfg(feature = "tier-c")]
+fn fill_transitions(env: &EnvCore, encoder: &mut balatro_engine::compact::Encoder) {
+        let g = &env.game;
         let masks = env.obs_masks();
         for (joker, verb, start, count) in [
             (true, A_SELL_JOKER, 2 * N_SUB, MAX_JOKERS),
@@ -133,7 +145,7 @@ pub fn fill_v4(env: &EnvCore, o: &mut ObsMut<'_>) {
             if masks.action_type[verb] {
                 for i in 0..count {
                     if if joker { masks.joker_sell_at(i) } else { masks.consumable_sell_at(i) } {
-                        write_transition(o.transition, start + i, &g.preview_sale_transition(joker, i), 0);
+                        encoder.push(start + i, &g.preview_sale_transition(joker, i), 0);
                     }
                 }
             }
@@ -148,35 +160,15 @@ pub fn fill_v4(env: &EnvCore, o: &mut ObsMut<'_>) {
                     for k in 0..HAND_WINDOW {
                         if buf[i].scoring_mask & (1 << perm.map(k)) != 0 { bits |= 1 << k; }
                     }
-                    write_transition(o.transition, i, &buf[i].transition, bits);
+                    encoder.push(i, &buf[i].transition, bits);
                 }
                 if masks.action_type[A_DISCARD] {
                     let positions = perm.real_sorted(&s.to_vec());
                     let t = g.preview_discard_transition(&positions);
-                    write_transition(o.transition, N_SUB + i, &t, 0);
+                    encoder.push(N_SUB + i, &t, 0);
                 }
             }
         });
-    }
-}
-
-#[cfg(feature = "tier-c")]
-fn write_transition(out: &mut [f32], i: usize, t: &balatro_engine::preview::Transition, mask: u32) {
-    let row = &mut out[i * F_TRANSITION..(i + 1) * F_TRANSITION];
-    if t.activations_valid {
-        row[..5].copy_from_slice(&[1., mask as f32, t.played as f32, t.faces as f32, t.held as f32]);
-    }
-    for (k, v) in [t.cash, t.consumables.map(f64::from), t.cards.map(f64::from)].into_iter().enumerate() {
-        if let Some(x) = v.filter(|&x| x.is_finite() && (x as f32) as f64 == x) {
-            row[5 + 2*k] = 1.;
-            row[6 + 2*k] = x as f32;
-        }
-    }
-    for (slot, c) in row[11..].chunks_exact_mut(6).zip(&t.counters) {
-        if c.valid && [c.chips, c.mult, c.x_mult, c.extra].iter().all(|&x| x.is_finite() && (x as f32) as f64 == x) {
-            slot.copy_from_slice(&[1., c.chips as f32, c.mult as f32, c.x_mult as f32, c.extra as f32, c.reset as u8 as f32]);
-        }
-    }
 }
 
 // ---------------------------------------------------------------------------

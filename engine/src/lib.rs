@@ -29,6 +29,8 @@ pub mod jokers_wave7;
 #[cfg(feature = "pick_trace")]
 pub mod pick_trace;
 pub mod preview;
+#[cfg(feature = "tier-c")]
+pub mod compact;
 pub mod rng;
 pub mod scoring;
 pub mod solver;

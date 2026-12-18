@@ -58,7 +58,7 @@ def _tiny_policy(build=False, seed=0):
 def test_config_keys_spec_and_refusals():
     assert NAMES[0] == "none" and len(NAMES) == 13 and NAMES[-1] == "high_card" and NAMES[11] == "pair"
     pk = SPEC["PACKED"]
-    tail = ["g_build", "transition"] if "F_TRANSITION" in SPEC else ["g_build"]
+    tail = ["g_build"]
     assert pk["obs_f"]["g_build"]["len"] == 12 and list(pk["obs_f"])[-len(tail):] == tail
     assert pk["mask_b"]["play_sub_mask"]["len"] == N_SUB and list(pk["mask_b"])[-1] == "play_sub_mask"
     for k in ("final_build", "final_build_end", "final_build_switches", "final_plays", "final_build_plays",

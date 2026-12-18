@@ -321,6 +321,11 @@ pub struct Game {
     pub item_ctx: GameCtx,
     /// This ante's boss key (G.GAME.round_resets.blind_choices.Boss).
     pub boss: String,
+    /// Coalesces a chain of private draws within one public action.
+    #[cfg(feature = "tier-c")]
+    pub boss_redrawn: bool,
+    #[cfg(feature = "tier-c")]
+    pub witnessed_extinction: bool,
     /// Next shop voucher (G.GAME.current_round.voucher).
     pub voucher: String,
     /// Skip tags for Small/Big (G.GAME.round_resets.blind_tags).
@@ -997,6 +1002,10 @@ impl Game {
             blind: None,
             item_ctx,
             boss,
+            #[cfg(feature = "tier-c")]
+            boss_redrawn: false,
+            #[cfg(feature = "tier-c")]
+            witnessed_extinction: false,
             voucher,
             tag_small,
             tag_big,
@@ -2868,6 +2877,8 @@ impl Game {
                     match self.jokers[i].kind.key() {
                         // card.lua:3030/3044 — extinction pool flags.
                         "j_gros_michel" => {
+                            #[cfg(feature = "tier-c")]
+                            { self.witnessed_extinction = true; }
                             self.item_ctx.pool_flags.insert("gros_michel_extinct".into());
                         }
                         "j_cavendish" => {
@@ -3259,6 +3270,8 @@ impl Game {
                 BlindState::Upcoming,
             ];
             self.blind_on_deck = BlindKind::Small;
+            #[cfg(feature = "tier-c")]
+            { self.boss_redrawn = true; }
             self.boss = match &self.force_boss {
                 // G.FORCE_BOSS (common_events.lua:2347): no 'boss' draw, no
                 // bosses_used bump.

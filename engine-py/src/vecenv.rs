@@ -388,6 +388,8 @@ pub struct ActionsIn<'a> {
 pub struct OutPtrs {
     pub n: usize,
     pub obs_f: *mut f32,
+    #[cfg(feature = "tier-c")]
+    pub transition: *mut Vec<u8>,
     pub obs_i: *mut i64,
     pub mask_b: *mut u8,
     pub mask_i: *mut i32,
@@ -417,6 +419,8 @@ unsafe impl Sync for OutPtrs {}
 pub struct OutBufs {
     pub n: usize,
     pub obs_f: Vec<f32>,
+    #[cfg(feature = "tier-c")]
+    pub transition: Vec<Vec<u8>>,
     pub obs_i: Vec<i64>,
     pub mask_b: Vec<u8>,
     pub mask_i: Vec<i32>,
@@ -442,6 +446,8 @@ impl OutBufs {
         OutBufs {
             n,
             obs_f: vec![0.0; n * OBS_F],
+            #[cfg(feature = "tier-c")]
+            transition: vec![Vec::new(); n],
             obs_i: vec![0; n * OBS_I],
             mask_b: vec![0; n * MASK_B],
             mask_i: vec![0; n * MASK_I],
@@ -468,6 +474,8 @@ impl OutBufs {
         OutPtrs {
             n: self.n,
             obs_f: self.obs_f.as_mut_ptr(),
+            #[cfg(feature = "tier-c")]
+            transition: self.transition.as_mut_ptr(),
             obs_i: self.obs_i.as_mut_ptr(),
             mask_b: self.mask_b.as_mut_ptr(),
             mask_i: self.mask_i.as_mut_ptr(),
@@ -534,7 +542,10 @@ impl OutPtrs {
     pub(crate) unsafe fn write_obs_masks(&self, i: usize, slot: &Slot) {
         let f = std::slice::from_raw_parts_mut(self.obs_f.add(i * OBS_F), OBS_F);
         let ids = std::slice::from_raw_parts_mut(self.obs_i.add(i * OBS_I), OBS_I);
+        #[cfg(not(feature = "tier-c"))]
         slot.core.obs_into(f, ids);
+        #[cfg(feature = "tier-c")]
+        { *self.transition.add(i) = slot.core.obs_into(f, ids); }
         let b = std::slice::from_raw_parts_mut(self.mask_b.add(i * MASK_B), MASK_B);
         let mi = std::slice::from_raw_parts_mut(self.mask_i.add(i * MASK_I), MASK_I);
         // the policy sees the masks in window slots (Cerulean Bell: the forced
