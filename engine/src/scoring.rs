@@ -47,16 +47,16 @@ pub struct HandLevel {
     pub visible: bool,
 }
 
-/// `pairs(G.GAME.hands)` iteration order in the SHIPPED game (LOVE's
-/// LuaJIT). The most-played-hand scan (state_events.lua:130-137) and the
+/// One observed `pairs(G.GAME.hands)` iteration order in LOVE's LuaJIT.
+/// The most-played-hand scan (state_events.lua:130-137) and the
 /// Orbital tag's visible-hand pool (UI_definitions.lua:1510-1515) both
 /// depend on it. Captured live from Steam Balatro v1.0.1o via a
 /// logging-only lovely patch at the orbital draw site (harness certdiag,
 /// 2026-07-17): Flush House | Full House | Flush | Pair | High Card |
 /// Straight Flush | Straight | Two Pair | Flush Five | Five of a Kind |
-/// Three of a Kind | Four of a Kind. (An earlier headless-oracle capture
-/// iterated differently — hash-table layout is interpreter-build
-/// dependent; the shipped binary is the certification ground truth.)
+/// Three of a Kind | Four of a Kind. Even the same bundled Mac LuaJIT
+/// can iterate differently across processes. This is the deterministic
+/// default, not a seed-derived order; see `Game::set_todo_order`.
 pub const HANDS_PAIRS_ORDER: [HandType; 12] = [
     HandType::FlushHouse,
     HandType::FullHouse,
@@ -347,7 +347,7 @@ pub struct BossState {
     /// The Mouth: the only allowed hand type once one is played.
     pub mouth_only: Option<HandType>,
     /// The Needle / The Water restore amounts (blind.lua:179-185).
-    pub hands_sub: u32,
+    pub hands_sub: i64,
     pub discards_sub: u32,
     /// The Fish / Crimson Heart press_play latch (blind.lua:94/176/488-495,
     /// consumed by drawn_to_hand/stay_flipped).

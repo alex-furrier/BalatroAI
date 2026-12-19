@@ -287,6 +287,7 @@ pub struct Game {
     /// G.jokers.cards, slot order.
     pub jokers: Vec<Joker>,
     pub levels: HandLevels,
+    todo_order: [HandType; 12],
     pub state: State,
 
     pub dollars: f64,
@@ -404,6 +405,7 @@ pub struct Game {
     pub won: bool,
     /// Raw G.GAME.won, also true on a losing win-ante boss round.
     pub retail_won: bool,
+    win_overlay: bool,
     /// `G.GAME.stake` (1 = White … 8 = Gold). Set once at start_run
     /// (game.lua:2049-2059); the ladder modifiers derived from it are applied
     /// to the fields below (scaling, item_ctx enable_* flags, starting
@@ -984,6 +986,7 @@ impl Game {
             discard_pile: Vec::new(),
             jokers: Vec::new(),
             levels: HandLevels::default(),
+            todo_order: crate::scoring::HANDS_PAIRS_ORDER,
             state: State::BlindSelect,
             dollars: dollars_start, // starting_params.dollars (+Yellow deck)
             chips: 0.0,
@@ -1035,6 +1038,7 @@ impl Game {
             win_ante: 8,
             won: false,
             retail_won: false,
+            win_overlay: false,
             stake,
             scaling,
             ante_scaling: deck_ante_scaling,
@@ -1378,8 +1382,10 @@ impl Game {
                 }
                 "The Needle" => {
                     // blind.lua:183-186.
-                    b.hands_sub = self.round_resets_hands - 1;
-                    self.hands_left -= b.hands_sub;
+                    // Golden Needle + Hieroglyph can leave zero base hands:
+                    // Lua then subtracts -1, not an unsigned underflow.
+                    b.hands_sub = i64::from(self.round_resets_hands) - 1;
+                    self.hands_left = (i64::from(self.hands_left) - b.hands_sub).try_into().unwrap();
                 }
                 "The Manacle" => {
                     // blind.lua:187-189 — restored at defeat/disable.
@@ -2868,10 +2874,7 @@ impl Game {
                     // from the visible-hand pool (pairs order) EXCLUDING the
                     // current pick, via the `to_do` stream.
                     let cur = self.jokers[i].to_do_hand;
-                    let pool = crate::jokers_wave7::todo_pool(
-                        &self.levels.visible_hands_pairs_order(),
-                        cur,
-                    );
+                    let pool = self.todo_pool(cur);
                     if !pool.is_empty() {
                         let k =
                             self.rng.randint("to_do", 1, pool.len() as i64) as usize - 1;
@@ -2939,10 +2942,30 @@ impl Game {
         }
     }
 
+    /// Supply the observed `pairs(G.GAME.hands)` permutation for vanilla
+    /// To Do List draws. LuaJIT table layout is not part of the run seed.
+    /// The headless oracle pins Orbital separately, so do not change its order.
+    pub fn set_todo_order(&mut self, order: [HandType; 12]) -> Result<(), &'static str> {
+        if !crate::hand_eval::HAND_TYPES.iter().all(|h| order.contains(h)) {
+            return Err("todo_order must contain each poker hand exactly once");
+        }
+        self.todo_order = order;
+        Ok(())
+    }
+
+    fn todo_pool(&self, exclude: Option<HandType>) -> Vec<HandType> {
+        let mut pool = crate::jokers_wave7::todo_pool(&self.todo_order, exclude);
+        pool.retain(|&h| self.levels.get(h).visible);
+        pool
+    }
+
     /// end_round (state_events.lua:87-268) + evaluate_round money
     /// (state_events.lua:1135-1208). `pub` only so the descriptor probe harness
     /// (`descriptors::jflow`) can run a round end in isolation; behaviour unchanged.
     pub fn end_round(&mut self) {
+        // We are no longer selecting a hand. In particular, change_size from
+        // an expiring Stuntman must not deal into the outgoing hand (cardarea.lua:100).
+        self.state = State::RoundEval;
         self.unused_discards += self.discards_left;
         let blind = self.blind.clone().unwrap();
 
@@ -2970,7 +2993,8 @@ impl Game {
         // therefore counted BEFORE the pass removes it.
         let rentals = self.jokers.iter().filter(|j| j.rental).count();
         self.end_of_round_joker_pass(false, blind.kind == BlindKind::Boss);
-        self.retail_won |= blind.kind == BlindKind::Boss && self.ante == self.win_ante;
+        self.win_overlay = !self.retail_won && blind.kind == BlindKind::Boss && self.ante == self.win_ante;
+        self.retail_won |= self.win_overlay;
         // Rental / perishable dynamics — the same end_round joker loop
         // (state_events.lua:100-110): calculate_rental fires an immediate
         // ease_dollars(-rental_rate) per rental joker (card.lua:2271-2275),
@@ -3106,7 +3130,11 @@ impl Game {
         // set_blind(nil) clears every boss-inflicted joker debuff, EXCEPT a
         // perishable joker whose tally reached 0 stays debuffed — Card:set_debuff
         // returns early (keeping debuff=true) when perish_tally<=0 (card.lua:527).
-        self.reset_joker_debuffs();
+        // The win overlay pauses ROUND_EVAL before Blind:defeat runs
+        // (state_events.lua:156-170). Resume cleanup on the way to the shop.
+        if !self.win_overlay {
+            self.reset_joker_debuffs();
+        }
 
         if blind.kind == BlindKind::Boss {
             // played_this_ante clears when the boss falls
@@ -3236,7 +3264,14 @@ impl Game {
                 * ((self.dollars / 5.0).floor()).min(self.interest_cap / 5.0);
         }
         self.round_eval_dollars = dollars;
-        self.state = State::RoundEval;
+    }
+
+    /// Resume the queued Blind:defeat when the player chooses Keep Playing.
+    pub fn dismiss_win_overlay(&mut self) {
+        if self.win_overlay {
+            self.win_overlay = false;
+            self.reset_joker_debuffs();
+        }
     }
 
     /// `G.FUNCS.cash_out` (button_callbacks.lua:2912-2956).
@@ -3250,6 +3285,7 @@ impl Game {
 
     fn cash_out_core(&mut self) {
         assert_eq!(self.state, State::RoundEval);
+        self.dismiss_win_overlay();
         self.sync_deck_enhancements();
         // 'cashout' shuffle consumes its stream (button_callbacks.lua:2918).
         let key = format!("cashout{}", self.ante);
@@ -3378,7 +3414,9 @@ impl Game {
                     c.face_down = false;
                 }
             }
-            "The Needle" => self.hands_left += hands_sub,
+            "The Needle" => {
+                self.hands_left = (i64::from(self.hands_left) + hands_sub).try_into().unwrap();
+            }
             "The Wall" => {
                 let bl = self.blind.as_mut().unwrap();
                 bl.chips /= 2.0;
@@ -3899,9 +3937,9 @@ impl Game {
         // Loyalty Card's loyalty_remaining counts from here.
         joker.hands_played_at_create = self.hands_played_total;
         // To Do List (card.lua:311-321): map the `to_do` draw index to the
-        // concrete visible hand (shipped pairs order).
+        // concrete visible hand in this runtime's pairs order.
         if let Some(pick) = card.todo_pick {
-            let pool = self.levels.visible_hands_pairs_order();
+            let pool = self.todo_pool(None);
             if pick >= 1 && pick <= pool.len() {
                 joker.to_do_hand = Some(pool[pick - 1]);
             }

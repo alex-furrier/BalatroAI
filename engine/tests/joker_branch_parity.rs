@@ -1055,6 +1055,8 @@ fn replay_review(sc: &Scenario) -> Option<String> {
                 return Some(format!("{} #{i} {token}: engine is in GAME_OVER but the oracle continued", sc.id));
             }
             exec(&mut g, token);
+            // challenge_review_custom.lua:527 chooses Keep Playing before observing.
+            g.dismiss_win_overlay();
         }
         let mut obs = observe(&mut g);
         // (a GAME_OVER row is the short `st|dol|chips|ante|rnd` string in the oracle: no extras)

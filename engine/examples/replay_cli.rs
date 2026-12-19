@@ -3,6 +3,8 @@
 //!
 //! Protocol: one JSON object per input line, one JSON response per line.
 //!   {"cmd":"new_run","seed":"TESTSEED","unlocked":["j_glass",...]}
+//!   Optional `todo_order`: all 12 hand names in the observed vanilla Lua
+//!   pairs order, including hidden hands. Omit for the reference layout.
 //!   {"cmd":"select_blind"} | {"cmd":"skip_blind"}
 //!   {"cmd":"play","positions":[0,1,2,3,4]} | {"cmd":"discard","positions":[5,6,7]}
 //!   {"cmd":"cash_out"} | {"cmd":"end_shop"} | {"cmd":"reroll"}
@@ -637,6 +639,22 @@ fn err(msg: &str) -> String {
 // Main loop
 // ---------------------------------------------------------------------------
 
+fn configure_todo_order(line: &str, run: &mut Game) -> Result<(), &'static str> {
+    if !line.contains("\"todo_order\":") {
+        return Ok(());
+    }
+    let names = get_arr_str(line, "todo_order").ok_or("todo_order must be an array")?;
+    let mut order = HAND_TYPES;
+    if names.len() != order.len() {
+        return Err("todo_order must have 12 entries");
+    }
+    for (slot, name) in order.iter_mut().zip(names) {
+        *slot = HAND_TYPES.into_iter().find(|h| h.name() == name)
+            .ok_or("unknown hand in todo_order")?;
+    }
+    run.set_todo_order(order)
+}
+
 fn main() {
     let stdin = std::io::stdin();
     let stdout = std::io::stdout();
@@ -680,14 +698,19 @@ fn main() {
                         None => get_usize(&line, "deck").unwrap_or(0),
                     }
                     .min(14) as u8;
-                    game = Some(Game::new_run_profile_deck(
+                    let mut run = Game::new_run_profile_deck(
                         seed, None, unlocked, discovered, stake, deck, None,
-                    ));
-                    ao = AutoOrder {
-                        on: get_bool(&line, "auto_order"),
-                        ..Default::default()
-                    };
-                    dump(game.as_mut().unwrap())
+                    );
+                    match configure_todo_order(&line, &mut run) {
+                        Err(msg) => err(msg),
+                        Ok(()) => {
+                            ao = AutoOrder {
+                                on: get_bool(&line, "auto_order"),
+                                ..Default::default()
+                            };
+                            dump(game.insert(run))
+                        }
+                    }
                 }
                 None => err("new_run: missing seed"),
             }

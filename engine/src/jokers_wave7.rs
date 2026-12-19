@@ -229,13 +229,10 @@ pub fn calculate(
     }
 }
 
-/// The `to_do` element pool (visible hands in `pairs(G.GAME.hands)` order —
-/// shipped-binary order, kept in sync with `scoring::HANDS_PAIRS_ORDER`),
-/// optionally excluding the current pick. `pick_index` (1-based, from the
-/// `to_do` stream) selects into it. Shared by set_ability creation and the
-/// round-end re-roll so both map the same draw to the same hand.
-pub fn todo_pool(visible: &[HandType], exclude: Option<HandType>) -> Vec<HandType> {
-    visible
+/// Preserve Lua pairs order, excluding the current target on a round-end
+/// reroll. The caller filters out hidden hands before indexing the pool.
+pub fn todo_pool(order: &[HandType], exclude: Option<HandType>) -> Vec<HandType> {
+    order
         .iter()
         .copied()
         .filter(|&h| Some(h) != exclude)

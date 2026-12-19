@@ -431,6 +431,7 @@ for line in fh:lines() do
     for i = 3, #f do args[#args + 1] = f[i] end
     local ok, err
     if cmd == "new_run" then
+      LAST_ID = nil
       G.OVERLAY_MENU = nil
       G.SETTINGS.paused = false
       apply_profile(args[4] or "fresh")
@@ -445,6 +446,12 @@ for line in fh:lines() do
     if not ok and tostring(err):find("frame cap") and (G.STATE == G.STATES.GAME_OVER or G.GAME.won) then ok = true end
     if id ~= "-" then
       local s = dump()
+      -- JSON object keys lose Lua's process-specific iteration order. Save it
+      -- once per run for replay_cli's new_run.todo_order (card.lua:311,2975).
+      if not LAST_ID then
+        s.todo_order = {}
+        for name in pairs(G.GAME.hands) do s.todo_order[#s.todo_order + 1] = name end
+      end
       if id == "+" then id = LAST_ID end -- a trailing helper (the joker-order macro after the step): the step's state is re-dumped
       LAST_ID = id
       s.step, s.cmd, s.ok = tonumber(id) or id, cmd, ok and true or false
