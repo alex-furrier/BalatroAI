@@ -22,6 +22,9 @@
 //!   {"cmd":"add_consumable","key":"c_pluto"}
 //!       (mirror balatrobot's debug `add` endpoint: SMODS.add_card with a
 //!       forced key/edition and force_stickers — no RNG draw)
+//!   Fixture setup for harness/vanilla_fuzz.py (not player actions):
+//!   {"cmd":"force_tag","key":"tag_skip"} (Small), {"cmd":"force_boss","key":"bl_hook"}
+//!   {"cmd":"redeem_voucher","key":"v_blank"} (free), {"cmd":"set_front","index":0,"key":"S_A"}
 //!   {"cmd":"boss_schedule","seed":"X","antes":8}  (no active run needed:
 //!       the per-ante boss draw is play-independent — one get_new_boss call
 //!       per ante — so the full sequence is derivable up front; used by the
@@ -57,7 +60,7 @@
 
 use balatro_engine::card::{Card, Edition as CardEdition, Enhancement, Seal};
 use balatro_engine::content;
-use balatro_engine::deck::{rank_letter, suit_letter};
+use balatro_engine::deck::{rank_from_letter, rank_letter, suit_from_letter, suit_letter};
 use balatro_engine::game::{get_blind_amount, BlindState, Game, State};
 use balatro_engine::hand_eval::HAND_TYPES;
 use std::io::{BufRead, Write};
@@ -591,13 +594,19 @@ fn dump(g: &mut Game) -> String {
     used_v.sort();
     let used_v: Vec<String> = used_v.iter().map(|k| jstr(k)).collect();
     format!(
-        "{{\"ok\":true,\"stake\":{},\"hand_size\":{},\"used_vouchers\":[{}],\
+        "{{\"ok\":true,\"tags\":[{}],\"boss_key\":{},\"stake\":{},\"hand_size\":{},\"used_vouchers\":[{}],\
          \"state\":{},\"dollars\":{},\"chips\":{},\"hands_left\":{},\
          \"discards_left\":{},\"hands_played\":{},\"discards_used\":{},\"ante\":{},\
          \"round\":{},\"won\":{},\"retail_won\":{},\"reroll_cost\":{},\"deck_count\":{},\
          \"joker_count\":{},\"joker_slots\":{},\"consumable_slots\":{},\
          \"hand\":[{}],\"deck\":[{}],\"jokers\":[{}],\"consumables\":[{}],\
          \"blinds\":{{{}}},\"blind\":{},\"shop\":{},\"pack\":{},\"hand_levels\":{{{}}}}}",
+        g.tags
+            .iter()
+            .map(|t| jstr(&t.key))
+            .collect::<Vec<_>>()
+            .join(","),
+        jstr(&g.boss),
         g.stake,
         g.hand_size,
         used_v.join(","),
@@ -730,6 +739,7 @@ fn main() {
                         cmd,
                         "state" | "set" | "add_joker" | "add_consumable" | "rearrange_hand"
                             | "rearrange_jokers" | "card_order" | "death_targets"
+                            | "force_tag" | "force_boss" | "redeem_voucher" | "set_front"
                     );
                     let r: Result<(), String> = match cmd {
                         "state" => Ok(()),
@@ -977,6 +987,42 @@ fn main() {
                             }
                             Ok(())
                         }
+                        // Fixture setup only: preserve card identities and hand order.
+                        "set_front" => match (index, get_str(&line, "key")) {
+                            (Some(i), Some(key))
+                                if i < g.hand.len()
+                                    && key.len() == 3
+                                    && b"SHDC".contains(&key.as_bytes()[0])
+                                    && key.as_bytes()[1] == b'_'
+                                    && b"23456789TJQKA".contains(&key.as_bytes()[2]) =>
+                            {
+                                g.hand[i].suit = suit_from_letter(key.as_bytes()[0] as char);
+                                g.hand[i].id = rank_from_letter(key.as_bytes()[2] as char);
+                                Ok(())
+                            }
+                            _ => Err("set_front: invalid card or index".into()),
+                        },
+                        "force_tag" => match get_str(&line, "key") {
+                            Some(key) if content::TAGS.iter().any(|t| t.key == key) => {
+                                g.tag_small = key.to_string();
+                                Ok(())
+                            }
+                            _ => Err("force_tag: invalid key".into()),
+                        },
+                        "force_boss" => match get_str(&line, "key") {
+                            Some(key) if blind_proto(key).is_some() => {
+                                g.boss = key.to_string();
+                                Ok(())
+                            }
+                            _ => Err("force_boss: invalid key".into()),
+                        },
+                        "redeem_voucher" => match get_str(&line, "key") {
+                            Some(key) if content::VOUCHERS.iter().any(|v| v.key == key) => {
+                                g.debug_redeem_voucher(key);
+                                Ok(())
+                            }
+                            _ => Err("redeem_voucher: invalid key".into()),
+                        },
                         "add_joker" => match get_str(&line, "key") {
                             None => Err("add_joker: missing key".into()),
                             Some(key) => {

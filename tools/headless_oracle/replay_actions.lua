@@ -233,11 +233,9 @@ end
 local function dump()
   local cr = G.GAME.current_round
   local s = { state = state_name(), dollars = G.GAME.dollars, chips = G.GAME.chips, ante = G.GAME.round_resets.ante,
-    round = G.GAME.round }
-  if G.STATE == G.STATES.GAME_OVER then
-    s.jokers = area_rows(G.jokers, true) -- (the run is over, but a perishable tally / rental has still ticked: end_round ticks them before the game-over branch)
-    return s
-  end
+    round = G.GAME.round, won = G.GAME.won or false }
+  s.deck = {}
+  for i, c in ipairs(G.deck.cards) do s.deck[i] = c.config.card_key end
   s.hands_left, s.discards_left = cr.hands_left, cr.discards_left
   s.hand_size = G.hand.config.card_limit
   s.joker_slots = G.jokers.config.card_limit
@@ -283,6 +281,8 @@ function EX.select_blind() return D.select_blind() end
 function EX.skip_blind()
   local kind = G.GAME.blind_on_deck
   local key = G.GAME.round_resets.blind_tags[kind]
+  -- Boss Tag's reroll callback moves the (otherwise absent) blind UI.
+  if key == 'tag_boss' then G.blind_select_opts = { boss = UIBox{} } end
   local t = Tag(key, nil, kind)
   local e = { UIBox = { get_UIE_by_ID = function() return { config = { ref_table = t } } end } }
   G.FUNCS.skip_blind(e)
@@ -387,6 +387,48 @@ end
 
 function EX.noop() return D.pump() end
 
+function EX.set_front(a)
+  G.hand.cards[tonumber(a[2]) + 1]:set_base(assert(G.P_CARDS[a[1]]))
+  return true
+end
+
+function EX.force_tag(a)
+  assert(G.P_TAGS[a[1]])
+  G.GAME.round_resets.blind_tags.Small = a[1]
+  return true
+end
+
+function EX.force_boss(a)
+  assert(G.P_BLINDS[a[1]])
+  G.GAME.round_resets.blind_choices.Boss = a[1]
+  return D.pump()
+end
+
+local function fixture_card(key)
+  return Card(0, 0, G.CARD_W, G.CARD_H, nil, assert(G.P_CENTERS[key]))
+end
+
+function EX.redeem_voucher(a)
+  local card = fixture_card(a[1])
+  card.cost = 0 -- debug_redeem_voucher exercises the effect without a purchase
+  card:redeem()
+  return D.pump()
+end
+
+function EX.add_joker(a)
+  local card = fixture_card(a[1])
+  card:add_to_deck()
+  G.jokers:emplace(card)
+  return D.pump()
+end
+
+function EX.add_consumable(a)
+  local card = fixture_card(a[1])
+  card:add_to_deck()
+  G.consumeables:emplace(card)
+  return D.pump()
+end
+
 function EX.rearrange_hand(a)
   local order = pos1(a[1])
   return D.rearrange(order)
@@ -419,7 +461,7 @@ end
 
 -- ---------------------------------------------------------------- main
 local path = arg and arg[1] or fatal("usage: replay_actions.lua CMDS.tsv")
-local fh = assert(io.open(path, "r"))
+local fh = path == "-" and io.stdin or assert(io.open(path, "r"))
 local n = 0
 local LAST_ID = nil
 for line in fh:lines() do
