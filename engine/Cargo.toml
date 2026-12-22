@@ -7,6 +7,7 @@ edition = "2024"
 
 [features]
 tier-c = []
+shop-preview = []
 # DIAGNOSTIC ONLY. Restores the pre-sort_id behavior of every random pick over
 # Jokers/consumables and of the Amber Acorn shuffle (slot order stands in for
 # creation order). Used to prove that the golden digest changes only where one

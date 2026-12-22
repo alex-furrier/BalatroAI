@@ -4267,7 +4267,7 @@ fn push_subsets(
 /// Voucher-Tag vouchers (`ShopState::extra_vouchers`) with the shop row that
 /// shows them: unused card rows `SHOP_EXTRA_VOUCHER_ROW0..` (a real shop
 /// fills at most 4 card rows). The first extra voucher is voucher index 1.
-fn extra_voucher_rows(
+pub(crate) fn extra_voucher_rows(
     shop: &balatro_engine::item_gen::ShopState,
     cap: usize,
 ) -> Vec<(usize, &GenCard)> {

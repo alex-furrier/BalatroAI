@@ -20,6 +20,8 @@ pub mod kit;
 pub mod obs_r5;
 pub mod obs_v4;
 pub mod packed;
+#[cfg(feature = "shop-preview")]
+pub mod shop_preview;
 #[cfg(feature = "tier-c")]
 pub mod history;
 #[cfg(feature = "tier-c")]
@@ -1099,6 +1101,12 @@ pub struct BalatroEnv {
 
 #[pymethods]
 impl BalatroEnv {
+    /// Current public purchase responses, as in BalatroVecEnv.shop_preview().
+    #[cfg(feature = "shop-preview")]
+    fn shop_preview<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, numpy::PyArray2<f64>>> {
+        shop_preview::array(py, std::iter::once(&self.core))
+    }
+
     #[new]
     #[pyo3(signature = (config=None))]
     fn new(config: Option<&Bound<'_, PyDict>>) -> PyResult<Self> {
@@ -2455,6 +2463,12 @@ impl BalatroVecEnv {
             self.bufs = Some(BufSet::build(py, self.core.n(), None)?);
         }
         self.bufs.as_ref().unwrap().to_dict(py)
+    }
+
+    /// Current public purchase responses, one row per candidate, with lane indices.
+    #[cfg(feature = "shop-preview")]
+    fn shop_preview<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, numpy::PyArray2<f64>>> {
+        shop_preview::array(py, self.core.slots.iter().map(|s| &s.core))
     }
 
     /// Owned ragged snapshot from the most recent packed write, not a bound view.

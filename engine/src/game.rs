@@ -54,6 +54,8 @@ use crate::rng::BalatroRng;
 use crate::scoring::{evaluate_play_boss, BossState, HandLevels, PlayResult, RoundState};
 
 mod tags;
+#[cfg(feature = "shop-preview")]
+pub mod shop_preview;
 pub use tags::{tag_is_modeled, MODELED_TAGS};
 
 /// `get_blind_amount(ante)` — misc_functions.lua:919 (scaling 1 = White/Red

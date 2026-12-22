@@ -19,6 +19,7 @@ mimalloc = { version = "0.1", optional = true, default-features = false }
 
 [features]
 tier-c = ["balatro-engine/tier-c"]
+shop-preview = ["balatro-engine/shop-preview"]
 default = ["mimalloc"]
 mimalloc = ["dep:mimalloc"]
 # maturin builds with this on (see pyproject.toml); `cargo test` builds
