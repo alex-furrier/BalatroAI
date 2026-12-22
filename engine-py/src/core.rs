@@ -389,6 +389,10 @@ impl EnvConfig {
     pub fn is_v5(&self) -> bool {
         self.obs_version >= OBS_VERSION_5
     }
+
+    pub(crate) fn public_firewall(&self) -> bool {
+        cfg!(feature = "public-firewall") && self.is_v5()
+    }
 }
 
 impl Default for EnvConfig {
@@ -1139,6 +1143,8 @@ pub struct EnvCore {
     /// ends (`ability.wheel_flipped`), so the discard-pile composition leaves
     /// them out. Cleared when the discard pile empties (round end) and at reset.
     pub blind_discards: Vec<Card>,
+    #[cfg(feature = "public-firewall")]
+    pub(crate) shop_seen: bool,
     #[cfg(feature = "tier-c")]
     pub(crate) past_bosses: std::collections::BTreeMap<u8, u32>,
     pub n_probe: Option<(bool, Vec<(String, Vec<u64>)>)>,
@@ -1254,6 +1260,8 @@ impl EnvCore {
             voucher_unlock_bits: vec![false; N_UNLOCKABLE_VOUCHERS],
             tag_discovered_bits: vec![false; N_DISCOVERABLE_TAGS],
             blind_discards: Vec::new(),
+            #[cfg(feature = "public-firewall")]
+            shop_seen: false,
             #[cfg(feature = "tier-c")]
             past_bosses: Default::default(),
             n_probe: None,
@@ -1344,6 +1352,8 @@ impl EnvCore {
             self.tag_discovered_bits = vec![false; tcenters.len()];
         }
         self.blind_discards.clear();
+        #[cfg(feature = "public-firewall")]
+        { self.shop_seen = false; }
         #[cfg(feature = "tier-c")]
         self.past_bosses.clear();
         self.unlock_bits = bits;
@@ -2911,6 +2921,11 @@ impl EnvCore {
         let pre_phi = if phi_on { deck_phi(&self.game) } else { 0.0 };
         // Revision 5: remember the hand cards about to be discarded face down.
         let blind_now: Vec<Card> = match a {
+            // The Hook can discard unplayed cards before scoring. Intersect with
+            // the surviving pile below, never a predicted RNG selection.
+            Action::Play(pos) if self.config.public_firewall() => self.game.hand.iter()
+                .enumerate().filter(|(i, c)| c.face_down && !pos.contains(i))
+                .map(|(_, c)| *c).collect(),
             Action::Discard(pos) if self.config.is_v5() || cfg!(feature = "tier-c") => pos
                 .iter()
                 .filter_map(|&p| self.game.hand.get(p))
@@ -2958,9 +2973,29 @@ impl EnvCore {
             self.copier_phase_swap_restore(&saved_ids);
             self.n_mark("restore_called");
         }
+        #[cfg(feature = "public-firewall")]
+        {
+            // A boss win redraws the voucher before RoundEval, even if its key repeats.
+            if self.game.ante != pre_ante {
+                self.shop_seen = false;
+            } else if pre_state == State::Shop || self.game.state == State::Shop {
+                self.shop_seen = true;
+            }
+        }
         if self.config.is_v5() || cfg!(feature = "tier-c") {
             self.blind_discards.extend(blind_now);
-            if self.game.discard_pile.is_empty() {
+            if self.config.public_firewall() {
+                // Trading Card destroys its target. A reshuffle also retires
+                // these identities. Match physical survivors, not equal faces.
+                self.blind_discards.retain_mut(|c| {
+                    if let Some(card) = self.game.discard_pile.iter().find(|d| d.sort_id == c.sort_id) {
+                        *c = *card;
+                        true
+                    } else {
+                        false
+                    }
+                });
+            } else if self.game.discard_pile.is_empty() {
                 self.blind_discards.clear();
             }
         }
@@ -3275,7 +3310,8 @@ impl EnvCore {
             // The engine-accepted targets: every editionless card (a face-down
             // one included from revision 5, where it is a legal click).
             for i in 0..hand_n {
-                if self.game.hand[i].edition.is_none() {
+                let c = &self.game.hand[i];
+                if (self.config.public_firewall() && c.face_down) || c.edition.is_none() {
                     sets.push(vec![i]);
                 }
             }
@@ -3621,6 +3657,10 @@ impl EnvCore {
         for c in g.hand.iter().take(fold_n).filter(|c| c.face_down) {
             fold_card_distribution(&mut o.deck_remaining, &mut o.deck_aux, c);
         }
+        let unseen_discards = if self.config.public_firewall() { &self.blind_discards[..] } else { &[] };
+        for c in unseen_discards {
+            fold_card_distribution(&mut o.deck_remaining, &mut o.deck_aux, c);
+        }
         o.deck_aux[0] = g.deck.cards.len() as f32;
         o.deck_aux[1] = g.hand.len() as f32;
         o.deck_aux[2] = g.discard_pile.len() as f32;
@@ -3639,6 +3679,7 @@ impl EnvCore {
             .cards
             .iter()
             .chain(g.hand.iter().take(fold_n).filter(|c| c.face_down))
+            .chain(unseen_discards)
             .filter(|c| is_modified(c) || (v5 && c.perma_bonus > 0.0))
             .collect();
         if v5 {
@@ -3813,8 +3854,14 @@ impl EnvCore {
         }
         // v4 leak closure (iii): the voucher of the next shop is shown only
         // while the shop is open (Shop, or a PackOpen entered from it).
-        let voucher_visible =
-            !self.config.is_v4() || matches!(g.state, State::Shop | State::PackOpen);
+        let voucher_visible = !self.config.is_v4() || matches!(g.state, State::Shop | State::PackOpen);
+        #[cfg(feature = "public-firewall")]
+        let voucher_visible = if self.config.is_v5() {
+            self.shop_seen || g.state == State::Shop
+                || g.pack.as_ref().is_some_and(|p| p.interrupt == State::Shop)
+        } else {
+            voucher_visible
+        };
         if !g.voucher.is_empty() && voucher_visible {
             o.global_ids[GID_VOUCHER] = catalog::voucher_index(&g.voucher)
                 .map(|i| i as i64 + 1)

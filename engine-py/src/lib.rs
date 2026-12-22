@@ -1081,6 +1081,8 @@ pub struct BalatroState {
     voucher_unlock_bits: Vec<bool>,
     tag_discovered_bits: Vec<bool>,
     blind_discards: Vec<balatro_engine::card::Card>,
+    #[cfg(feature = "public-firewall")]
+    shop_seen: bool,
     /// Consecutive move_joker counter (move budget) — part of the env state.
     joker_moves: u32,
     /// Reach arrangement (revision 5) of the cloned state.
@@ -1101,6 +1103,12 @@ pub struct BalatroEnv {
 
 #[pymethods]
 impl BalatroEnv {
+    /// v2.1 little-endian market record, empty without eligible Joker offers.
+    #[cfg(feature = "shop-preview")]
+    fn shop_preview_v21(&self) -> Vec<u8> {
+        shop_preview::market(&self.core)
+    }
+
     /// Current public purchase responses, as in BalatroVecEnv.shop_preview().
     #[cfg(feature = "shop-preview")]
     fn shop_preview<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, numpy::PyArray2<f64>>> {
@@ -1245,6 +1253,8 @@ impl BalatroEnv {
             voucher_unlock_bits: self.core.voucher_unlock_bits.clone(),
             tag_discovered_bits: self.core.tag_discovered_bits.clone(),
             blind_discards: self.core.blind_discards.clone(),
+            #[cfg(feature = "public-firewall")]
+            shop_seen: self.core.shop_seen,
             joker_moves: self.core.joker_moves,
             reach: self.core.reach.clone(),
             goal: self.core.goal,
@@ -1264,6 +1274,8 @@ impl BalatroEnv {
         self.core.voucher_unlock_bits = state.voucher_unlock_bits.clone();
         self.core.tag_discovered_bits = state.tag_discovered_bits.clone();
         self.core.blind_discards = state.blind_discards.clone();
+        #[cfg(feature = "public-firewall")]
+        { self.core.shop_seen = state.shop_seen; }
         self.core.joker_moves = state.joker_moves;
         self.core.reach = state.reach.clone();
         self.core.goal = state.goal;
@@ -2463,6 +2475,12 @@ impl BalatroVecEnv {
             self.bufs = Some(BufSet::build(py, self.core.n(), None)?);
         }
         self.bufs.as_ref().unwrap().to_dict(py)
+    }
+
+    /// One owned v2.1 bytes record per lane, including empty lanes.
+    #[cfg(feature = "shop-preview")]
+    fn shop_preview_v21(&self) -> Vec<Vec<u8>> {
+        self.core.slots.iter().map(|s| shop_preview::market(&s.core)).collect()
     }
 
     /// Current public purchase responses, one row per candidate, with lane indices.

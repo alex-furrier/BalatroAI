@@ -572,7 +572,11 @@ fn public_board_sig(g: &Game) -> u64 {
 /// Cached expected ln(max(1.0, single_hand_score)) from public state (auto-handles Plasma deck).
 fn cached_macro_ln(env: &EnvCore) -> f64 {
     let g = &env.game;
-    let sig = public_board_sig(g);
+    let sig = if env.config.public_firewall() {
+        fnv_mix(public_board_sig(g), g.dollars.to_bits())
+    } else {
+        public_board_sig(g)
+    };
     if let Ok(guard) = env.macro_ln_cache.lock() {
         if guard.0 == sig {
             return guard.1;

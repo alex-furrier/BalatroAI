@@ -6,6 +6,19 @@ Columns: lane, verb (8 BUY, 12 PICK), native local pointer, sold Joker pointer (
 
 Absence is not illegality: unsupported phases, challenges, concealed hands, unseen discards, overflow and active Amber Acorn abstain. Unsupported effects (including random pack creation) can return valid=0. A valid zero measures only these hands; it says nothing about growth, future income or run value. Continue using the simulator masks. Never threshold these features, filter candidates, add a greedy logit, or replace the public offer tokens.
 
+## v2.1: public firewall and five-probe Joker records
+
+For Rung 0 build `engine-py` with `--features tier-c,shop-preview,public-firewall` and select `obs_version=5`. `public-firewall` is independent of the reader. It pools surviving unseen discards (including Hook) with face-down hand and draw cards in the histograms and both modified-card tables. `deck_aux[0:3]` still counts physical draw/hand/discard. Known discard count is `round(g_r5[R5_DISCARD_AUX] * 52)`; the unseen pool size is draw + face-down hand count + discard − known discard. Draw composition is exact only when that size equals draw. It also remembers shop visibility until the next ante, enumerates all public Aura clicks (including misses) and invalidates cash-sensitive macro estimates. Legacy observations stay unchanged without the flag.
+
+`env.shop_preview_v21()` returns owned bytes; the vector method returns a list of bytes in lane order. Empty means no eligible direct Joker offer. Otherwise `len(data) == 80 + 144*N`. Decode five baseline cells, then **five cells and one capability record per offer**, in physical order. No sale search: re-read after an actual sale. Keep the existing `shop_preview()` API for the broader legacy candidate set. Never mix these records with a different decision or permute offers without their records.
+
+- Cell: `struct.unpack_from('<BBBBfff', data, offset)` = verb (8 BUY, 12 PICK), native slot, probe id, flags, score, chips, mult. Baseline verb/slot are 255/255 with `log2(1+x)` values. Offer values are `tanh((log2(1+after) - log2(1+before))/2)`. Bits 0–4: valid, RNG requested while scoring, unsupported, copier present, valid all-zero delta. These are deterministic luck-free scores, not predictions. No hidden boss threshold is serialized.
+- Probes 0–3 are the four hands above. Probe 4 plays a fixed unenhanced representative of the highest public hand level, ties toward simpler hands. Flush variants use Spades; others cycle suits. See `engine/src/game/shop_preview/market.rs` for the ranks.
+- Capability: `<16f` at `160 + 144*i`. Fields 0–3: posted Δcash / 10, change in immediate interest dollars (zero on Green), positive rental cost per round, remaining Joker slots. Fields 4–12: independent play-before (High Card), matching single discard, Mercury, Hermit, one added card, non-boss blind entry, shop exit, skip pack, sale of another card. Each probes a fresh offered Joker; record its first changed Mult, ×Mult, chips or extra counter, otherwise cash or one copy/creation. Fortune Teller reads the global Tarot counter. Random draws and unmodeled effects yield no deterministic response; zero is not a value judgment. These are conditional activations, not forecasts of eligibility, full event payouts or a strategy classification.
+- Fields 13–15: Blueprint compatibility, remaining perishable rounds / 5, Invisible maturity capped at 2 / 2. New Invisible offers start at zero. Owned 1/2 vs 2/2 lives in `jokers_x[JX_INVIS_ROUNDS, JX_INVIS_READY]`, not in another offer's row.
+
+Run `cargo test --release --features tier-c,shop-preview,public-firewall --test public_firewall --test market_v21 --test shop_preview`, then `python python/tests/test_shop_preview.py` and `python python/bench_shop_preview.py --v21`. Use the nonempty p95 for the eligible-decision SLA. The first four probe deltas here are not the legacy logarithm base or scale.
+
 ## Move 1b adapter
 
 ```python

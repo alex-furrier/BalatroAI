@@ -8,18 +8,62 @@ use pyo3::prelude::*;
 
 pub const WIDTH: usize = 12;
 
-pub fn append(env: &EnvCore, lane: usize, out: &mut Vec<f64>) {
+pub fn market(env: &EnvCore) -> Vec<u8> {
+    use balatro_engine::game::shop_preview::market_record;
+    if unavailable(env) {
+        return Vec::new();
+    }
     let g = &env.game;
-    if env.done
+    let masks = env.masks();
+    let mut offers = Vec::new();
+    if g.state == State::Shop {
+        for (slot, card) in g
+            .shop
+            .as_ref()
+            .unwrap()
+            .jokers
+            .iter()
+            .take(MAX_SHOP_CARDS)
+            .enumerate()
+        {
+            if masks.shop_buy_at(slot) && center_set(&card.center_key) == Some("Joker") {
+                offers.push((slot as u8, card));
+            }
+        }
+    } else {
+        for (slot, item) in g
+            .pack
+            .as_ref()
+            .unwrap()
+            .cards
+            .iter()
+            .take(MAX_PACK)
+            .enumerate()
+        {
+            if masks.pack_pick[slot] && center_set(&item.card.center_key) == Some("Joker") {
+                offers.push((slot as u8, &item.card));
+            }
+        }
+    }
+    market_record(g, &offers)
+}
+
+fn unavailable(env: &EnvCore) -> bool {
+    let g = &env.game;
+    env.done
         || !env.config.is_v5()
         || !matches!(g.state, State::Shop | State::PackOpen)
         || g.jokers.len() > env.joker_cap()
         || g.consumables.len() > env.cons_cap()
         || g.hand.len() > env.hand_cap()
         || !env.blind_discards.is_empty()
-    {
+}
+
+pub fn append(env: &EnvCore, lane: usize, out: &mut Vec<f64>) {
+    if unavailable(env) {
         return;
     }
+    let g = &env.game;
     let m = env.masks();
     let pick = g.state == State::PackOpen;
     let verb = if pick { A_PICK_PACK_CARD } else { A_BUY };

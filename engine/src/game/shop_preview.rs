@@ -2,7 +2,7 @@
 use super::{Game, State};
 use crate::card::{Card, Enhancement, Seal, Suit};
 use crate::hand_eval::HAND_TYPES;
-use crate::item_gen::{center_set, Edition, GenCard};
+use crate::item_gen::{Edition, GenCard, center_set};
 use crate::preview::{Prep, Scratch, Subset};
 use crate::rng::BalatroRng;
 use std::sync::LazyLock;
@@ -31,7 +31,14 @@ pub struct Response {
     pub scores: [f64; 4],
 }
 
+mod market;
+pub use market::market_record;
+
 fn scores(g: &Game) -> [f64; 4] {
+    probes::<4>(g).map(|p| (1. + p.score).log10())
+}
+
+fn probes<const N: usize>(g: &Game) -> [crate::preview::PlayPreview; N] {
     let mut prep = Prep::new(g, None);
     prep.actions = false;
     prep.hands_left = g.round_resets_hands.saturating_sub(1);
@@ -46,11 +53,16 @@ fn scores(g: &Game) -> [f64; 4] {
         Suit::Diamonds,
         Suit::Spades,
     ];
-    let probes: [&[i32]; 4] = [&[10, 7], &[13, 7], &[10, 13, 10, 13, 7], &[9, 9, 13]];
+    let fixed: [&[i32]; 4] = [&[10, 7], &[13, 7], &[10, 13, 10, 13, 7], &[9, 9, 13]];
     std::array::from_fn(|i| {
-        let ranks = probes[i];
+        let (ranks, flush, played) = if i < 4 {
+            (fixed[i], false, fixed[i].len() - 1)
+        } else {
+            let (ranks, flush) = market::modal(g);
+            (ranks, flush, ranks.len())
+        };
         for (k, &rank) in ranks.iter().enumerate() {
-            hand[k] = Card::new(rank, suits[k]);
+            hand[k] = Card::new(rank, if flush { Suit::Spades } else { suits[k] });
             hand[k].sort_id = k as u64 + 1;
             hand[k].unique_val = 1. - hand[k].sort_id as f64 / 1603301.;
         }
@@ -58,14 +70,19 @@ fn scores(g: &Game) -> [f64; 4] {
             hand[2].enhancement = Enhancement::Steel;
             hand[2].seal = Some(Seal::Red);
         }
-        let sub = Subset::from_positions(&[0, 1, 2, 3][..ranks.len() - 1]).unwrap();
-        let p = prep.run_on(&hand[..ranks.len()], &mut scratch, &mut rng, &sub, 0);
-        (1. + p.score).log10()
+        let sub = Subset::from_positions(&[0, 1, 2, 3, 4][..played]).unwrap();
+        prep.run_on(&hand[..ranks.len()], &mut scratch, &mut rng, &sub, 0)
     })
 }
 
 impl ReferenceBoard {
     pub fn new(g: &Game) -> Option<Self> {
+        let board = Self::public_board(g)?;
+        let base = scores(&board);
+        Some(Self { board, base })
+    }
+
+    fn public_board(g: &Game) -> Option<Game> {
         if !matches!(g.state, State::Shop | State::PackOpen)
             || g.challenge.is_some()
             || g.blind
@@ -90,6 +107,9 @@ impl ReferenceBoard {
         b.consumable_slots = g.consumable_slots;
         b.dollars = g.dollars;
         b.bankrupt_at = g.bankrupt_at;
+        b.no_interest = g.no_interest;
+        b.interest_cap = g.interest_cap;
+        b.interest_amount = g.interest_amount;
         b.ante = g.ante;
         b.deck_id = g.deck_id;
         b.starting_deck_size = g.starting_deck_size;
@@ -160,8 +180,7 @@ impl ReferenceBoard {
         if visible("j_ancient") {
             b.ancient_suit = g.ancient_suit;
         }
-        let base = scores(&b);
-        Some(Self { board: b, base })
+        Some(b)
     }
 
     /// None means the transaction cannot be completed. Unsupported or random

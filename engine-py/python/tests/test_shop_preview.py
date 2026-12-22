@@ -1,4 +1,5 @@
 """Run directly with the shop-preview extension on PYTHONPATH."""
+import struct
 import sys
 import unittest
 from pathlib import Path
@@ -41,7 +42,20 @@ def test_real_episodes():
     control, ref = start(seeds, 2)
     seen = set()
     live = np.ones(len(seeds), bool)
+    prefixes = 0
     while live.any():
+        records = v.shop_preview_v21()
+        assert len(records) == len(seeds)
+        for lane, record in enumerate(records):
+            if not record:
+                continue
+            assert isinstance(record, bytes) and (len(record) - 80) % 144 == 0
+            for pos in range(80, len(record), 144):
+                verb, slot = record[pos:pos + 2]
+                mask = {8: 'shop_mask', 12: 'pack_mask'}[verb]
+                assert view(b, 'mask_b', mask)[lane, slot]
+                assert np.isfinite(struct.unpack_from('<16f', record, pos + 80)).all()
+            prefixes += 1
         rows = v.shop_preview()
         assert rows.dtype == np.float64 and rows.shape[1] == 12 and np.isfinite(rows).all()
         np.testing.assert_array_equal(rows, v.shop_preview())
@@ -64,10 +78,56 @@ def test_real_episodes():
         np.testing.assert_array_equal(b['terminated'], ref['terminated'])
         assert not b['truncated'].any()
         live &= ~b['terminated'].astype(bool)
-    assert seen == {8, 12}
+    assert seen == {8, 12} and prefixes > 0
+
+
+@unittest.skipUnless(hasattr(be.BalatroEnv, 'shop_preview_v21'), 'requires shop-preview')
+def test_capability_wire():
+    e = be.BalatroEnv(CONFIG)
+    for keys, responses in [
+        (['j_green_joker', 'j_mail', 'j_constellation', 'j_hologram'], [(4, 1), (5, 5), (6, .1), (8, .25)]),
+        (['j_fortune_teller', 'j_madness', 'j_perkeo', 'j_red_card'], [(7, 1), (9, .5), (10, 1), (11, 3)]),
+        (['j_campfire'], [(12, .25)]),
+    ]:
+        e.reset('EVENTS')
+        e.debug_build_shop([], [], keys, 1, 30.)
+        data = e.shop_preview_v21()
+        assert len(data) == 80 + 144 * len(keys)
+        for slot, (channel, expected) in enumerate(responses):
+            start = 80 + 144 * slot
+            for probe in range(5):
+                verb, pointer, ident, flags, *values = struct.unpack_from('<BBBBfff', data, start + 16 * probe)
+                assert (verb, pointer, ident) == (8, slot, probe) and flags & 1
+                assert np.max(np.abs(values)) <= 1
+                assert bool(flags & 16) == (not any(values))
+            cap = struct.unpack_from('<16f', data, start + 80)
+            assert np.isclose(cap[channel], expected), (keys[slot], cap)
+        for seed in range(32):
+            e.determinize(seed)
+            assert data == e.shop_preview_v21()
+
+
+@unittest.skipUnless(hasattr(be.BalatroVecEnv, 'shop_preview_v21'), 'requires shop-preview')
+def test_market_hidden_prefixes():
+    v, buf = start(list(range(700000, 700064)), 2)
+    checked = 0
+    while checked < 32 and not all(v.held_done()):
+        records = v.shop_preview_v21()
+        lanes = [i for i, data in enumerate(records) if data][:32-checked]
+        if lanes:
+            handles = [v.snapshot(i) for i in lanes]
+            v.restore(lanes, handles, [900000 + checked + i for i in lanes])
+            assert v.shop_preview_v21() == records
+            v.restore(lanes, handles)
+            v.free_snapshots(handles)
+            checked += len(lanes)
+        v.step_arrays(*actions(buf))
+    assert checked == 32
 
 
 if __name__ == '__main__':
     test_hidden_twins()
     test_real_episodes()
-    print('PASS: 24 hidden worlds, both Acorn orders, 16 complete packed episodes')
+    test_capability_wire()
+    test_market_hidden_prefixes()
+    print('PASS: hidden worlds, Acorn, 16 packed episodes and all nine event channels')
