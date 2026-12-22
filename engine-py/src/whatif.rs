@@ -139,6 +139,7 @@ pub fn held_step(slot: &Slot) -> Option<StepRes> {
 /// SAFETY: `i < out.n`, and no other worker touches row `i`.
 pub unsafe fn write_held(out: &OutPtrs, i: usize, slot: &mut Slot) {
     slot.fin = None;
+    slot.boss_result = None;
     out.write_neutral(i, slot);
     if let Some(h) = slot.wi.done {
         *out.terminated.add(i) = h.terminated as u8;
@@ -400,6 +401,7 @@ pub fn restore_slot(slot: &mut Slot, snap: &Snap, seed: Option<u64>) {
     slot.core.tac_stats = stats;
     slot.core.tac_rejects = rejects;
     slot.fin = None;
+    slot.boss_result = None;
     slot.last = None;
     slot.wi.done = None;
 }

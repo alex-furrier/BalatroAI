@@ -2477,6 +2477,11 @@ impl BalatroVecEnv {
         self.bufs.as_ref().unwrap().to_dict(py)
     }
 
+    /// Per-lane (score, target) on boss resolution, never part of an observation.
+    fn boss_results(&self) -> Vec<Option<(f64, f64)>> {
+        self.core.slots.iter().map(|s| s.boss_result).collect()
+    }
+
     /// One owned v2.1 bytes record per lane, including empty lanes.
     #[cfg(feature = "shop-preview")]
     fn shop_preview_v21(&self) -> Vec<Vec<u8>> {

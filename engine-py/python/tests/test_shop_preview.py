@@ -125,9 +125,40 @@ def test_market_hidden_prefixes():
     assert checked == 32
 
 
+@unittest.skipUnless(hasattr(be.BalatroVecEnv, 'shop_preview_v21'), 'requires shop-preview')
+def test_boss_pulse_alongside_market():
+    # PULSE000 loses the boss on the same tick that lane 1 has a Joker offer.
+    seeds = ['PULSE000', 700000]
+    for mode in ('held', 'auto', 'restore', 'reset'):
+        v, buf = start(seeds, 1)
+        if mode == 'auto':
+            v.set_hold([0], False)
+        snap = v.snapshot(0)
+        for verb in (1, 1, 0, 2, 2, 2, 2):
+            assert v.boss_results() == [None, None]
+            act = actions(buf)
+            act[0][0] = verb
+            act[1][0] = view(buf, 'mask_b', 'play_sub_mask')[0].argmax()
+            v.step_arrays(*act)
+            assert not buf['fallback'].any()
+        assert buf['terminated'][0]
+        assert v.boss_results() == [(61., 600.), None]
+        boss, market = v.shop_preview_v21()
+        assert not boss and market and market[80] == 8
+        assert v.boss_results() == [(61., 600.), None]
+        if mode == 'restore':
+            v.restore([0], [snap])
+        elif mode == 'reset':
+            v.reset_arrays(seeds)
+        else:
+            v.step_arrays(*actions(buf))
+        assert v.boss_results() == [None, None]
+
+
 if __name__ == '__main__':
     test_hidden_twins()
     test_real_episodes()
     test_capability_wire()
     test_market_hidden_prefixes()
+    test_boss_pulse_alongside_market()
     print('PASS: hidden worlds, Acorn, 16 packed episodes and all nine event channels')

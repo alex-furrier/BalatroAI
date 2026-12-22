@@ -201,6 +201,7 @@ pub struct Slot {
     /// Build goals: plays per scored hand type of the last episode this lane finished
     /// (`HAND_TYPES` order; all 0 without the keys). Read by `finished_type_plays`.
     pub build_fin: [u32; 12],
+    pub boss_result: Option<(f64, f64)>,
 }
 
 /// Indices into [`Slot::prof`].
@@ -277,6 +278,7 @@ pub fn step_slot(
     ctx: &Ctx<'_>,
 ) -> Result<StepRes, String> {
     slot.fin = None;
+    slot.boss_result = None;
     if let Some(r) = crate::whatif::held_step(slot) {
         return Ok(r); // held lane whose game ended: no step (whatif.rs)
     }
@@ -294,6 +296,7 @@ pub fn step_slot(
         slot.prof[PH_STEP] += t.elapsed().as_nanos() as u64;
     }
     let t1 = ctx.profile.then(std::time::Instant::now);
+    slot.boss_result = out.boss_result;
     let held = crate::whatif::hold_on_end(slot, &out);
     let (final_restart, final_stake) = (slot.ws.origin, slot.core.game.stake as i32);
     let final_challenge = slot.core.challenge.map_or(-1, |c| c as i32);
@@ -354,6 +357,7 @@ pub fn step_slot(
 pub fn reset_slot(slot: &mut Slot, seed: &str, rung: Option<usize>, ctx: &Ctx<'_>) {
     slot.fin = None;
     slot.wi.done = None;
+    slot.boss_result = None;
     slot.core.reset(seed);
     if let (Some(i), None) = (rung, slot.core.challenge) {
         apply_rung(&mut slot.core, &ctx.rungs[i]);
@@ -845,6 +849,7 @@ impl VecCore {
                     wi: Default::default(),
                     ws: Default::default(),
                     build_fin: [0; 12],
+                    boss_result: None,
                 };
                 crate::wallstart::on_full_reset(&mut s);
                 s
@@ -1037,6 +1042,7 @@ impl VecCore {
                 Err(msg) => {
                     // Row not stepped: leave no stale finish record / outputs.
                     slot.fin = None;
+                    slot.boss_result = None;
                     // SAFETY: row i is written by this worker only.
                     unsafe { out.write_neutral(i, slot) };
                     record_err(&first_err, i, msg);

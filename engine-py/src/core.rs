@@ -980,6 +980,7 @@ pub struct StepOut {
     pub terminated: bool,
     pub truncated: bool,
     pub blind_cleared: bool,
+    pub boss_result: Option<(f64, f64)>,
     pub last_play: Option<LastPlay>,
 }
 
@@ -3108,6 +3109,19 @@ impl EnvCore {
                     out.reward += r.loss_frac_scale * frac.clamp(0.0, 1.0);
                 }
             }
+        }
+        // Training label only. Capture the actual post-effect target before vector auto-reset.
+        // A zero-sized hand or empty first deal can lose on SelectBlind itself.
+        let boss = match pre_state {
+            State::SelectingHand => pre_blind_kind == Some(BlindKind::Boss),
+            State::BlindSelect if matches!(a, Action::SelectBlind) => {
+                g.blind.as_ref().is_some_and(|b| b.kind == BlindKind::Boss)
+            }
+            _ => false,
+        };
+        if boss && (out.blind_cleared || g.state == State::GameOver) {
+            let target = g.blind.as_ref().map(|b| b.chips).or(pre_blind_chips).unwrap();
+            out.boss_result = Some((g.chips, target));
         }
         if !out.terminated && self.steps >= self.config.max_steps {
             out.truncated = true;
