@@ -692,6 +692,7 @@ pub struct Obs {
     pub global_ids: Vec<i64>,     // GLOBAL_IDS_LEN
     // ---- obs v4 (all zero unless `EnvConfig::obs_version == 4`) ----
     pub sub_play: Vec<f32>, // N_SUB * F_SUB_PLAY
+    pub roles: [u16; N_SUB], // internal: public type bit and scoring slots
     pub g_pv: Vec<f32>,     // G_PV_LEN
     pub shop_x: Vec<f32>,   // N_SHOP * F_SHOP_X
     pub pack_x: Vec<f32>,   // MAX_PACK * F_SHOP_X
@@ -729,6 +730,7 @@ pub struct ObsMut<'a> {
     pub global: &'a mut [f32],
     pub global_ids: &'a mut [i64],
     pub sub_play: &'a mut [f32],
+    pub roles: Option<&'a mut [u16; N_SUB]>,
     pub g_pv: &'a mut [f32],
     pub shop_x: &'a mut [f32],
     pub pack_x: &'a mut [f32],
@@ -3380,6 +3382,7 @@ impl EnvCore {
             global: vec![0.0; GLOBAL_LEN],
             global_ids: vec![0; GLOBAL_IDS_LEN],
             sub_play: vec![0.0; N_SUB * F_SUB_PLAY],
+            roles: [0; N_SUB],
             g_pv: vec![0.0; G_PV_LEN],
             shop_x: vec![0.0; N_SHOP * F_SHOP_X],
             pack_x: vec![0.0; MAX_PACK * F_SHOP_X],
@@ -3411,6 +3414,7 @@ impl EnvCore {
                 global: &mut o.global,
                 global_ids: &mut o.global_ids,
                 sub_play: &mut o.sub_play,
+                roles: Some(&mut o.roles),
                 g_pv: &mut o.g_pv,
                 shop_x: &mut o.shop_x,
                 pack_x: &mut o.pack_x,
@@ -3434,6 +3438,10 @@ impl EnvCore {
     /// Shares [`fill_obs`](Self::fill_obs) with [`obs`](Self::obs), so the two
     /// can never drift.
     pub fn obs_into(&self, f: &mut [f32], ids: &mut [i64]) -> crate::packed::Sidecar {
+        self.obs_with_roles(f, ids, None)
+    }
+
+    pub(crate) fn obs_with_roles(&self, f: &mut [f32], ids: &mut [i64], roles: Option<&mut [u16; N_SUB]>) -> crate::packed::Sidecar {
         use crate::packed::{OBS_F, OBS_F_FIELDS as FF, OBS_I, OBS_I_FIELDS as IF};
         assert_eq!(f.len(), OBS_F, "obs_into: f32 row length");
         assert_eq!(ids.len(), OBS_I, "obs_into: i64 row length");
@@ -3491,6 +3499,7 @@ impl EnvCore {
             global,
             global_ids,
             sub_play,
+            roles,
             g_pv,
             shop_x,
             pack_x,
@@ -3511,6 +3520,7 @@ impl EnvCore {
 
     /// The single observation builder. Every slice of `o` must be zeroed.
     pub fn fill_obs(&self, o: &mut ObsMut<'_>) {
+        if let Some(roles) = &mut o.roles { roles.fill(0); }
         let g = &self.game;
         let cat = catalog();
         // ---- build goal (zero without the key or with the goal none) ----
@@ -3963,7 +3973,8 @@ impl EnvCore {
                 o.x5_id[X5I_JOKERS..X5I_CONS].fill(0);
             }
             if self.config.is_v4() {
-                o.sub_play.fill(0.0);
+                // Revision 5 computes only the public HUD classification under Acorn.
+                if !self.config.is_v5() { o.sub_play.fill(0.0); }
 
                 for k in [PV_VALID, PV_BEST_L_SCORE, PV_BEST_TYPE, PV_N_CLEAR,
                           PV_ANY_LUCK, PV_OVERFLOW, PV_NAN_SCORE] {

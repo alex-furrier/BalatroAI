@@ -313,6 +313,9 @@ pub const SP_REJECTED: usize = 9; // boss rejects the play (Eye/Mouth/Psychic)
 pub const SP_LUCK: usize = 10; // a luck draw was requested (real score may differ)
 pub const SP_OX_ZEROES: usize = 11; // The Ox: dollars set to 0
 pub const F_SUB_PLAY: usize = 12;
+/// Internal bit above the ten window slots; type index zero is a real hand.
+pub const TYPE_KNOWN: u16 = 1 << HAND_WINDOW;
+pub const BEST_PUBLIC: u16 = TYPE_KNOWN << 1;
 
 // Play, discard, joker sales and consumable sales, in action-head order.
 #[cfg(feature = "tier-c")]

@@ -945,6 +945,34 @@ playing another game than evalkit does. The benchmark scripts that hard-code
 Regenerating the oracle fixtures: `BALATRO_SRC=<.../vendor/balatro_src/> sh tools/rev5_parity/regen.sh`
 (about 4 minutes; `rev5_vectors.tsv` and `rev5_play_vectors.tsv`).
 
+### Optional v3.2 public previews (`shop-preview` + `public-firewall`)
+
+Scalar methods return flat lists; vector methods return owned float32 matrices
+in lane order. The v3.0 and v3.1 widths remain unchanged.
+
+- `preview_v32()` appends `[panel_valid, next_margin]` to `preview_v3()`
+  (16,005 floats). The pre-transaction margin is available even on an empty
+  shelf. Under `auto_order`, SHOP compares the purchased Joker at the ends
+  and targeted placements for the rightmost copier under the automatic order
+  guards. One winning placement is shared across the panel, not a macro search.
+- `refill_preview_v32()` reshapes to `[637,9]` per lane. For a legal PLAY or
+  DISCARD removal the columns are draw count, expected Steel, Glass, Blue
+  Seal, Gold enhancement and Purple Seal counts, refill known, scoring-slot
+  bit mask and hand type known. Counts are kept cards plus draw count times
+  public pile fraction, before triggers or round termination. A hidden pool or
+  kept card masks unknown counts. Scoring bits refer to observation slots;
+  zero means no known scoring cards. Under Amber Acorn only face-up hand
+  classification (`SP_TYPE`) survives, not `SP_OK`, scores or scoring roles.
+- `move_preview_v32()` reshapes to `[24,24,4]` per lane: `[from,to]` gives
+  `[present, delta, target, side_effect]`. Delta is a **matched current-best
+  public subset re-score**, not an exhaustive post-move remax. `OrderEval`
+  compares log₂(1 + score) in natural card order on both sides. Without a
+  current play, delta is zero. Target is the original observed slot plus one
+  (zero for none), resolving chains for the moved copier, otherwise preferring
+  a copier of the moved partner. The flag reports the target's side-effect
+  class, not whether a trigger fires. Illegal moves, Acorn and face-down hands
+  give zero rows. Vector calls reuse the observation's best subset and roles.
+
 ### Optional v3.1 public previews (`shop-preview` + `public-firewall`)
 
 `shop_preview_v3()` keeps the 15-float row and `preview_v3()` keeps its packed

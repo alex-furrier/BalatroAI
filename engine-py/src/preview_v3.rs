@@ -16,8 +16,22 @@ pub const MARKET_SIZE: usize = 12 * 25 * 13;
 pub const WIDTH: usize = MARKET_SIZE + crate::spec::N_SUB * 19;
 
 pub fn packed(env: &EnvCore) -> Vec<f32> {
-    let mut out = vec![0.; WIDTH];
-    for row in market(env) {
+    pack(env, false)
+}
+
+pub fn packed_v32(env: &EnvCore) -> Vec<f32> {
+    pack(env, true)
+}
+
+fn pack(env: &EnvCore, include_panel: bool) -> Vec<f32> {
+    let mut out = vec![0.; WIDTH + 2 * usize::from(include_panel)];
+    let (rows, margin) = market_panel(env);
+    if include_panel {
+        if let Some(value) = margin {
+            out[WIDTH..].copy_from_slice(&[1., value]);
+        }
+    }
+    for row in rows {
         let slot = match row[0] as usize {
             A_SELL_JOKER => 11,
             A_PICK_PACK_CARD => row[1] as usize + 6,
@@ -35,16 +49,20 @@ pub fn packed(env: &EnvCore) -> Vec<f32> {
 }
 
 pub fn market(env: &EnvCore) -> Vec<[f32; 15]> {
+    market_panel(env).0
+}
+
+fn market_panel(env: &EnvCore) -> (Vec<[f32; 15]>, Option<f32>) {
     let mut out = vec![];
     let g = &env.game;
     if super::shop_preview::unavailable(env) || env.n_concealed() {
-        return out;
+        return (out, None);
     }
     let pick = g.state == State::PackOpen;
     let m = env.masks();
     let moves = !env.config.auto_order && env.config.move_budget != 0;
-    let Some(panel) = Panel::new(g) else {
-        return out;
+    let Some(panel) = Panel::with_order(g, env.config.auto_order) else {
+        return (out, None);
     };
     let sellers: Vec<_> = (0..g.jokers.len())
         .filter(|&s| m.joker_sell_at(s))
@@ -110,7 +128,7 @@ pub fn market(env: &EnvCore) -> Vec<[f32; 15]> {
             candidate(i, c, None);
         }
     }
-    out
+    (out, Some(panel.next_margin()))
 }
 
 pub fn discards(env: &EnvCore) -> Vec<[f32; 20]> {

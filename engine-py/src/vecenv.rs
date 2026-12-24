@@ -186,6 +186,7 @@ pub fn apply_rung(e: &mut EnvCore, rung: &Rung) {
 /// the seed it played and the seed it was reset to.
 pub struct Slot {
     pub core: EnvCore,
+    pub roles: [u16; crate::spec::N_SUB],
     pub masks: Masks,
     pub fin: Option<(String, String)>,
     /// Scratch for the dict API: this step's result.
@@ -513,7 +514,7 @@ impl OutPtrs {
     /// action was rejected, so the buffers always describe the env's real state.
     ///
     /// SAFETY: `i < n`, and no other worker touches row `i`.
-    pub(crate) unsafe fn write_neutral(&self, i: usize, slot: &Slot) {
+    pub(crate) unsafe fn write_neutral(&self, i: usize, slot: &mut Slot) {
         self.write_obs_masks(i, slot);
         *self.reward.add(i) = 0.0;
         *self.terminated.add(i) = 0;
@@ -545,13 +546,12 @@ impl OutPtrs {
     /// Write env `i`'s observation + masks rows.
     ///
     /// SAFETY: `i < n`, and no other worker touches row `i`.
-    pub(crate) unsafe fn write_obs_masks(&self, i: usize, slot: &Slot) {
+    pub(crate) unsafe fn write_obs_masks(&self, i: usize, slot: &mut Slot) {
         let f = std::slice::from_raw_parts_mut(self.obs_f.add(i * self.obs_stride), OBS_F);
         let ids = std::slice::from_raw_parts_mut(self.obs_i.add(i * OBS_I), OBS_I);
-        #[cfg(not(feature = "tier-c"))]
-        slot.core.obs_into(f, ids);
+        let _transition = slot.core.obs_with_roles(f, ids, Some(&mut slot.roles));
         #[cfg(feature = "tier-c")]
-        { *self.transition.add(i) = slot.core.obs_into(f, ids); }
+        { *self.transition.add(i) = _transition; }
         let b = std::slice::from_raw_parts_mut(self.mask_b.add(i * MASK_B), MASK_B);
         let mi = std::slice::from_raw_parts_mut(self.mask_i.add(i * MASK_I), MASK_I);
         // the policy sees the masks in window slots (Cerulean Bell: the forced
@@ -816,7 +816,12 @@ pub struct ProfStats {
 impl VecCore {
     #[cfg(feature = "shop-preview")]
     pub fn preview_rows<T: Send>(&self, preview: fn(&EnvCore) -> T) -> Vec<T> {
-        let run = || self.slots.par_iter().map(|s| preview(&s.core)).collect();
+        self.slot_rows(|s| preview(&s.core))
+    }
+
+    #[cfg(feature = "shop-preview")]
+    pub fn slot_rows<T: Send>(&self, preview: impl Fn(&Slot) -> T + Sync + Send) -> Vec<T> {
+        let run = || self.slots.par_iter().map(preview).collect();
         match &self.pool {
             Some(pool) => pool.install(run),
             None => run(),
@@ -851,6 +856,7 @@ impl VecCore {
                 let masks = core.masks();
                 let mut s = Slot {
                     core,
+                    roles: [0; crate::spec::N_SUB],
                     masks,
                     fin: None,
                     last: None,

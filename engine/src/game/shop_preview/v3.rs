@@ -278,6 +278,7 @@ fn upkeep(g: &Game) -> (f64, f64) {
 pub struct Panel {
     board: Game,
     base: Vec<Scores>,
+    probes: Vec<(Vec<Card>, Subset)>,
     paths: Vec<Vec<draw::Path>>,
     lists: Vec<Vec<Subset>>,
     seed: u64,
@@ -286,6 +287,10 @@ pub struct Panel {
 
 impl Panel {
     pub fn new(g: &Game) -> Option<Self> {
+        Self::with_order(g, false)
+    }
+
+    pub fn with_order(g: &Game, auto_order: bool) -> Option<Self> {
         let mut b = ReferenceBoard::public_board(g)?;
         for (card, visible) in b.hand.iter_mut().zip(&g.hand) {
             card.perma_bonus = visible.perma_bonus;
@@ -385,11 +390,96 @@ impl Panel {
             lists,
             board: b,
             base: vec![],
+            probes: vec![],
             seed,
             targets,
         };
         panel.base = panel.evaluate(panel.board.clone());
+        if auto_order {
+            // One natural play per existing sample. Never select a different
+            // joker order for each hand, or run the macro for each transaction.
+            for (i, hand) in hands.into_iter().enumerate() {
+                let list = &panel.lists[i];
+                let scores = &panel.base[i].plays;
+                let best = (0..list.len())
+                    .max_by(|&a, &b| scores[a].total_cmp(&scores[b]))
+                    .unwrap();
+                panel.probes.push((hand, list[best]));
+            }
+        }
         Some(panel)
+    }
+
+    // Linear number of placements. Additive Mult benefits from the left
+    // endpoint, multiplicative Mult from the right; compare actual effects
+    // instead of classifying dynamic jokers by their printed ability.
+    fn place(&self, g: &mut Game, bought: bool) {
+        use crate::joker_order::is_copier;
+        let n = g.jokers.len();
+        if self.probes.is_empty() || n < 2 {
+            return;
+        }
+        let copier = g.jokers.iter().rposition(|j| is_copier(j.kind));
+        if !bought && copier.is_none() {
+            return;
+        }
+        let plan = g.joker_order_plan();
+        let lead = g.jokers.iter().take_while(|j| j.pinned).count();
+        let mut prep = Prep::new(g, None);
+        prep.actions = false;
+        prep.globals.deck_count -= self.probes[0].0.len();
+        let base = prep.jokers.clone();
+        let mut scratch = Scratch::new(&prep.levels);
+        let mut rng = BalatroRng::new_preview();
+        let mut value = |order: &[usize]| {
+            prep.set_order(&base, order);
+            self.probes
+                .iter()
+                .map(|(hand, sub)| {
+                    (1. + prep.run_on(hand, &mut scratch, &mut rng, sub, 0).score).log2()
+                })
+                .sum::<f64>()
+        };
+        let identity: Vec<_> = (0..n).collect();
+        let mut best = value(&identity);
+        let mut winner = None;
+        let mut trial = identity.clone();
+        let mut consider = |from: usize, to: usize| {
+            if from == to || from < lead || to < lead || to >= n {
+                return;
+            }
+            trial.copy_from_slice(&identity);
+            let item = trial.remove(from);
+            trial.insert(to, item);
+            if !plan.permits(&trial) {
+                return;
+            }
+            let v = value(&trial);
+            if v > best + 1e-10 {
+                best = v;
+                winner = Some((from, to));
+            }
+        };
+        if bought {
+            consider(n - 1, lead);
+        }
+        if let Some(i) = copier {
+            for partner in 0..n {
+                if g.jokers[i].kind.key() == "j_blueprint" {
+                    consider(i, partner);
+                } else {
+                    consider(partner, 0);
+                }
+            }
+        }
+        if let Some((from, to)) = winner {
+            g.move_joker(from, to);
+        }
+    }
+
+    /// Pre-transaction margin, even when there are no offer or sale rows.
+    pub fn next_margin(&self) -> f32 {
+        (self.base.iter().map(Scores::best).sum::<f64>() / K as f64 - self.targets[0]) as f32
     }
 
     fn evaluate(&self, mut g: Game) -> Vec<Scores> {
@@ -525,6 +615,10 @@ impl Panel {
         }
         if b.rng.preview_draws() != 0 {
             return None;
+        }
+        let bought = offer.is_some_and(|(c, _)| center_set(&c.center_key) == Some("Joker"));
+        if bought || sold.is_some() {
+            self.place(&mut b, bought);
         }
         let mut after = self.evaluate(b.clone());
         // A purchase resets the consecutive move budget. Keep the no-move

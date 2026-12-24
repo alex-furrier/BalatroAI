@@ -26,6 +26,10 @@ pub mod shop_preview;
 pub mod preview_v3;
 #[cfg(feature = "shop-preview")]
 pub mod edits;
+#[cfg(feature = "shop-preview")]
+pub mod refill;
+#[cfg(feature = "shop-preview")]
+pub mod moves;
 #[cfg(feature = "tier-c")]
 pub mod history;
 #[cfg(feature = "tier-c")]
@@ -1124,6 +1128,22 @@ impl BalatroEnv {
     }
 
     #[cfg(feature = "shop-preview")]
+    /// Matched current-best public subset re-score, not a post-move remax.
+    fn move_preview_v32(&self, py: Python<'_>) -> Vec<f32> {
+        py.allow_threads(|| moves::packed(&self.core, &self.core.obs().roles))
+    }
+
+    #[cfg(feature = "shop-preview")]
+    fn preview_v32(&self, py: Python<'_>) -> Vec<f32> {
+        py.allow_threads(|| preview_v3::packed_v32(&self.core))
+    }
+
+    #[cfg(feature = "shop-preview")]
+    fn refill_preview_v32(&self, py: Python<'_>) -> Vec<f32> {
+        py.allow_threads(|| refill::packed(&self.core, &self.core.obs().roles))
+    }
+
+    #[cfg(feature = "shop-preview")]
     fn edit_preview_v31(&self, py: Python<'_>) -> Vec<f32> {
         py.allow_threads(|| edits::packed(&self.core))
     }
@@ -1639,6 +1659,7 @@ impl ObsBatch {
             ),
             global: s(self.global.add(i * GLOBAL_LEN), GLOBAL_LEN),
             global_ids: s(self.global_ids.add(i * GLOBAL_IDS_LEN), GLOBAL_IDS_LEN),
+            roles: None,
             sub_play: s(
                 self.sub_play.add(i * N_SUB * F_SUB_PLAY),
                 N_SUB * F_SUB_PLAY,
@@ -2329,6 +2350,7 @@ impl BalatroVecEnv {
             core.reset_all_with(&resolved, |i, slot| {
                 // SAFETY: slot i of every batch array is written by this worker only.
                 let mut m = unsafe { ob.slot(i) };
+                m.roles = Some(&mut slot.roles);
                 slot.core.fill_obs(&mut m);
             });
         });
@@ -2387,6 +2409,7 @@ impl BalatroVecEnv {
                     };
                     // SAFETY: slot i of every batch array is written by this worker only.
                     let mut m = unsafe { ob.slot(i) };
+                    m.roles = Some(&mut slot.roles);
                     slot.core.fill_obs(&mut m);
                     slot.last = Some(r);
                 });
@@ -2520,6 +2543,26 @@ impl BalatroVecEnv {
     #[cfg(feature = "shop-preview")]
     fn consumable_preview_v3(&self, py: Python<'_>) -> Vec<Vec<[f32; 29]>> {
         py.allow_threads(|| self.core.preview_rows(edits::rows))
+    }
+
+    #[cfg(feature = "shop-preview")]
+    /// Matched current-best public subset re-score, not a post-move remax.
+    /// [B,24*24*4]: from, to, (present, log2 delta, original target + 1, side effect).
+    fn move_preview_v32<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, numpy::PyArray2<f32>>> {
+        let rows = py.allow_threads(|| self.core.slot_rows(|s| moves::packed(&s.core, &s.roles)));
+        Ok(numpy::PyArray2::from_vec2(py, &rows)?)
+    }
+
+    #[cfg(feature = "shop-preview")]
+    fn preview_v32<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, numpy::PyArray2<f32>>> {
+        let rows = py.allow_threads(|| self.core.preview_rows(preview_v3::packed_v32));
+        Ok(numpy::PyArray2::from_vec2(py, &rows)?)
+    }
+
+    #[cfg(feature = "shop-preview")]
+    fn refill_preview_v32<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, numpy::PyArray2<f32>>> {
+        let rows = py.allow_threads(|| self.core.slot_rows(|s| refill::packed(&s.core, &s.roles)));
+        Ok(numpy::PyArray2::from_vec2(py, &rows)?)
     }
 
     #[cfg(feature = "shop-preview")]

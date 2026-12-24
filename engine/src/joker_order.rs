@@ -247,10 +247,22 @@ fn inversions(order: &[usize]) -> usize {
 /// `jokers` (debuffs ignored): the final non-copier joker (index into
 /// `jokers`) whose branch the slot executes, or `None`.
 fn resolve_structural(jokers: &[Joker], order: &[usize], pos: usize) -> Option<usize> {
+    resolve_target(jokers, order, pos, false)
+}
+
+/// Final original slot executed by this copier, checking debuff at every hop.
+pub fn active_copy_target(jokers: &[Joker], order: &[usize], pos: usize) -> Option<usize> {
+    resolve_target(jokers, order, pos, true)
+}
+
+fn resolve_target(jokers: &[Joker], order: &[usize], pos: usize, active: bool) -> Option<usize> {
     let mut cur = pos;
     let mut depth = 0usize;
     loop {
         let j = &jokers[order[cur]];
+        if active && j.debuff {
+            return None;
+        }
         let target = match j.kind {
             JokerKind::Blueprint => cur + 1,
             JokerKind::Brainstorm => 0,

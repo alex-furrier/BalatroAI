@@ -885,6 +885,26 @@ fn fill_preview_and_pace(env: &EnvCore, o: &mut ObsMut<'_>) {
     if !(hands_round_live && env.config.preview) {
         return;
     }
+    // Retail shows the highlighted hand's type, never a hypothetical score.
+    // Skip the whole scorer so no order-dependent facts can survive Acorn.
+    if env.config.is_v5() && env.n_concealed() {
+        let perm = env.hand_perm();
+        let ctx = g.eval_ctx();
+        let masks = env.obs_masks();
+        for (i, sub) in SUBSETS[..rows_for_hand(g.hand.len())].iter().enumerate() {
+            if !masks.action_type[A_PLAY] || !masks.build.allows(i) { continue; }
+            let mut cards = [g.hand[0]; 5];
+            let selected = &mut cards[..sub.len as usize];
+            for (c, &k) in selected.iter_mut().zip(&sub.idx) {
+                *c = g.hand[perm.map(k as usize)];
+            }
+            if selected.iter().any(|c| c.face_down) { continue; }
+            let kind = balatro_engine::hand_fast::fast_eval(selected, ctx).top;
+            o.sub_play[i * F_SUB_PLAY + SP_TYPE] = kind.index() as f32;
+            if let Some(roles) = &mut o.roles { roles[i] = TYPE_KNOWN; }
+        }
+        return;
+    }
     // FACE-DOWN RULE shortcut: with a face-down card in hand every subset either
     // plays it or holds it. Strict rule: every row is zero, nothing to compute.
     // Precise rule: only when the hidden card can change the score; rows that
@@ -943,6 +963,16 @@ fn fill_preview_and_pace(env: &EnvCore, o: &mut ObsMut<'_>) {
             pv_overflow |= beyond(p.score) || beyond(p.chips) || beyond(p.mult);
             pv_nan_score |= p.score.is_nan();
             let row = &mut o.sub_play[i * F_SUB_PLAY..(i + 1) * F_SUB_PLAY];
+            if let Some(roles) = &mut o.roles {
+                let mut bits = p.scoring_mask;
+                if !perm.is_identity() {
+                    bits = 0;
+                    for &k in &SUBSETS[i].idx[..SUBSETS[i].len as usize] {
+                        if p.scoring_mask & (1 << perm.map(k as usize)) != 0 { bits |= 1 << k; }
+                    }
+                }
+                roles[i] = TYPE_KNOWN | bits as u16;
+            }
             row[SP_OK] = 1.0;
             row[SP_TYPE] = p.hand.index() as f32;
             row[SP_L_SCORE] = memo.lg16(p.score);
@@ -970,6 +1000,7 @@ fn fill_preview_and_pace(env: &EnvCore, o: &mut ObsMut<'_>) {
         if any_ok {
             pv[PV_VALID] = 1.0;
             let (score, bi) = best.unwrap();
+            if let Some(roles) = &mut o.roles { roles[bi] |= BEST_PUBLIC; }
             pv[PV_BEST_L_SCORE] = lg16(score);
             pv[PV_BEST_TYPE] = buf[bi].hand.index() as f32;
             // normalised by the ORIGINAL 218 rows (bit-identical for hands of
