@@ -159,10 +159,40 @@ fn reroll_cash_matches_cold_bootstraps_and_bull() {
 }
 
 #[test]
+fn visible_copier_move_cannot_read_a_hidden_hand() {
+    let mut a = fresh();
+    a.config.auto_order = true;
+    a.config.copier_phase_swap = true;
+    a.set_jokers(&["j_blueprint".into(), "j_mail".into(), "j_cavendish".into()])
+        .unwrap();
+    a.build_boss_round("bl_house", 8).unwrap();
+    assert!(a.game.hand[0].face_down);
+    let mut b = a.clone();
+    let card = &mut b.game.hand[0];
+    let other = b
+        .game
+        .deck
+        .cards
+        .iter_mut()
+        .find(|c| c.id != card.id)
+        .unwrap();
+    std::mem::swap(&mut card.id, &mut other.id);
+    std::mem::swap(&mut card.suit, &mut other.suit);
+    twins(&a, &b);
+    for e in [&mut a, &mut b] {
+        e.step(&Action::MoveJoker(2, 1)).unwrap();
+        assert_eq!(e.game.jokers[1].kind.key(), "j_cavendish");
+    }
+    twins(&a, &b);
+}
+
+#[test]
 fn acorn_all_orders_before_first_play_in_two_worlds() {
     let mut count = 0;
     for seed in ["ACORN21A", "ACORN21B"] {
         let mut e = fresh();
+        e.config.auto_order = true;
+        e.config.copier_phase_swap = true;
         e.reset(seed);
         e.set_jokers(&[
             "j_joker".into(),
@@ -172,6 +202,8 @@ fn acorn_all_orders_before_first_play_in_two_worlds() {
         ])
         .unwrap();
         e.build_boss_round("bl_final_acorn", 8).unwrap();
+        assert!(!e.masks().action_type[balatro_env::spec::A_MOVE_JOKER]);
+        assert!(e.validate(&Action::MoveJoker(0, 1)).is_err());
         for a in 0..4 {
             for b in 0..4 {
                 for c in 0..4 {

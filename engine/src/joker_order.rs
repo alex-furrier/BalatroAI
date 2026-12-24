@@ -1522,7 +1522,9 @@ impl Game {
         self.jokers.iter().any(|j| is_state_gated(j.kind))
     }
 
-    /// Is `order` allowed by the pins / copy guards of this board?
+    /// Is `order` allowed for automatic search? A manual drag uses
+    /// `Game::move_joker` instead: the next event resolves the new neighbours,
+    /// and subsequent searches protect that order's side-effect classes.
     pub fn joker_order_allowed(&self, order: &[usize]) -> bool {
         self.joker_order_plan().permits(order)
     }

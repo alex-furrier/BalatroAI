@@ -187,8 +187,8 @@ pub struct EnvConfig {
     /// shuffles there), plus a per-hand re-order while a Blueprint / Brainstorm
     /// is owned. Reordering is a free, legal player action in the real game, so
     /// this is the agent delegating it, not a rule change. `move_joker` is then
-    /// masked, except (budget 2) while a Ceremonial Dagger is owned: which
-    /// neighbour it eats is a real decision the macro never makes. Default off.
+    /// bounded to two moves for Dagger and (v5) visible copier boards, otherwise
+    /// masked. A manual order takes priority through the next action. Default off.
     pub auto_order: bool,
     /// Phase-aware Blueprint/Brainstorm swap before SelectBlind / OpenPack / EndShop
     /// (requires `auto_order: true`). Default off.
@@ -1694,9 +1694,11 @@ impl EnvCore {
         }
         let sig = joker_set_sig(g);
         if matches!(a, Action::MoveJoker(..)) {
-            // The agent's own Dagger-victim choice stands until the set changes.
+            // Keep the chosen neighbours through the next event. In particular,
+            // don't let the hand search undo a deliberate lower-scoring drag.
             self.order_sig = sig;
             self.order_fp = joker_order_fp(g);
+            return;
         } else if sig != self.order_sig
             || joker_order_fp(g) != self.order_fp
             || g.ante != self.order_ante
@@ -2339,9 +2341,13 @@ impl EnvCore {
         // illegal, negative = unlimited). The mask is a function of the
         // observation (g_pv[PV_JOKER_MOVES]).
         let b = if self.config.auto_order {
-            // engine-ordered jokers: the only order decision left to the agent
-            // is the Ceremonial Dagger's right neighbour.
-            if g.jokers.iter().any(|j| j.kind.key() == "j_ceremonial") {
+            // A manual drag may change the copied effect; automatic orders may not.
+            if self.config.is_v5() && jn == g.jokers.len() && g.joker_order_hand_dependent() {
+                match self.config.move_budget {
+                    0 | 1 => self.config.move_budget,
+                    _ => 2,
+                }
+            } else if g.jokers.iter().any(|j| j.kind.key() == "j_ceremonial") {
                 2
             } else {
                 0
@@ -2625,7 +2631,7 @@ impl EnvCore {
             }
             Action::MoveJoker(i, j) => {
                 let n = self.game.jokers.len().min(self.joker_cap());
-                if *i >= n || *j >= n || i == j {
+                if *i >= n || *j >= n || i == j || self.game.jokers[*i].pinned {
                     return Err(format!("move_joker: invalid slots {i} -> {j}"));
                 }
                 Ok(())
@@ -2938,7 +2944,7 @@ impl EnvCore {
         self.n_mark("entry");
         let entering_acorn = matches!(a, Action::SelectBlind)
             && self.blind_on_deck() == BlindKind::Boss && self.game.boss == "bl_final_acorn";
-        let saved_copier_order = if !entering_acorn && !self.n_concealed()
+        let saved_copier_order = if self.joker_moves == 0 && !entering_acorn && !self.n_concealed()
             && self.config.auto_order && self.config.copier_phase_swap {
             self.copier_phase_swap_before(a)
         } else {
@@ -3228,6 +3234,9 @@ impl EnvCore {
         if m.action_type[A_MOVE_JOKER] {
             let n = g.jokers.len().min(self.joker_cap());
             for i in 0..n {
+                if g.jokers[i].pinned {
+                    continue;
+                }
                 for j in 0..n {
                     if i != j {
                         out.push(Action::MoveJoker(i, j));
