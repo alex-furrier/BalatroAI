@@ -238,6 +238,87 @@ fn pinned_destinations_preview_the_effective_drag() {
 }
 
 #[test]
+fn preview_respects_hand_bounds_and_window_roles() {
+    for acorn in [true, false] {
+        let mut e = hand();
+        if acorn {
+            e.reset("ACORN21A");
+            e.set_jokers(&["j_blueprint", "j_joker", "j_half"].map(String::from))
+                .unwrap();
+            e.build_boss_round("bl_final_acorn", 8).unwrap();
+        }
+        for n in std::iter::once(7).chain(0..=13) {
+            e.game.hand = [14, 14, 12, 12, 9, 8, 6, 4, 3, 2, 14, 12, 9]
+                .into_iter()
+                .take(n)
+                .enumerate()
+                .map(|(i, rank)| {
+                    let suit = [Suit::Hearts, Suit::Clubs][i % 2];
+                    let mut c = Card::new(rank, suit);
+                    c.face_down = acorn && i == 2;
+                    c.forced_selection = n > HAND_WINDOW && i == n - 1;
+                    c
+                })
+                .collect();
+            let perm = e.hand_perm();
+            if n > HAND_WINDOW {
+                assert!(!perm.is_identity());
+                assert_eq!(perm.map(HAND_WINDOW - 1), n - 1);
+            }
+            let o = e.obs();
+            if !acorn && n > 2 {
+                e.game.hand[2].face_down = true;
+                let hidden = e.obs();
+                for (i, sub) in SUBSETS.iter().enumerate() {
+                    if sub.mask() & (1 << 2) != 0 {
+                        assert_eq!(hidden.roles[i], 0);
+                        let row = &hidden.sub_play[i * F_SUB_PLAY..][..F_SUB_PLAY];
+                        assert_eq!(row, [0.; F_SUB_PLAY]);
+                    }
+                }
+                e.game.hand[2].face_down = false;
+            }
+            for (i, sub) in SUBSETS.iter().enumerate() {
+                let row = &o.sub_play[i * F_SUB_PLAY..][..F_SUB_PLAY];
+                let slots = sub.to_vec();
+                let case = format!("acorn={acorn} n={n} slots={slots:?}");
+                let missing_forced = n > HAND_WINDOW && !slots.contains(&(HAND_WINDOW - 1));
+                if slots
+                    .iter()
+                    .any(|&k| k >= n || e.game.hand[perm.map(k)].face_down)
+                    || (!acorn && missing_forced)
+                {
+                    assert_eq!(row, [0.; F_SUB_PLAY], "{case}");
+                    assert_eq!(o.roles[i], 0, "{case}");
+                    continue;
+                }
+                if missing_forced {
+                    continue; // Acorn and Bell cannot coexist in a real round.
+                }
+                let cards: Vec<_> = slots.iter().map(|&k| e.game.hand[perm.map(k)]).collect();
+                let eval =
+                    balatro_engine::hand_eval::evaluate_poker_hand(&cards, e.game.eval_ctx());
+                let kind = eval.top.unwrap();
+                assert_eq!(row[SP_TYPE], kind.index() as f32, "{case}");
+                if acorn {
+                    let mut expected = [0.; F_SUB_PLAY];
+                    expected[SP_TYPE] = kind.index() as f32;
+                    assert_eq!(row, expected, "{case}");
+                    assert_eq!(o.roles[i], TYPE_KNOWN, "{case}");
+                } else {
+                    let mut roles = TYPE_KNOWN;
+                    for &j in &eval.groups(kind)[0] {
+                        roles |= 1 << slots[j];
+                    }
+                    assert_eq!(row[SP_OK], 1., "{case}");
+                    assert_eq!(o.roles[i] & !BEST_PUBLIC, roles, "{case}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn acorn_preserves_only_face_up_type() {
     let mut e = EnvCore::new(EnvConfig::default().with_obs_version(5));
     e.reset("ACORN21A");

@@ -893,6 +893,8 @@ fn fill_preview_and_pace(env: &EnvCore, o: &mut ObsMut<'_>) {
         let masks = env.obs_masks();
         for (i, sub) in SUBSETS[..rows_for_hand(g.hand.len())].iter().enumerate() {
             if !masks.action_type[A_PLAY] || !masks.build.allows(i) { continue; }
+            // Short hands still have 218 rows; a free build mask admits padded slots.
+            if sub.idx[sub.len as usize - 1] as usize >= g.hand.len() { continue; }
             let mut cards = [g.hand[0]; 5];
             let selected = &mut cards[..sub.len as usize];
             for (c, &k) in selected.iter_mut().zip(&sub.idx) {
