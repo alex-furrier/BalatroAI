@@ -359,7 +359,7 @@ fn seat_death_targets(g: &mut Game, targets: &[usize]) {
 /// engine's own default for callers that pass no limit is `joker_order::EXHAUSTIVE_LIMIT`
 /// = 720 (6 jokers); the two are different knobs, both current. At revision 5 the row can
 /// hold 24 jokers: the hill-climb handles them (`capacity_env.rs::auto_order_handles_the_full_joker_row`).
-const AUTO_ORDER_EXHAUSTIVE: usize = 120;
+pub(crate) const AUTO_ORDER_EXHAUSTIVE: usize = 120;
 
 impl EnvConfig {
     /// Config with `obs_version` set and the per-version defaults of the

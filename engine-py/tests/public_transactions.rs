@@ -103,6 +103,53 @@ fn live_sales_restore_debuffed_kings_without_revealing_acorn() {
 }
 
 #[test]
+fn leaf_sale_matches_automatic_survivor_order() {
+    let mut cfg = EnvConfig::default().with_obs_version(5);
+    cfg.auto_order = true;
+    cfg.auto_card_order = true;
+    let mut e = EnvCore::new(cfg);
+    e.reset("IC000000");
+    e.build_shop_rung(
+        &[
+            "j_luchador",
+            "j_joker",
+            "j_blueprint",
+            "j_half",
+            "j_cavendish",
+        ]
+        .map(String::from),
+        &[],
+        &["j_joker".into()],
+        8,
+        50.,
+        "bl_final_leaf",
+        1,
+    )
+    .unwrap();
+    e.step(&Action::EndShop).unwrap();
+    e.step(&Action::SelectBlind).unwrap();
+    let rows = market(&e);
+    let r = rows.iter().find(|r| r[1] == 4.).unwrap();
+    let mut post = e.clone();
+    post.step(&Action::SellJoker(4)).unwrap();
+    assert_eq!(post.game.jokers[1].kind.key(), "j_blueprint");
+    let actual = post
+        .obs()
+        .sub_play
+        .chunks_exact(F_SUB_PLAY)
+        .map(|p| 16. * p[SP_L_SCORE])
+        .fold(0., f32::max);
+    assert!(
+        (r[6] - actual).abs() < 1e-4,
+        "predicted {} actual {actual}",
+        r[6]
+    );
+    for seed in 0..64 {
+        assert_eq!(market(&whatif::world(&e, seed)), rows);
+    }
+}
+
+#[test]
 fn main_voucher_is_not_pack_zero() {
     for key in [
         "v_observatory",
@@ -152,6 +199,9 @@ fn econ_tarot_price_precedes_use_and_storage_does_not_pay() {
             let card = c.clone();
             let mut pack = e.clone();
             pack.game.state = State::PackOpen;
+            // An Arcana hand can exhaust the stock. Cash needs no deal panel.
+            pack.game.hand = pack.game.deck.cards.drain(..8).collect();
+            pack.game.deck.cards.clear();
             pack.game.pack = Some(PackState {
                 key: "p_arcana_normal_1".into(),
                 kind: "Arcana",

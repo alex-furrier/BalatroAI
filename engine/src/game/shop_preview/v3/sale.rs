@@ -1,5 +1,5 @@
 //! Current-hand counterplay only. No sampled deal or private draw on sale.
-use super::{Game, ReferenceBoard, WIDTH, upkeep};
+use super::{Game, ReferenceBoard, WIDTH, identity, public_card, upkeep};
 use crate::game::{BlindKind, State, get_blind_amount};
 use crate::preview::Subset;
 
@@ -24,6 +24,7 @@ pub fn boss_sales(
     sellers: impl Iterator<Item = usize>,
     plays: &[Subset],
     ordered: bool,
+    order_limit: Option<usize>,
 ) -> Vec<(usize, [f32; WIDTH])> {
     let mut rows = vec![];
     let Some(blind) = g.blind.as_ref().filter(|b| b.kind == BlindKind::Boss) else {
@@ -46,6 +47,21 @@ pub fn boss_sales(
     board.hand_size = g.hand_size;
     board.most_played = g.most_played;
     board.chips = g.chips;
+    // The macro uses rank and suit, not just enhancement totals. Rebuild
+    // its public pool in canonical order, never using physical draw order.
+    if order_limit.is_some() {
+        board.deck.cards = g
+            .deck
+            .cards
+            .iter()
+            .chain(&g.discard_pile)
+            .map(public_card)
+            .collect();
+        board.deck.cards.sort_by_key(identity);
+        for (i, card) in board.deck.cards.iter_mut().enumerate() {
+            card.sort_id = (board.hand.len() + i + 1) as u64;
+        }
+    }
     board.discard_pile = board.deck.cards.split_off(g.deck.cards.len());
     for (card, live) in board.hand.iter_mut().zip(&g.hand) {
         card.debuff = live.debuff;
@@ -68,6 +84,24 @@ pub fn boss_sales(
             continue;
         }
         after.deck.cards = pile;
+        // Like EnvCore::auto_order_after: a sale changes the Joker set, so
+        // apply the macro first and then the visible-hand copier search.
+        if let Some(limit) = order_limit.filter(|_| after.jokers.len() >= 2) {
+            if let Some(choice) = after
+                .best_joker_order_macro_with(limit)
+                .filter(|c| c.changed)
+            {
+                after.apply_joker_order(&choice.order);
+            }
+            if after.state == State::SelectingHand
+                && after.joker_order_hand_dependent()
+                && let Some(choice) = after
+                    .best_joker_order_for_hand_with(limit)
+                    .filter(|c| c.changed)
+            {
+                after.apply_joker_order(&choice.order);
+            }
+        }
         let Some(active) = after.blind.as_ref() else {
             continue;
         };

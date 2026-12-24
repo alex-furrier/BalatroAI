@@ -115,7 +115,11 @@ fn market_panel(env: &EnvCore, inventory: bool) -> (Vec<[f32; 15]>, Option<f32>)
             })
             .collect();
         let sellers = (0..g.jokers.len()).filter(|&i| masks.joker_sell_at(i));
-        for (i, values) in boss_sales(g, sellers, &plays, env.config.auto_card_order) {
+        let order_limit = env
+            .config
+            .auto_order
+            .then_some(crate::core::AUTO_ORDER_EXHAUSTIVE);
+        for (i, values) in boss_sales(g, sellers, &plays, env.config.auto_card_order, order_limit) {
             let mut row = [0.; 15];
             row[..3].copy_from_slice(&[A_SELL_JOKER as f32, i as f32, i as f32]);
             row[3..].copy_from_slice(&values);
@@ -128,9 +132,9 @@ fn market_panel(env: &EnvCore, inventory: bool) -> (Vec<[f32; 15]>, Option<f32>)
     let pick = g.state == State::PackOpen;
     let m = env.masks();
     let moves = !env.config.auto_order && env.config.move_budget != 0;
-    let Some(panel) = Panel::with_order(g, env.config.auto_order) else {
-        return (out, None);
-    };
+    // Arcana packs can deal the entire stock. Legal money effects remain
+    // available even when there is no public deal to score.
+    let panel = Panel::with_order(g, env.config.auto_order);
     let sellers: Vec<_> = (0..g.jokers.len())
         .filter(|&s| m.joker_sell_at(s))
         .collect();
@@ -147,7 +151,10 @@ fn market_panel(env: &EnvCore, inventory: bool) -> (Vec<[f32; 15]>, Option<f32>)
                     &c.center_key,
                     if pick { 0. } else { c.cost as f64 },
                 ));
-            } else if let Some(values) = panel.response(seller, offer, pick, moves) {
+            } else if let Some(values) = panel
+                .as_ref()
+                .and_then(|p| p.response(seller, offer, pick, moves))
+            {
                 let mut row = [0.; 15];
                 row[..3].copy_from_slice(&[
                     verb as f32,
@@ -208,7 +215,7 @@ fn market_panel(env: &EnvCore, inventory: bool) -> (Vec<[f32; 15]>, Option<f32>)
             }
         }
     }
-    (out, Some(panel.next_margin()))
+    (out, panel.as_ref().map(Panel::next_margin))
 }
 
 pub fn discards(env: &EnvCore) -> Vec<[f32; 20]> {
