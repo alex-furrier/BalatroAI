@@ -22,6 +22,8 @@ pub mod obs_v4;
 pub mod packed;
 #[cfg(feature = "shop-preview")]
 pub mod shop_preview;
+#[cfg(feature = "shop-preview")]
+mod preview_v3;
 #[cfg(feature = "tier-c")]
 pub mod history;
 #[cfg(feature = "tier-c")]
@@ -1107,6 +1109,16 @@ impl BalatroEnv {
     #[cfg(feature = "shop-preview")]
     fn shop_preview_v21(&self) -> Vec<u8> {
         shop_preview::market(&self.core)
+    }
+
+    #[cfg(feature = "shop-preview")]
+    fn shop_preview_v3(&self) -> Vec<[f32; 15]> {
+        preview_v3::market(&self.core)
+    }
+
+    #[cfg(feature = "shop-preview")]
+    fn discard_preview_v3(&self) -> Vec<[f32; 20]> {
+        preview_v3::discards(&self.core)
     }
 
     /// Current public purchase responses, as in BalatroVecEnv.shop_preview().
@@ -2486,6 +2498,23 @@ impl BalatroVecEnv {
     #[cfg(feature = "shop-preview")]
     fn shop_preview_v21(&self) -> Vec<Vec<u8>> {
         self.core.slots.iter().map(|s| shop_preview::market(&s.core)).collect()
+    }
+
+    #[cfg(feature = "shop-preview")]
+    fn shop_preview_v3(&self, py: Python<'_>) -> Vec<Vec<[f32; 15]>> {
+        py.allow_threads(|| self.core.preview_rows(preview_v3::market))
+    }
+
+    #[cfg(feature = "shop-preview")]
+    fn discard_preview_v3(&self, py: Python<'_>) -> Vec<Vec<[f32; 20]>> {
+        py.allow_threads(|| self.core.preview_rows(preview_v3::discards))
+    }
+
+    /// Owned rollout/replay sidecar; never a view of a lane's next state.
+    #[cfg(feature = "shop-preview")]
+    fn preview_v3<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, numpy::PyArray2<f32>>> {
+        let rows = py.allow_threads(|| self.core.preview_rows(preview_v3::packed));
+        Ok(numpy::PyArray2::from_vec2(py, &rows)?)
     }
 
     /// Current public purchase responses, one row per candidate, with lane indices.

@@ -1,0 +1,153 @@
+//! Sparse v3 rows. No changes to the v5 observation layout.
+use crate::core::EnvCore;
+use crate::spec::{
+    A_BUY, A_BUY_AND_USE, A_DISCARD, A_PICK_PACK_CARD, A_SELL_JOKER, MAX_PACK, MAX_SHOP_CARDS,
+};
+use balatro_engine::game::{
+    shop_preview::{discard, v3::Panel},
+    State,
+};
+use balatro_engine::item_gen::{center_set, GenCard};
+use balatro_engine::preview::{rows_for_hand, SUBSETS};
+
+// Native axes: 6 shelf + 5 pack + pure sale, crossed with no sale +
+// 24 seller slots. Presence is explicit: a valid response can be all zeros.
+pub const MARKET_SIZE: usize = 12 * 25 * 13;
+pub const WIDTH: usize = MARKET_SIZE + crate::spec::N_SUB * 19;
+
+pub fn packed(env: &EnvCore) -> Vec<f32> {
+    let mut out = vec![0.; WIDTH];
+    for row in market(env) {
+        let slot = match row[0] as usize {
+            A_SELL_JOKER => 11,
+            A_PICK_PACK_CARD => row[1] as usize + 6,
+            _ => row[1] as usize,
+        };
+        let offset = (slot * 25 + (row[2] + 1.) as usize) * 13;
+        out[offset] = row[0];
+        out[offset + 1..offset + 13].copy_from_slice(&row[3..]);
+    }
+    for row in discards(env) {
+        let offset = MARKET_SIZE + row[0] as usize * 19;
+        out[offset..offset + 19].copy_from_slice(&row[1..]);
+    }
+    out
+}
+
+pub fn market(env: &EnvCore) -> Vec<[f32; 15]> {
+    let mut out = vec![];
+    let g = &env.game;
+    if super::shop_preview::unavailable(env) || env.n_concealed() {
+        return out;
+    }
+    let pick = g.state == State::PackOpen;
+    let m = env.masks();
+    let moves = !env.config.auto_order && env.config.move_budget != 0;
+    let Some(panel) = Panel::new(g) else {
+        return out;
+    };
+    let sellers: Vec<_> = (0..g.jokers.len())
+        .filter(|&s| m.joker_sell_at(s))
+        .collect();
+    let mut emit =
+        |verb: usize,
+         slot: usize,
+         seller: Option<usize>,
+         offer: Option<(&GenCard, Option<balatro_engine::card::Seal>)>| {
+            if let Some(values) = panel.response(seller, offer, pick, moves) {
+                let mut row = [0.; 15];
+                row[..3].copy_from_slice(&[
+                    verb as f32,
+                    slot as f32,
+                    seller.map_or(-1., |s| s as f32),
+                ]);
+                row[3..].copy_from_slice(&values);
+                out.push(row);
+            }
+        };
+    for &s in &sellers {
+        emit(A_SELL_JOKER, s, Some(s), None);
+    }
+    let mut candidate = |slot: usize, c: &GenCard, seal| {
+        let kind = center_set(&c.center_key);
+        let (verb, legal) = if pick {
+            (A_PICK_PACK_CARD, m.pack_pick[slot])
+        } else if kind == Some("Planet") {
+            (A_BUY_AND_USE, m.shop_buy_and_use[slot])
+        } else {
+            (A_BUY, m.shop_buy_at(slot))
+        };
+        if legal {
+            emit(verb, slot, None, Some((c, seal)));
+        } else if kind == Some("Joker") && g.jokers.len() as i64 >= g.joker_slots {
+            for &s in &sellers {
+                emit(verb, slot, Some(s), Some((c, seal)));
+            }
+        }
+    };
+    if pick {
+        for (i, item) in g
+            .pack
+            .as_ref()
+            .unwrap()
+            .cards
+            .iter()
+            .take(MAX_PACK)
+            .enumerate()
+        {
+            candidate(i, &item.card, item.seal);
+        }
+    } else {
+        for (i, c) in g
+            .shop
+            .as_ref()
+            .unwrap()
+            .jokers
+            .iter()
+            .take(MAX_SHOP_CARDS)
+            .enumerate()
+        {
+            candidate(i, c, None);
+        }
+    }
+    out
+}
+
+pub fn discards(env: &EnvCore) -> Vec<[f32; 20]> {
+    let mut out = vec![];
+    let g = &env.game;
+    if env.done || !env.config.is_v5() || g.state != State::SelectingHand || g.challenge.is_some() {
+        return out;
+    }
+    let perm = env.hand_perm();
+    let m = env.masks().obs_space(perm);
+    if !m.action_type[A_DISCARD] {
+        return out;
+    }
+    let [lo, hi] = m.select_bounds[1];
+    let n = g.hand.len().min(env.hand_cap());
+    let forced: Vec<_> = (0..n).filter(|&i| m.card_forced_at(i)).collect();
+    let concealed = env.n_concealed()
+        || g.blind
+            .as_ref()
+            .and_then(|b| b.boss.as_ref())
+            .is_some_and(|b| b.key == "bl_final_acorn" && !b.disabled);
+    for (i, s) in SUBSETS[..rows_for_hand(n)].iter().enumerate() {
+        if !(lo..=hi).contains(&(s.len as i32)) {
+            continue;
+        }
+        let cards = s.to_vec();
+        if !cards.iter().all(|&k| k < n && m.card_at(k))
+            || !forced.iter().all(|k| cards.contains(k))
+        {
+            continue;
+        }
+        let mut row = [0.; 20];
+        row[0] = i as f32;
+        if !concealed {
+            row[1..].copy_from_slice(&discard::response(g, &perm.real_sorted(&cards)));
+        }
+        out.push(row);
+    }
+    out
+}

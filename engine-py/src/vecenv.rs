@@ -814,6 +814,15 @@ pub struct ProfStats {
 }
 
 impl VecCore {
+    #[cfg(feature = "shop-preview")]
+    pub fn preview_rows<T: Send>(&self, preview: fn(&EnvCore) -> T) -> Vec<T> {
+        let run = || self.slots.par_iter().map(|s| preview(&s.core)).collect();
+        match &self.pool {
+            Some(pool) => pool.install(run),
+            None => run(),
+        }
+    }
+
     pub fn new(n: usize, cfg: EnvConfig, threads: Option<usize>) -> Result<VecCore, String> {
         if n == 0 {
             return Err("n must be >= 1".into());

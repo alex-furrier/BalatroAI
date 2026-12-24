@@ -1,0 +1,471 @@
+//! Best-of-subset responses on common public deals, not a forecast of the real draw.
+use super::{Game, ReferenceBoard};
+use crate::card::{Card, Seal, Suit};
+use crate::game::{BlindKind, CurrentBlind, get_blind_amount};
+use crate::hand_eval::{EvalContext, HAND_TYPES};
+use crate::hand_fast::fast_eval;
+use crate::item_gen::{Edition, GenCard, center_set};
+use crate::preview::{Prep, Scratch, Subset, base_subsets};
+use crate::rng::BalatroRng;
+use crate::scoring::BossState;
+
+const K: usize = 8;
+const WIDTH: usize = 12;
+
+// No sort ID, RNG state, pointer or position in the original deck is a seed input.
+fn identity(c: &Card) -> [u64; 6] {
+    [
+        c.id as u64,
+        c.suit as u64,
+        c.enhancement as u64,
+        c.edition.map_or(0, |v| 1 + v as u64),
+        c.seal.map_or(0, |v| 1 + v as u64),
+        c.perma_bonus.to_bits(),
+    ]
+}
+
+fn public_card(c: &Card) -> Card {
+    let mut out = if c.is_stone() {
+        Card::new(2, Suit::Clubs)
+    } else {
+        Card::new(c.id, c.suit)
+    };
+    out.enhancement = c.enhancement;
+    out.edition = c.edition;
+    out.seal = c.seal;
+    out.perma_bonus = c.perma_bonus;
+    out
+}
+
+fn seed(g: &Game) -> u64 {
+    let mut hash = 0xcbf29ce484222325u64;
+    for word in g
+        .deck
+        .cards
+        .iter()
+        .flat_map(identity)
+        .chain(HAND_TYPES.map(|h| g.levels.get(h).level as u64))
+        .chain([g.ante as u64, g.blind_on_deck as u64])
+        .chain(g.boss.bytes().map(u64::from))
+    {
+        hash = (hash ^ word).wrapping_mul(0x100000001b3);
+    }
+    hash
+}
+
+// SplitMix64, local to this request. Partial Fisher-Yates resets for each draw.
+fn deals(pool: &[Card], mut state: u64) -> Vec<Vec<Card>> {
+    let n = pool.len().min(8);
+    let mut idx: Vec<_> = (0..pool.len()).collect();
+    let mut hands = Vec::with_capacity(K);
+    for _ in 0..K {
+        for (i, x) in idx.iter_mut().enumerate() {
+            *x = i;
+        }
+        for i in 0..n {
+            state = state.wrapping_add(0x9e3779b97f4a7c15);
+            let mut z = state;
+            z = (z ^ (z >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
+            z = (z ^ (z >> 27)).wrapping_mul(0x94d049bb133111eb);
+            z ^= z >> 31;
+            let offset = ((z as u128 * (pool.len() - i) as u128) >> 64) as usize;
+            idx.swap(i, i + offset);
+        }
+        let mut hand: Vec<_> = idx[..n].iter().map(|&i| pool[i]).collect();
+        crate::deck::sort_hand_desc(&mut hand);
+        hands.push(hand);
+    }
+    hands
+}
+
+// Keep every natural scoring group (including singletons). Non-scoring
+// kickers can matter through play length, held cards and Splash. Preserve
+// alternatives for those effects, not a claim of universal dominance.
+#[derive(Default)]
+struct Kickers {
+    raised: bool,
+    black: bool,
+    splash: bool,
+    four: bool,
+    five: bool,
+}
+
+fn shortlist(hand: &[Card], contexts: &[EvalContext], rules: &Kickers) -> Vec<Subset> {
+    let mut keep = [false; crate::preview::N_SUBSETS_BASE];
+    let mut red = 0;
+    for (i, c) in hand.iter().enumerate() {
+        if c.suit.is_red() && !c.is_stone() {
+            red |= 1 << i;
+        }
+    }
+    let mut cards = [hand[0]; 5];
+    for &ctx in contexts {
+        let mut by_size = [[None; 5]; 12];
+        let mut by_group = [[None; 2]; 256];
+        for (i, sub) in base_subsets().iter().enumerate() {
+            if sub.mask() >= 1 << hand.len() {
+                continue;
+            }
+            let n = sub.len as usize;
+            let mut chips = 0.;
+            let mut stone = 0u8;
+            for (k, c) in cards[..n].iter_mut().enumerate() {
+                *c = hand[sub.idx[k] as usize];
+                if c.is_stone() {
+                    stone |= 1 << k;
+                }
+                chips += if c.is_stone() {
+                    50.
+                } else {
+                    c.nominal() + c.perma_bonus
+                };
+            }
+            let h = fast_eval(&cards[..n], ctx);
+            if (h.top_mask() | stone) == (1 << n) - 1 {
+                keep[i] = true;
+                continue;
+            }
+            if rules.splash {
+                let best = &mut by_size[h.top.index()][n - 1];
+                if best.is_none_or(|(value, _)| chips > value) {
+                    *best = Some((chips, i));
+                }
+            }
+            let held = ((1 << hand.len()) - 1) ^ sub.mask();
+            if rules.black && held & red == 0 {
+                keep[i] = true;
+            }
+            if rules.raised || (n == 4 && rules.four) || (n == 5 && rules.five) {
+                let mut group = 0usize;
+                for k in 0..n {
+                    if (h.top_mask() | stone) & (1 << k) != 0 {
+                        group |= 1 << sub.idx[k];
+                    }
+                }
+                // Prefer shedding low kickers when the weakest held card matters.
+                let best = &mut by_group[group][usize::from(n == 4 && rules.four)];
+                let value = (
+                    if rules.raised {
+                        held.leading_zeros()
+                    } else {
+                        0
+                    },
+                    n,
+                );
+                if best.is_none_or(|(old, _)| value > old) {
+                    *best = Some((value, i));
+                }
+            }
+        }
+        for (_, i) in by_group.into_iter().flatten().flatten() {
+            keep[i] = true;
+        }
+        for (_, i) in by_size.into_iter().flatten().flatten() {
+            keep[i] = true;
+        }
+    }
+    base_subsets()
+        .iter()
+        .zip(keep)
+        .filter_map(|(&sub, k)| k.then_some(sub))
+        .collect()
+}
+
+fn scores(g: &Game, hands: &[Vec<Card>], lists: &[Vec<Subset>]) -> Vec<Vec<f64>> {
+    let mut prep = Prep::new(g, None);
+    prep.actions = false;
+    // The sampled hand still counts towards enhancement tallies, not the draw pile.
+    prep.globals.deck_count -= hands[0].len();
+    let mut scratch = Scratch::new(&prep.levels);
+    let mut rng = BalatroRng::new_preview();
+    hands
+        .iter()
+        .zip(lists)
+        .map(|(hand, list)| {
+            list.iter()
+                .map(|sub| {
+                    let p = prep.run_on(hand, &mut scratch, &mut rng, sub, 0);
+                    (1. + p.score).log2()
+                })
+                .collect()
+        })
+        .collect()
+}
+
+fn upkeep(g: &Game) -> (f64, f64) {
+    let rent = 3. * g.jokers.iter().filter(|j| j.rental).count() as f64;
+    let interest = if g.no_interest {
+        0.
+    } else {
+        g.interest_amount
+            * ((g.dollars - rent).max(0.) / 5.)
+                .floor()
+                .min(g.interest_cap / 5.)
+    };
+    (rent, interest)
+}
+
+pub struct Panel {
+    board: Game,
+    base: Vec<Vec<f64>>,
+    lists: Vec<Vec<Subset>>,
+    seed: u64,
+    targets: [f64; 3],
+}
+
+impl Panel {
+    pub fn new(g: &Game) -> Option<Self> {
+        let mut b = ReferenceBoard::public_board(g)?;
+        b.deck.cards = g
+            .deck
+            .cards
+            .iter()
+            .chain(&g.discard_pile)
+            .map(public_card)
+            .collect();
+        if b.deck.cards.is_empty() {
+            return None;
+        }
+        b.deck.cards.sort_by_key(identity);
+        for (i, c) in b.deck.cards.iter_mut().enumerate() {
+            c.sort_id = i as u64 + 1;
+            c.unique_val = 1. - c.sort_id as f64 / 1603301.;
+        }
+        b.next_card_index = b.deck.cards.len() as u64;
+        b.scaling = g.scaling;
+        b.ante_scaling = g.ante_scaling;
+        b.blind_on_deck = g.compute_blind_on_deck();
+        let req = g.blind_requirements();
+        if req.boss_known {
+            b.boss.clone_from(&g.boss);
+        } else {
+            b.boss.clear();
+        }
+        let target = |a| {
+            if a == b.ante && req.boss_known {
+                req.chips[2]
+            } else {
+                2. * get_blind_amount(a, b.scaling) * b.ante_scaling as f64
+            }
+        };
+        let targets =
+            [req.chips[b.blind_on_deck as usize], target(8), target(12)].map(|x| (1. + x).log2());
+        let seed = seed(&b);
+        let mut ctx = b.eval_ctx();
+        let offers: Vec<_> = if g.state == crate::game::State::Shop {
+            g.shop
+                .as_ref()?
+                .jokers
+                .iter()
+                .map(|c| c.center_key.as_str())
+                .collect()
+        } else {
+            g.pack
+                .as_ref()?
+                .cards
+                .iter()
+                .map(|c| c.card.center_key.as_str())
+                .collect()
+        };
+        ctx.four_fingers |= offers.contains(&"j_four_fingers");
+        ctx.smeared |= offers.contains(&"j_smeared");
+        ctx.shortcut |= offers.contains(&"j_shortcut");
+        let mut contexts = vec![];
+        for four_fingers in [false, true]
+            .into_iter()
+            .take(1 + usize::from(ctx.four_fingers))
+        {
+            for shortcut in [false, true]
+                .into_iter()
+                .take(1 + usize::from(ctx.shortcut))
+            {
+                for smeared in [false, true].into_iter().take(1 + usize::from(ctx.smeared)) {
+                    contexts.push(EvalContext {
+                        four_fingers,
+                        shortcut,
+                        smeared,
+                    });
+                }
+            }
+        }
+        let possible = |key| b.has_joker(key) || offers.contains(&key);
+        let rules = Kickers {
+            raised: possible("j_raised_fist"),
+            black: possible("j_blackboard"),
+            splash: possible("j_splash"),
+            four: possible("j_square"),
+            five: b.boss == "bl_psychic",
+        };
+        let lists = deals(&b.deck.cards, seed)
+            .iter()
+            .map(|h| shortlist(h, &contexts, &rules))
+            .collect();
+        let mut panel = Self {
+            lists,
+            board: b,
+            base: vec![],
+            seed,
+            targets,
+        };
+        panel.base = panel.evaluate(panel.board.clone());
+        Some(panel)
+    }
+
+    fn evaluate(&self, mut g: Game) -> Vec<Vec<f64>> {
+        if g.blind_on_deck == BlindKind::Boss && !g.boss.is_empty() {
+            let mut boss = BossState::new(&g.boss);
+            boss.disabled = g.has_joker("j_chicot");
+            if !boss.disabled {
+                match g.boss.as_str() {
+                    "bl_needle" => g.hands_left = 1,
+                    "bl_water" => g.discards_left = 0,
+                    _ => (),
+                }
+            }
+            g.blind = Some(CurrentBlind {
+                kind: BlindKind::Boss,
+                key: g.boss.clone(),
+                chips: self.targets[0].exp2() - 1.,
+                dollars: 0.,
+                mult: 1.,
+                boss: Some(boss),
+            });
+            g.debuff_playing_cards();
+        }
+        let hands = deals(&g.deck.cards, self.seed);
+        if g.deck.cards.len() != self.board.deck.cards.len() {
+            let lists: Vec<_> = hands
+                .iter()
+                .map(|h| {
+                    shortlist(
+                        h,
+                        &[g.eval_ctx()],
+                        &Kickers {
+                            raised: g.has_joker("j_raised_fist"),
+                            black: g.has_joker("j_blackboard"),
+                            splash: g.has_joker("j_splash"),
+                            four: g.has_joker("j_square"),
+                            five: g.boss == "bl_psychic",
+                        },
+                    )
+                })
+                .collect();
+            scores(&g, &hands, &lists)
+        } else {
+            scores(&g, &hands, &self.lists)
+        }
+    }
+
+    /// Four paired moments, three log margins, four economy facts and the
+    /// largest matched-subset gain (a gain need not change the optimal play).
+    pub fn response(
+        &self,
+        sold: Option<usize>,
+        offer: Option<(&GenCard, Option<Seal>)>,
+        pick: bool,
+        moves: bool,
+    ) -> Option<[f32; WIDTH]> {
+        let mut b = self.board.clone();
+        if let Some(j) = sold
+            && !b.sell_joker(j)
+        {
+            return None;
+        }
+        let mut life = 0;
+        let mut added_card = false;
+        if let Some((card, seal)) = offer {
+            let price = if pick { 0. } else { card.cost as f64 };
+            if price > 0. && price > b.dollars - b.bankrupt_at {
+                return None;
+            }
+            let key = card.center_key.as_str();
+            match center_set(key) {
+                Some("Joker") => {
+                    if b.jokers.len() as i64
+                        >= b.joker_slots + i64::from(card.edition == Some(Edition::Negative))
+                    {
+                        return None;
+                    }
+                    let mut item = card.clone();
+                    item.seq = b.jokers.len() as u64 + 1;
+                    b.add_joker_from_gencard(&item);
+                    let j = b.jokers.last()?;
+                    if j.perishable {
+                        life = j.perish_tally;
+                    }
+                }
+                Some("Planet") => {
+                    b.apply_consumable_use(key, &[]);
+                }
+                _ if card.front_key.is_some() => {
+                    let c = b.materialize_playing_card(card, seal);
+                    b.deck.cards.push(public_card(&c));
+                    b.dispatch_playing_card_added(1);
+                    added_card = true;
+                }
+                _ => return None,
+            }
+            b.dollars -= price;
+        }
+        if b.rng.preview_draws() != 0 {
+            return None;
+        }
+        let mut after = self.evaluate(b.clone());
+        // A purchase resets the consecutive move budget. Keep the no-move
+        // board plus only boards reachable by one legal copier reposition.
+        if moves && offer.is_some() {
+            for from in 0..b.jokers.len() {
+                if !matches!(b.jokers[from].kind.key(), "j_blueprint" | "j_brainstorm") {
+                    continue;
+                }
+                for to in 0..b.jokers.len() {
+                    let mut reordered = b.clone();
+                    if !reordered.move_joker(from, to) {
+                        continue;
+                    }
+                    for (a, other) in after
+                        .iter_mut()
+                        .flatten()
+                        .zip(self.evaluate(reordered).into_iter().flatten())
+                    {
+                        *a = a.max(other);
+                    }
+                }
+            }
+        }
+        let mut delta = [0.; K];
+        let mut abs = 0.;
+        let mut gain = 0f64;
+        for (i, (a, z)) in self.base.iter().zip(&after).enumerate() {
+            let best = z.iter().copied().fold(0., f64::max);
+            abs += best / K as f64;
+            delta[i] = best - a.iter().copied().fold(0., f64::max);
+            if !added_card {
+                for (x, y) in a.iter().zip(z) {
+                    gain = gain.max(y - x);
+                }
+            }
+        }
+        let tail = (K - 1) as f64 * 0.1;
+        delta.sort_by(f64::total_cmp);
+        let (rent, interest) = upkeep(&b);
+        let [next, a8, a12] = self.targets.map(|t| abs - t);
+        Some(
+            [
+                delta.iter().sum::<f64>() / K as f64,
+                delta[0] * (1. - tail) + delta[1] * tail,
+                delta[K - 2] * tail + delta[K - 1] * (1. - tail),
+                abs,
+                next,
+                a8,
+                a12,
+                b.dollars,
+                interest - upkeep(&self.board).1,
+                rent,
+                life as f64,
+                gain,
+            ]
+            .map(|x| x as f32),
+        )
+    }
+}

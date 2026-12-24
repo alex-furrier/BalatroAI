@@ -32,6 +32,8 @@ pub struct Response {
 }
 
 mod market;
+pub mod v3;
+pub mod discard;
 pub use market::market_record;
 
 fn scores(g: &Game) -> [f64; 4] {

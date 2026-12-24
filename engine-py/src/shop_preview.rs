@@ -48,7 +48,7 @@ pub fn market(env: &EnvCore) -> Vec<u8> {
     market_record(g, &offers)
 }
 
-fn unavailable(env: &EnvCore) -> bool {
+pub(crate) fn unavailable(env: &EnvCore) -> bool {
     let g = &env.game;
     env.done
         || !env.config.is_v5()
