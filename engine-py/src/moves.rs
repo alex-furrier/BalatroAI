@@ -21,7 +21,7 @@ pub fn packed(env: &EnvCore, roles: &[u16; N_SUB]) -> Vec<f32> {
     {
         return out;
     }
-    let play = roles
+    let mut play = roles
         .iter()
         .position(|r| r & BEST_PUBLIC != 0)
         .and_then(|i| {
@@ -35,7 +35,9 @@ pub fn packed(env: &EnvCore, roles: &[u16; N_SUB]) -> Vec<f32> {
             let base = eval.run(&sub).score.ln_1p();
             Some((eval, sub, base))
         });
-    let mut play = play;
+    // Game::move_joker repins the already sorted pinned prefix after a
+    // drop. A movable source dropped anywhere in it lands just after it.
+    let first_free = g.pinned_count();
     let mut order: Vec<_> = (0..n).collect();
     for from in 0..n {
         if g.jokers[from].pinned {
@@ -45,8 +47,9 @@ pub fn packed(env: &EnvCore, roles: &[u16; N_SUB]) -> Vec<f32> {
             if from == to {
                 continue;
             }
+            let landed = to.max(first_free);
             order.remove(from);
-            order.insert(to, from);
+            order.insert(landed, from);
             let start = (from * N + to) * 4;
             out[start] = 1.;
             if let Some((e, sub, base)) = &mut play {
@@ -83,7 +86,7 @@ pub fn packed(env: &EnvCore, roles: &[u16; N_SUB]) -> Vec<f32> {
                 out[start + 2] = (t + 1) as f32;
                 out[start + 3] = f32::from(copy_side_effect(g.jokers[t].kind) != 0);
             }
-            order.remove(to);
+            order.remove(landed);
             order.insert(from, from);
         }
     }

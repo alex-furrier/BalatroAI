@@ -210,6 +210,34 @@ fn move_card_sharp_or_vagabond_is_public_and_action_specific() {
 }
 
 #[test]
+fn pinned_destinations_preview_the_effective_drag() {
+    for (board, from) in [
+        (["j_vagabond", "j_blueprint", "j_cavendish"], 1),
+        (["j_vagabond", "j_cavendish", "j_blueprint"], 2),
+    ] {
+        let mut e = hand();
+        e.config.auto_order = true;
+        e.set_jokers(&board.map(String::from)).unwrap();
+        e.game.jokers[0].pinned = true;
+        let rows = balatro_env::moves::packed(&e, &e.obs().roles);
+        let i = from * MAX_JOKERS_R5 * 4;
+        let a = balatro_env::core::Action::MoveJoker(from, 0);
+        e.validate(&a).unwrap();
+        e.step(&a).unwrap();
+        assert_eq!(e.game.jokers[1].kind.key(), "j_blueprint");
+        assert_eq!(e.game.jokers[2].kind.key(), "j_cavendish");
+        assert_eq!(rows[i], 1.);
+        assert_eq!(&rows[i + 2..i + 4], &[(4 - from) as f32, 0.]);
+        if from == 1 {
+            assert_eq!(rows[i + 1], 0.);
+        } else {
+            assert!(rows[i + 1] > 1.5);
+        }
+        assert!(rows[..4 * MAX_JOKERS_R5].iter().all(|&x| x == 0.));
+    }
+}
+
+#[test]
 fn acorn_preserves_only_face_up_type() {
     let mut e = EnvCore::new(EnvConfig::default().with_obs_version(5));
     e.reset("ACORN21A");
