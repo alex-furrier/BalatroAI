@@ -985,15 +985,39 @@ copy in up to ten cards weights a representative completed hand. Other forced
 completions and public-seeded luck probes affect only the last field, maximum
 matched gain, not the mean. An opportunity is not a forecast of the next deal.
 
-Chariot, Death, Hanged Man, Strength and Deja Vu get direct BUY/PICK rows.
-For these rows the first three moments and gain compare **mean single-card
-play log2(1+score)** before and after the edit, including held effects. The
-absolute score and margins describe the unedited board. A shelf has no real
-targets: estimate potential from single edits and adjacent copy pairs on the
-eight public samples. Pack offers use the best visible target path. No refill
-or future target identity is exposed.
+### v3.2.1 public transactions
 
-`consumable_preview_v3()` returns sparse visible USE/PICK paths per lane:
+The market shape stays `[12,25,13]`. A main voucher BUY (native slot 6)
+uses `[11,0]`, not pack slot zero. Observatory, Grabber, Nacho Tong,
+Wasteful and Recyclomancy apply the engine voucher effect before scoring.
+An extra hand or discard need not change the sampled best play. This is not
+an estimate of total round score.
+
+The public ante boss conditions SHOP samples after Small and Big. The next
+margin still uses the next blind's requirement. After a boss, an unrevealed
+successor never enters the samples. A Luchador offer models selling it at
+the revealed boss; posted cash is still the purchase balance. For Wall and
+Violet Vessel, the opportunity column also reports log2 threshold relief.
+During a visible active boss hand, `[11,seller+1]` compares the best visible
+play before and after a Verdant Leaf sacrifice or Luchador sale. No new draws
+are scored. Concealed boards and uncertain sales abstain.
+
+For Hermit and Temperance only the cash, interest and rent fields carry
+facts. BUY_AND_USE pays first; PICK and inventory USE have no purchase cost.
+Cash is the resulting balance (sparse column 10, packed column 8), not the
+payout. Storage BUY never receives the payout. USE is sparse only: the
+packed market has no inventory axis.
+
+### v3.2.1 edit abstention
+
+Chariot, Death, Hanged Man, Strength and Deja Vu have **no** shelf or pack
+market row. Absence means unavailable, not a predicted zero gain. Buying,
+using and picking these cards still follow the normal masks and target order.
+
+`consumable_preview_v3()` is a **diagnostic only**. It enumerates visible
+USE/PICK paths and reports the change in mean single-card log2(1+score).
+That change can have the opposite sign from the best legal play. Do not use
+it in the actor or replay. Each sparse row contains:
 `[verb, slot, first, second_or_-1, delta, before1, after1, before2, after2]`.
 Each card block contains rank, suit, enhancement, edition, seal and permanent
 bonus. Enum discriminants start at one; absent blocks or optional fields are
@@ -1001,12 +1025,9 @@ zero. Stone hides rank and suit. Chariot on Stone abstains rather than revealing
 the base card. Death lists destination then source; symmetric pairs appear
 once. Face-down hands and concealed boards abstain.
 
-`edit_preview_v31()` is a separate owned float32 sidecar. Reshape each flat
-lane to `[21,32,6]`: 16 inventory then five pack slots, observation hand slot,
-then `(present, delta)` pairs for single, first and second roles. Each paired
-role retains the best legal partner, including when all gains are negative.
-Use the sparse API for the actual partner. Both vector APIs release the GIL
-for ordered computation in the configured Rayon pool.
+`edit_preview_v31()` preserves the owned float32 `[B,4032]` vector layout
+(`[21,32,6]` per lane). All presence bits and deltas are zero. The writer
+allocates fresh zeros without inspecting hands or enumerating targets.
 
 ## Env revision 5: reach and capacity (`obs_version: 5`)
 

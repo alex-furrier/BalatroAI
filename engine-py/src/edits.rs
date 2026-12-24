@@ -1,4 +1,4 @@
-//! Opt-in sidecar. Click positions are observation slots, not internal positions.
+//! Sparse diagnostics only. Click positions are observation slots, not internal positions.
 use crate::core::EnvCore;
 use crate::spec::{A_PICK_PACK_CARD, A_USE_CONSUMABLE, MAX_CONS_R5, MAX_HAND_R5, MAX_PACK};
 use balatro_engine::card::Card;
@@ -22,7 +22,7 @@ fn facts(c: &Card) -> [f32; 6] {
     ]
 }
 
-fn visit(env: &EnvCore, mut push: impl FnMut([f32; 29], bool)) {
+fn visit(env: &EnvCore, mut push: impl FnMut([f32; 29])) {
     let g = &env.game;
     if env.done
         || !env.config.is_v5()
@@ -75,7 +75,7 @@ fn visit(env: &EnvCore, mut push: impl FnMut([f32; 29], bool)) {
                     row[start + 6..start + 12].copy_from_slice(&facts(&c));
                 }
             }
-            push(row, key != "c_death");
+            push(row);
         }
     };
     for (i, c) in g.consumables.iter().enumerate() {
@@ -97,36 +97,11 @@ fn visit(env: &EnvCore, mut push: impl FnMut([f32; 29], bool)) {
 
 pub fn rows(env: &EnvCore) -> Vec<[f32; 29]> {
     let mut out = vec![];
-    visit(env, |row, _| out.push(row));
+    visit(env, |row| out.push(row));
     out
 }
 
-pub fn packed(env: &EnvCore) -> Vec<f32> {
-    let mut out = vec![0.; WIDTH];
-    visit(env, |row, symmetric| {
-        let slot = row[1] as usize
-            + if row[0] as usize == A_PICK_PACK_CARD {
-                MAX_CONS_R5
-            } else {
-                0
-            };
-        let mut record = |card: f32, role: usize| {
-            let i = (slot * MAX_HAND_R5 + card as usize) * 6 + role * 2;
-            if out[i] == 0. || row[4] > out[i + 1] {
-                out[i] = 1.;
-                out[i + 1] = row[4];
-            }
-        };
-        if row[3] < 0. {
-            record(row[2], 0);
-        } else {
-            record(row[2], 1);
-            record(row[3], 2);
-            if symmetric {
-                record(row[2], 2);
-                record(row[3], 1);
-            }
-        }
-    });
-    out
+/// Preserve the packed ABI with every edit marked unavailable.
+pub fn packed(_: &EnvCore) -> Vec<f32> {
+    vec![0.; WIDTH]
 }

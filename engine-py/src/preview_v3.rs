@@ -1,14 +1,18 @@
 //! Sparse v3 rows. No changes to the v5 observation layout.
 use crate::core::EnvCore;
 use crate::spec::{
-    A_BUY, A_BUY_AND_USE, A_DISCARD, A_PICK_PACK_CARD, A_SELL_JOKER, MAX_PACK, MAX_SHOP_CARDS,
+    A_BUY, A_BUY_AND_USE, A_DISCARD, A_PICK_PACK_CARD, A_SELL_JOKER, A_USE_CONSUMABLE, MAX_PACK,
+    MAX_SHOP_CARDS, SHOP_VOUCHER_ROW,
 };
 use balatro_engine::game::{
-    shop_preview::{discard, v3::Panel},
+    shop_preview::{
+        discard,
+        v3::{boss_sales, cash_use, Panel},
+    },
     State,
 };
 use balatro_engine::item_gen::{center_set, GenCard};
-use balatro_engine::preview::{rows_for_hand, SUBSETS};
+use balatro_engine::preview::{rows_for_hand, Subset, SUBSETS};
 
 // Native axes: 6 shelf + 5 pack + pure sale, crossed with no sale +
 // 24 seller slots. Presence is explicit: a valid response can be all zeros.
@@ -25,7 +29,7 @@ pub fn packed_v32(env: &EnvCore) -> Vec<f32> {
 
 fn pack(env: &EnvCore, include_panel: bool) -> Vec<f32> {
     let mut out = vec![0.; WIDTH + 2 * usize::from(include_panel)];
-    let (rows, margin) = market_panel(env);
+    let (rows, margin) = market_panel(env, false);
     if include_panel {
         if let Some(value) = margin {
             out[WIDTH..].copy_from_slice(&[1., value]);
@@ -33,6 +37,7 @@ fn pack(env: &EnvCore, include_panel: bool) -> Vec<f32> {
     }
     for row in rows {
         let slot = match row[0] as usize {
+            A_BUY if row[1] as usize == SHOP_VOUCHER_ROW => 11, // no-seller cell
             A_SELL_JOKER => 11,
             A_PICK_PACK_CARD => row[1] as usize + 6,
             _ => row[1] as usize,
@@ -49,13 +54,75 @@ fn pack(env: &EnvCore, include_panel: bool) -> Vec<f32> {
 }
 
 pub fn market(env: &EnvCore) -> Vec<[f32; 15]> {
-    market_panel(env).0
+    market_panel(env, true).0
 }
 
-fn market_panel(env: &EnvCore) -> (Vec<[f32; 15]>, Option<f32>) {
+fn money(key: &str) -> bool {
+    matches!(key, "c_hermit" | "c_temperance")
+}
+
+// Consumption only. BUY_AND_USE pays first; storage BUY is not a use.
+fn cash_row(env: &EnvCore, verb: usize, slot: usize, key: &str, cost: f64) -> [f32; 15] {
+    let facts =
+        cash_use(&env.game, key, cost).expect("only deterministic money Tarots reach cash_row");
+    let mut row = [0.; 15];
+    row[..3].copy_from_slice(&[verb as f32, slot as f32, -1.]);
+    row[10..13].copy_from_slice(&facts);
+    row
+}
+
+fn market_panel(env: &EnvCore, inventory: bool) -> (Vec<[f32; 15]>, Option<f32>) {
     let mut out = vec![];
     let g = &env.game;
-    if super::shop_preview::unavailable(env) || env.n_concealed() {
+    if env.done
+        || !env.config.is_v5()
+        || env.n_concealed()
+        || g.jokers.len() > env.joker_cap()
+        || g.consumables.len() > env.cons_cap()
+    {
+        return (out, None);
+    }
+    // Only the sparse interface has an inventory axis. The packed policy
+    // calculates inventory proceeds from its visible cash and sale facts.
+    if inventory && g.consumables.iter().any(|c| money(&c.key)) {
+        let m = env.masks();
+        for (i, c) in g.consumables.iter().enumerate() {
+            if money(&c.key) && m.consumable_use_at(i) {
+                out.push(cash_row(env, A_USE_CONSUMABLE, i, &c.key, 0.));
+            }
+        }
+    }
+    if g.state == State::SelectingHand
+        && g.hand.len() <= env.hand_cap()
+        && env.blind_discards.is_empty()
+        && g.blind
+            .as_ref()
+            .and_then(|b| b.boss.as_ref())
+            .is_some_and(|b| !b.disabled && (b.key == "bl_final_leaf" || g.has_joker("j_luchador")))
+    {
+        let masks = env.obs_masks();
+        let perm = env.hand_perm();
+        let plays: Vec<_> = SUBSETS[..rows_for_hand(g.hand.len())]
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| masks.build.allows(*i))
+            .map(|(_, s)| {
+                if perm.is_identity() {
+                    *s
+                } else {
+                    Subset::from_positions(&perm.real_sorted(&s.to_vec())).unwrap()
+                }
+            })
+            .collect();
+        let sellers = (0..g.jokers.len()).filter(|&i| masks.joker_sell_at(i));
+        for (i, values) in boss_sales(g, sellers, &plays, env.config.auto_card_order) {
+            let mut row = [0.; 15];
+            row[..3].copy_from_slice(&[A_SELL_JOKER as f32, i as f32, i as f32]);
+            row[3..].copy_from_slice(&values);
+            out.push(row);
+        }
+    }
+    if super::shop_preview::unavailable(env) {
         return (out, None);
     }
     let pick = g.state == State::PackOpen;
@@ -72,7 +139,15 @@ fn market_panel(env: &EnvCore) -> (Vec<[f32; 15]>, Option<f32>) {
          slot: usize,
          seller: Option<usize>,
          offer: Option<(&GenCard, Option<balatro_engine::card::Seal>)>| {
-            if let Some(values) = panel.response(seller, offer, pick, moves) {
+            if let Some((c, _)) = offer.filter(|(c, _)| money(&c.center_key)) {
+                out.push(cash_row(
+                    env,
+                    verb,
+                    slot,
+                    &c.center_key,
+                    if pick { 0. } else { c.cost as f64 },
+                ));
+            } else if let Some(values) = panel.response(seller, offer, pick, moves) {
                 let mut row = [0.; 15];
                 row[..3].copy_from_slice(&[
                     verb as f32,
@@ -90,7 +165,7 @@ fn market_panel(env: &EnvCore) -> (Vec<[f32; 15]>, Option<f32>) {
         let kind = center_set(&c.center_key);
         let (verb, legal) = if pick {
             (A_PICK_PACK_CARD, m.pack_pick[slot])
-        } else if kind == Some("Planet") {
+        } else if kind == Some("Planet") || money(&c.center_key) {
             (A_BUY_AND_USE, m.shop_buy_and_use[slot])
         } else {
             (A_BUY, m.shop_buy_at(slot))
@@ -126,6 +201,11 @@ fn market_panel(env: &EnvCore) -> (Vec<[f32; 15]>, Option<f32>) {
             .enumerate()
         {
             candidate(i, c, None);
+        }
+        if let Some(v) = &g.shop.as_ref().unwrap().voucher {
+            if m.shop_buy_at(SHOP_VOUCHER_ROW) {
+                emit(A_BUY, SHOP_VOUCHER_ROW, None, Some((v, None)));
+            }
         }
     }
     (out, Some(panel.next_margin()))

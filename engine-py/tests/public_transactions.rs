@@ -1,0 +1,194 @@
+#![cfg(feature = "shop-preview")]
+use balatro_engine::game::{
+    BlindState::{Defeated, Upcoming},
+    PackItem, PackState, State,
+};
+use balatro_engine::item_gen::shop_voucher_card;
+use balatro_env::core::{Action, EnvConfig, EnvCore};
+use balatro_env::{
+    preview_v3::{market, packed_v32},
+    spec::*,
+    whatif,
+};
+
+fn shop(js: &[&str], offers: &[&str], boss: &str) -> EnvCore {
+    let mut e = EnvCore::new(EnvConfig::default().with_obs_version(5));
+    e.reset("AX000001");
+    e.build_shop_rung(
+        &js.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
+        &[],
+        &offers.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
+        8,
+        50.,
+        boss,
+        1,
+    )
+    .unwrap();
+    e
+}
+
+#[test]
+fn public_boss_counters_keep_the_big_blind_target_and_hide_future_boss() {
+    let mut e = shop(&[], &["j_chicot", "j_luchador"], "bl_flint");
+    e.game.blind_states = [Defeated, Upcoming, Upcoming];
+    let rows = market(&e);
+    println!("small shop Flint {rows:?}");
+    assert!(rows[0][3] > 1. && rows[1][3] > 1.);
+    let target = (1. + e.game.blind_requirements().chips[1]).log2();
+    assert!((f64::from(rows[0][6] - rows[0][7]) - target).abs() < 1e-5);
+    e.game.shop.as_mut().unwrap().jokers[1].eternal = true;
+    assert_eq!(market(&e)[1][3], 0.);
+    e.game.shop.as_mut().unwrap().jokers[1].eternal = false;
+    e.game.boss = "bl_wall".into();
+    let wall = market(&e);
+    assert!(wall[0][14] > 0.99 && wall[1][14] > 0.99);
+    e.game.blind_states = [Upcoming; 3];
+    let hidden = packed_v32(&e);
+    for seed in 0..64 {
+        let mut w = whatif::world(&e, seed);
+        w.game.boss = ["bl_flint", "bl_plant", "bl_wall", "bl_water"][seed as usize % 4].into();
+        assert_eq!(packed_v32(&w), hidden);
+    }
+}
+
+#[test]
+fn live_sales_restore_debuffed_kings_without_revealing_acorn() {
+    for boss in ["bl_final_leaf", "bl_plant", "bl_final_acorn", "bl_house"] {
+        let mut e = shop(&["j_baron", "j_mime", "j_luchador", "j_joker"], &[], boss);
+        e.game.deck.cards.truncate(24);
+        for c in &mut e.game.deck.cards {
+            c.id = 13;
+            c.enhancement = balatro_engine::card::Enhancement::Steel;
+        }
+        e.step(&Action::EndShop).unwrap();
+        e.step(&Action::SelectBlind).unwrap();
+        let rows = market(&e);
+        if matches!(boss, "bl_final_acorn" | "bl_house") {
+            assert!(rows.is_empty());
+            continue;
+        }
+        assert_eq!(e.game.hand.len(), 8);
+        assert!(e.game.hand.iter().all(|c| c.debuff));
+        println!("{boss} {rows:?}");
+        let sell = |s: usize| {
+            rows.iter()
+                .find(|r| r[0] == A_SELL_JOKER as f32 && r[1] == s as f32)
+                .unwrap()[3]
+        };
+        assert!(sell(2) > 5.);
+        if boss == "bl_final_leaf" {
+            assert!(sell(3) > sell(0));
+        } else {
+            assert_eq!(rows.len(), 1);
+            let mut debuffed = e.clone();
+            debuffed.game.jokers[2].debuff = true;
+            assert!(market(&debuffed).is_empty());
+        }
+        for seed in 0..64 {
+            assert_eq!(market(&whatif::world(&e, seed)), rows);
+        }
+        let best = |env: &EnvCore| {
+            env.obs()
+                .sub_play
+                .chunks_exact(F_SUB_PLAY)
+                .map(|r| r[SP_L_SCORE] * 16.)
+                .fold(0., f32::max)
+        };
+        let before = best(&e);
+        e.step(&Action::SellJoker(2)).unwrap();
+        assert!((best(&e) - before - sell(2)).abs() < 1e-4);
+        assert!(e.game.hand.iter().all(|c| !c.debuff));
+        assert!(market(&e).is_empty());
+    }
+}
+
+#[test]
+fn main_voucher_is_not_pack_zero() {
+    for key in [
+        "v_observatory",
+        "v_grabber",
+        "v_nacho_tong",
+        "v_wasteful",
+        "v_recyclomancy",
+    ] {
+        let mut e = shop(&[], &[], "bl_wall");
+        let voucher = shop_voucher_card(&mut e.game.item_ctx, key);
+        e.game.shop.as_mut().unwrap().voucher = Some(voucher);
+        e.validate(&Action::Buy(SHOP_VOUCHER_ROW)).unwrap();
+        let row = market(&e)[0];
+        assert_eq!(row[..3], [8., 6., -1.]);
+        assert_eq!(row[3], 0.);
+        let packed = packed_v32(&e);
+        assert_eq!(packed[11 * 25 * 13], 8.);
+        assert_eq!(packed[6 * 25 * 13], 0.);
+        let mut bought = e.clone();
+        bought.step(&Action::Buy(SHOP_VOUCHER_ROW)).unwrap();
+        assert_eq!(row[10], bought.game.dollars as f32);
+        assert!(market(&bought).is_empty());
+        let after = packed_v32(&bought);
+        assert!((after[balatro_env::preview_v3::WIDTH + 1] - row[7]).abs() < 1e-5);
+        if key == "v_observatory" {
+            e.set_consumables(&vec!["c_pluto".into(); 3]).unwrap();
+            e.set_hand_levels(&[("High Card".into(), 50)]).unwrap();
+            let r = market(&e)[0];
+            println!("Observatory {r:?}");
+            assert!(r[3] > 1.5);
+        }
+    }
+}
+
+#[test]
+fn econ_tarot_price_precedes_use_and_storage_does_not_pay() {
+    for key in ["c_hermit", "c_temperance"] {
+        for cash in [7., 100.] {
+            let mut e = shop(&["j_joker", "j_bull"], &["j_joker"], "bl_wall");
+            e.game.dollars = cash;
+            if cash > 50. {
+                e.game.joker_meta[0].extra_value = 60.;
+            }
+            let c = &mut e.game.shop.as_mut().unwrap().jokers[0];
+            c.center_key = key.into();
+            c.cost = 3;
+            let card = c.clone();
+            let mut pack = e.clone();
+            pack.game.state = State::PackOpen;
+            pack.game.pack = Some(PackState {
+                key: "p_arcana_normal_1".into(),
+                kind: "Arcana",
+                choices_left: 1,
+                cards: vec![PackItem { card, seal: None }],
+                hand_dealt: true,
+                interrupt: State::Shop,
+            });
+            let mut use_c = e.clone();
+            use_c.set_consumables(&[key.into()]).unwrap();
+            for (mut env, action, verb) in [
+                (e, Action::BuyAndUse(0), A_BUY_AND_USE),
+                (pack, Action::PickPackCard(0, vec![]), A_PICK_PACK_CARD),
+                (use_c, Action::UseConsumable(0, vec![]), A_USE_CONSUMABLE),
+            ] {
+                let rows = market(&env);
+                assert!(!rows.iter().any(|r| r[0] == A_BUY as f32));
+                let row = rows.iter().find(|r| r[0] == verb as f32).unwrap();
+                if verb != A_USE_CONSUMABLE {
+                    let packed = packed_v32(&env);
+                    let start = if verb == A_PICK_PACK_CARD {
+                        6 * 25 * 13
+                    } else {
+                        0
+                    };
+                    assert_eq!(packed[start], verb as f32);
+                    assert_eq!(packed[start + 8], row[10]);
+                }
+                env.step(&action).unwrap();
+                assert_eq!(row[10], env.game.dollars as f32);
+                if cash > 50. {
+                    assert_eq!(
+                        env.game.dollars - cash + if verb == A_BUY_AND_USE { 3. } else { 0. },
+                        if key == "c_hermit" { 20. } else { 50. }
+                    );
+                }
+            }
+        }
+    }
+}

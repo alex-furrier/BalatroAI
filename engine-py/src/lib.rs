@@ -2567,8 +2567,9 @@ impl BalatroVecEnv {
 
     #[cfg(feature = "shop-preview")]
     fn edit_preview_v31<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, numpy::PyArray2<f32>>> {
-        let rows = py.allow_threads(|| self.core.preview_rows(edits::packed));
-        Ok(numpy::PyArray2::from_vec2(py, &rows)?)
+        // v3.2.1 abstains. Allocate the owned zero surface directly: no lane
+        // dispatch, target enumeration or intermediate per-lane buffers.
+        Ok(numpy::PyArray2::zeros(py, [self.core.n(), edits::WIDTH], false))
     }
 
     #[cfg(feature = "shop-preview")]

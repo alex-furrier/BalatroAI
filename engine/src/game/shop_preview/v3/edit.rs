@@ -46,7 +46,7 @@ impl Probe {
         Some(Self::from_board(b))
     }
 
-    pub(super) fn from_board(board: Game) -> Self {
+    fn from_board(board: Game) -> Self {
         Self {
             before: score(&board),
             board,
@@ -77,38 +77,5 @@ impl Probe {
             b.hand.iter().find(|c| c.sort_id == id).copied()
         });
         Some((score(&b) - self.before, post))
-    }
-
-    pub(super) fn best(&self, key: &str, shelf: bool) -> Option<f64> {
-        let n = self.board.hand.len();
-        let (max, min) = crate::consumables::highlight_limits(key)?;
-        let mut best = None;
-        let mut try_path = |targets: &[usize]| {
-            if let Some((d, _)) = self.apply(key, targets) {
-                best = Some(best.map_or(d, |v: f64| v.max(d)));
-            }
-        };
-        for i in 0..n {
-            if min == 1 {
-                try_path(&[i]);
-            }
-            if max == 2 {
-                // No real hand at a shelf. Cover both directions of adjacent
-                // pairs in each public sample rather than inventing a target.
-                if shelf {
-                    if n > 1 && min == 2 {
-                        try_path(&[i, (i + 1) % n]);
-                        try_path(&[(i + 1) % n, i]);
-                    }
-                } else {
-                    for j in 0..n {
-                        if i < j || (min == 2 && i > j) {
-                            try_path(&[i, j]);
-                        }
-                    }
-                }
-            }
-        }
-        best
     }
 }

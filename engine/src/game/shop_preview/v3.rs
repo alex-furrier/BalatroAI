@@ -11,6 +11,8 @@ use crate::scoring::BossState;
 
 mod draw;
 pub mod edit;
+mod sale;
+pub use sale::boss_sales;
 const K: usize = 8;
 const WIDTH: usize = 12;
 
@@ -263,16 +265,36 @@ fn scores(
 }
 
 fn upkeep(g: &Game) -> (f64, f64) {
+    upkeep_at(g, g.dollars)
+}
+
+fn upkeep_at(g: &Game, cash: f64) -> (f64, f64) {
     let rent = 3. * g.jokers.iter().filter(|j| j.rental).count() as f64;
     let interest = if g.no_interest {
         0.
     } else {
         g.interest_amount
-            * ((g.dollars - rent).max(0.) / 5.)
+            * ((cash - rent).max(0.) / 5.)
                 .floor()
                 .min(g.interest_cap / 5.)
     };
     (rent, interest)
+}
+
+/// Posted cash, interest change and rent for a deterministic use, not storage.
+pub fn cash_use(g: &Game, key: &str, price: f64) -> Option<[f32; 3]> {
+    let paid = g.dollars - price;
+    let payout = match key {
+        "c_hermit" => paid.clamp(0., 20.),
+        "c_temperance" => (0..g.joker_meta.len().min(g.jokers.len()))
+            .map(|i| g.joker_sell_value(i))
+            .sum::<f64>()
+            .min(50.),
+        _ => return None,
+    };
+    let cash = paid + payout;
+    let (rent, interest) = upkeep_at(g, cash);
+    Some([cash, interest - upkeep(g).1, rent].map(|v| v as f32))
 }
 
 pub struct Panel {
@@ -482,10 +504,16 @@ impl Panel {
         (self.base.iter().map(Scores::best).sum::<f64>() / K as f64 - self.targets[0]) as f32
     }
 
-    fn evaluate(&self, mut g: Game) -> Vec<Scores> {
-        if g.blind_on_deck == BlindKind::Boss && !g.boss.is_empty() {
+    fn evaluate(&self, g: Game) -> Vec<Scores> {
+        self.evaluate_boss(g, false)
+    }
+
+    fn evaluate_boss(&self, mut g: Game, sacrifice: bool) -> Vec<Scores> {
+        // The public ante boss conditions the scoring sample even when Big
+        // is next. The margin denominator remains the actual next requirement.
+        if !g.boss.is_empty() {
             let mut boss = BossState::new(&g.boss);
-            boss.disabled = g.has_joker("j_chicot");
+            boss.disabled = g.has_joker("j_chicot") || sacrifice;
             if !boss.disabled {
                 match g.boss.as_str() {
                     "bl_needle" => g.hands_left = 1,
@@ -544,6 +572,11 @@ impl Panel {
         pick: bool,
         moves: bool,
     ) -> Option<[f32; WIDTH]> {
+        // The singleton edit diagnostic can invert the best-play delta. Abstain
+        // before cloning or scoring either a shelf purchase or a pack pick.
+        if offer.is_some_and(|(card, _)| edit::supported(&card.center_key)) {
+            return None;
+        }
         let mut b = self.board.clone();
         if let Some(j) = sold
             && !b.sell_joker(j)
@@ -566,40 +599,29 @@ impl Panel {
                         return None;
                     }
                     let mut item = card.clone();
-                    item.seq = b.jokers.len() as u64 + 1;
+                    item.seq = self.board.jokers.len() as u64 + 1;
                     b.add_joker_from_gencard(&item);
                     let j = b.jokers.last()?;
                     if j.perishable {
                         life = j.perish_tally;
                     }
                 }
+                Some("Voucher")
+                    if !pick
+                        && matches!(
+                            key,
+                            "v_observatory"
+                                | "v_grabber"
+                                | "v_nacho_tong"
+                                | "v_wasteful"
+                                | "v_recyclomancy"
+                        ) =>
+                {
+                    b.item_ctx.used_vouchers.insert(key.to_owned());
+                    b.apply_voucher(key);
+                }
                 Some("Planet") => {
                     b.apply_consumable_use(key, &[]);
-                }
-                _ if edit::supported(key) => {
-                    b.dollars -= price;
-                    let mut delta = [0.; K];
-                    if pick {
-                        if b.hand.is_empty() || b.hand.len() > 32 {
-                            return None;
-                        }
-                        delta.fill(edit::Probe::from_board(b.clone()).best(key, false)?);
-                    } else {
-                        for (d, hand) in delta.iter_mut().zip(deals(&b.deck.cards, self.seed)) {
-                            let mut sample = b.clone();
-                            sample
-                                .deck
-                                .cards
-                                .retain(|c| !hand.iter().any(|h| h.sort_id == c.sort_id));
-                            sample.hand = hand;
-                            *d = edit::Probe::from_board(sample)
-                                .best(key, true)
-                                .unwrap_or(0.);
-                        }
-                    }
-                    let abs = self.base.iter().map(Scores::best).sum::<f64>() / K as f64;
-                    let gain = delta.iter().copied().fold(0., f64::max);
-                    return Some(self.moments(&b, delta, abs, gain, 0));
                 }
                 _ if card.front_key.is_some() => {
                     let c = b.materialize_playing_card(card, seal);
@@ -620,10 +642,27 @@ impl Panel {
         if bought || sold.is_some() {
             self.place(&mut b, bought);
         }
-        let mut after = self.evaluate(b.clone());
+        // Luchador's counterplay is the option to sell it at the revealed
+        // boss, not a passive disable. Keep posted cash at the purchase price.
+        let sacrifice = !b.boss.is_empty()
+            && !b.has_joker("j_chicot")
+            && offer.is_some_and(|(c, _)| c.center_key == "j_luchador" && !c.eternal);
+        let mut projected = b.clone();
+        if sacrifice {
+            let i = projected.jokers.iter().position(|j| {
+                j.sort_id == self.board.jokers.len() as u64 + 1
+                    && j.kind.key() == "j_luchador"
+                    && !j.debuff
+                    && !j.eternal
+            })?;
+            if !projected.sell_joker(i) || projected.rng.preview_draws() != 0 {
+                return None;
+            }
+        }
+        let mut after = self.evaluate_boss(projected, sacrifice);
         // A purchase resets the consecutive move budget. Keep the no-move
         // board plus only boards reachable by one legal copier reposition.
-        if moves && offer.is_some() {
+        if moves && offer.is_some() && !sacrifice {
             for from in 0..b.jokers.len() {
                 if !matches!(b.jokers[from].kind.key(), "j_blueprint" | "j_brainstorm") {
                     continue;
@@ -666,6 +705,15 @@ impl Panel {
                     gain = gain.max(y - x);
                 }
             }
+        }
+        // Wall/Vessel relief changes the threshold, not the hand score.
+        if !self.board.has_joker("j_chicot") && (sacrifice || b.has_joker("j_chicot")) {
+            let relief: f64 = match b.boss.as_str() {
+                "bl_wall" => 2.,
+                "bl_final_vessel" => 3.,
+                _ => 1.,
+            };
+            gain = gain.max(relief.log2());
         }
         Some(self.moments(&b, delta, abs, gain, life))
     }

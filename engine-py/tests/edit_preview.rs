@@ -69,12 +69,7 @@ fn visible_edit_paths_match_real_ordered_steps() {
                 assert_eq!(r[o + 6..o + 12], post.map_or([0.; 6], facts), "{key} {r:?}");
             }
         }
-        let p = edits::packed(&e);
-        for slot in p[..24].chunks_exact(6) {
-            if matches!(key, "c_strength" | "c_hanged_man") {
-                assert_eq!(slot[2..4], slot[4..6]);
-            }
-        }
+        assert_eq!(edits::packed(&e), vec![0.; 4032]);
     }
 }
 
@@ -105,9 +100,11 @@ fn two_card_death_preserves_roles_and_identical_copy_is_zero() {
     for r in rows {
         let d = r[4];
         assert!(if r[5] == 2. { d > 2. } else { d < -2. }, "{r:?}");
-        let packed = edits::packed(&e);
-        assert_eq!(packed[r[2] as usize * 6 + 3], d);
-        assert_eq!(packed[r[3] as usize * 6 + 5], d);
+        e.validate(&Action::UseConsumable(
+            0,
+            vec![r[2] as usize, r[3] as usize],
+        ))
+        .unwrap();
     }
     let id = e.game.hand[1].sort_id;
     e.game.hand[1] = e.game.hand[0];
@@ -116,7 +113,7 @@ fn two_card_death_preserves_roles_and_identical_copy_is_zero() {
 }
 
 #[test]
-fn pack_offers_use_the_visible_hand_and_the_pick_axis() {
+fn pack_edits_are_legal_and_diagnostic_only() {
     let mut e = hand("c_strength");
     let visible = e.game.hand.clone();
     e.build_shop_rung(&[], &[], &["j_duo".into()], 3, 50., "bl_wall", 1)
@@ -139,9 +136,115 @@ fn pack_offers_use_the_visible_hand_and_the_pick_axis() {
         .filter(|r| r[0] == A_PICK_PACK_CARD as f32)
         .collect();
     assert_eq!(picks.len(), 12);
-    let best = picks.iter().map(|r| r[4]).fold(f32::NEG_INFINITY, f32::max);
-    let market = preview_v3::market(&e);
-    assert_eq!(market[0][0], A_PICK_PACK_CARD as f32);
-    assert_eq!(market[0][3], best);
-    assert!(edits::packed(&e)[16 * 32 * 6..].iter().any(|&x| x != 0.));
+    for key in [
+        "c_death",
+        "c_strength",
+        "c_chariot",
+        "c_deja_vu",
+        "c_hanged_man",
+    ] {
+        e.game.pack.as_mut().unwrap().cards[0].card.center_key = key.into();
+        let targets = if key == "c_death" {
+            vec![1, 0]
+        } else {
+            vec![0]
+        };
+        e.validate(&Action::PickPackCard(0, targets)).unwrap();
+        assert!(preview_v3::market(&e).is_empty(), "{key}");
+        assert!(preview_v3::packed_v32(&e)[..preview_v3::MARKET_SIZE]
+            .iter()
+            .all(|&v| v == 0.));
+        assert_eq!(edits::packed(&e), vec![0.; 4032]);
+    }
+}
+
+fn best(e: &EnvCore) -> f32 {
+    use balatro_env::spec::{F_SUB_PLAY, SP_L_SCORE};
+    e.obs()
+        .sub_play
+        .chunks_exact(F_SUB_PLAY)
+        .map(|r| 16. * r[SP_L_SCORE])
+        .fold(0., f32::max)
+}
+
+#[test]
+fn singleton_edit_scores_do_not_predict_the_best_play() {
+    let quads = [13, 13, 13, 12, 8, 6, 4, 2];
+    let straight = [13, 12, 9, 6, 5, 4, 3, 2];
+    let mut exposed = false;
+    for (key, ranks, suits, level, targets, expected) in [
+        (
+            "c_strength",
+            quads,
+            "01320321",
+            ("Four of a Kind", 10),
+            vec![3],
+            6.1191,
+        ),
+        (
+            "c_strength",
+            quads,
+            "01320321",
+            ("Four of a Kind", 10),
+            vec![0],
+            -1.5691,
+        ),
+        (
+            "c_hanged_man",
+            straight,
+            "32101320",
+            ("Straight", 8),
+            vec![6, 7],
+            -8.66645,
+        ),
+    ] {
+        let mut e = EnvCore::new(EnvConfig::default().with_obs_version(5));
+        e.reset("TEST0012");
+        e.build_boss_round("bl_wall", 8).unwrap();
+        let cards: Vec<_> = ranks
+            .into_iter()
+            .zip(suits.bytes())
+            .map(|(rank, s)| {
+                (
+                    rank,
+                    "none".into(),
+                    ["s", "h", "c", "d"][(s - b'0') as usize].into(),
+                )
+            })
+            .collect();
+        e.build_hand_rung(
+            &[],
+            &cards,
+            &[key.into()],
+            &[(level.0.into(), level.1)],
+            None,
+            Some(2000.),
+            0,
+        )
+        .unwrap();
+        let before = best(&e);
+        let proxy = edits::rows(&e)
+            .into_iter()
+            .find(|r| {
+                r[2] == targets[0] as f32 && r[3] == targets.get(1).map_or(-1., |&i| i as f32)
+            })
+            .unwrap()[4];
+        exposed |= edits::packed(&e).iter().any(|&v| v != 0.);
+        e.step(&Action::UseConsumable(0, targets.clone())).unwrap();
+        let after = best(&e);
+        println!(
+            "{key} {targets:?}: diagnostic {proxy}, best delta {}",
+            after - before
+        );
+        assert!((after - before - expected).abs() < 0.001);
+        assert!(if expected > 0. {
+            proxy == 0.
+        } else {
+            proxy > 0.
+        });
+        if key == "c_hanged_man" {
+            assert!(before >= 2001f32.log2() && after < 2001f32.log2());
+        }
+    }
+    assert!(!exposed, "singleton claims reached the packed actor");
 }

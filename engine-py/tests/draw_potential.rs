@@ -63,7 +63,7 @@ fn leveled_pair_does_not_hide_reachable_draws() {
 }
 
 #[test]
-fn targeted_shelf_offers_have_public_responses() {
+fn targeted_shelf_offers_stay_legal_but_have_no_actor_response() {
     let mut e = shop();
     let s = e.game.shop.as_mut().unwrap();
     for (c, key) in s.jokers.iter_mut().zip([
@@ -77,16 +77,19 @@ fn targeted_shelf_offers_have_public_responses() {
         c.cost = 3;
     }
     let offered = balatro_env::preview_v3::market(&e);
-    assert_eq!(offered.len(), 6);
-    assert!(offered[..5].iter().all(|r| r[0] == 8. && r[2] == -1.));
+    for slot in 0..5 {
+        e.validate(&balatro_env::core::Action::Buy(slot)).unwrap();
+    }
+    assert_eq!(offered.len(), 1);
+    assert_eq!(&offered[0][..3], &[8., 5., -1.]); // unrelated Joker survives
     let panel = Panel::new(&e.game).unwrap();
     for c in &e.game.shop.as_ref().unwrap().jokers[..5] {
-        let r = panel
+        assert!(panel
             .response(None, Some((c, None)), false, false)
-            .expect(&c.center_key);
-        assert_eq!(r[7], 27.);
-        assert!(r.iter().all(|v| v.is_finite()));
+            .is_none());
     }
+    let packed = balatro_env::preview_v3::packed_v32(&e);
+    assert!(packed[..5 * 25 * 13].iter().all(|&v| v == 0.));
 }
 
 #[test]
