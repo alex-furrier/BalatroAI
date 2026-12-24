@@ -4,12 +4,15 @@ use balatro_engine::game::{
     PackItem, PackState, State,
 };
 use balatro_engine::item_gen::shop_voucher_card;
-use balatro_env::core::{Action, EnvConfig, EnvCore};
+use balatro_env::core::{Action, EnvConfig, EnvCore, UnlockMode};
+use balatro_env::subsets;
 use balatro_env::{
     preview_v3::{market, packed_v32},
     spec::*,
     whatif,
 };
+use std::sync::mpsc;
+use std::time::{Duration, Instant};
 
 fn shop(js: &[&str], offers: &[&str], boss: &str) -> EnvCore {
     let mut e = EnvCore::new(EnvConfig::default().with_obs_version(5));
@@ -100,6 +103,82 @@ fn live_sales_restore_debuffed_kings_without_revealing_acorn() {
         assert!(e.game.hand.iter().all(|c| !c.debuff));
         assert!(market(&e).is_empty());
     }
+}
+
+// Rank 2, lane 8, update 30 tick 156. Subsets are policy window indices.
+fn wall_before_luchador_sale() -> EnvCore {
+    use Action::*;
+    let mut cfg = EnvConfig::default().with_obs_version(5);
+    cfg.deck = 9;
+    cfg.stake = 1;
+    cfg.endless = true;
+    cfg.unlock_mode = UnlockMode::Random;
+    cfg.auto_order = true;
+    cfg.auto_card_order = true;
+    cfg.ordered_targets = true;
+    cfg.copier_phase_swap = true;
+    let mut e = EnvCore::new(cfg);
+    e.reset("1MKQ5P1K");
+    let play = |i: usize| Play(subsets::table()[i].to_vec());
+    #[rustfmt::skip]
+    let actions = [
+        SelectBlind, play(177), play(178), CashOut, Buy(0), EndShop,
+        SelectBlind, play(21), play(163), CashOut, Buy(0), OpenPack(0),
+        PickPackCard(1, vec![4, 2, 5]), EndShop,
+        SelectBlind, play(93), play(94), CashOut, Buy(1), EndShop,
+        SelectBlind, play(47), play(117), CashOut, Buy(0), Buy(0),
+        UseConsumable(1, vec![]), SellConsumable(0), EndShop,
+        SelectBlind, Discard(subsets::table()[172].to_vec()), play(3), play(137), play(172),
+        CashOut, Buy(1), EndShop,
+        SelectBlind, play(137), play(21), play(5), play(5), CashOut, OpenPack(1),
+        PickPackCard(1, vec![1, 2]), BuyAndUse(1), Buy(0), SellJoker(3), EndShop,
+        SelectBlind, play(162), play(36), play(182), CashOut, Buy(1), OpenPack(0),
+        PickPackCard(1, vec![5]), EndShop,
+        SelectBlind, play(197), CashOut, Buy(0), UseConsumable(0, vec![]),
+        OpenPack(0), PickPackCard(1, vec![]), EndShop,
+        SelectBlind, play(51),
+    ];
+    for action in actions {
+        e.step(&e.action_from_window(action)).unwrap();
+    }
+    assert_eq!(e.game.boss, "bl_wall");
+    assert_eq!(e.game.blind.as_ref().unwrap().chips, 8000.);
+    assert_eq!(e.game.chips, 5054.);
+    assert_eq!(e.game.jokers[2].kind.key(), "j_luchador");
+    e
+}
+
+#[test]
+fn boss_sale_preview_stops_before_round_settlement() {
+    let mut e = wall_before_luchador_sale();
+    let probe = e.clone();
+    let (tx, rx) = mpsc::channel();
+    std::thread::spawn(move || tx.send(packed_v32(&probe)).unwrap());
+    let rows = rx
+        .recv_timeout(Duration::from_secs(2))
+        .expect("Wall preview stalled");
+    let offset = (11 * 25 + 3) * 13;
+    assert_eq!(rows[offset], A_SELL_JOKER as f32);
+    assert_eq!(rows[offset + 5], rows[offset + 4]); // zero chips remaining
+    let mut times = Vec::new();
+    for seed in 0..64 {
+        let twin = whatif::world(&e, seed);
+        let start = Instant::now();
+        let actual = packed_v32(&twin);
+        times.push(start.elapsed());
+        assert_eq!(actual, rows);
+    }
+    if !cfg!(debug_assertions) {
+        times.sort_unstable();
+        assert!(
+            times[32] < Duration::from_millis(5),
+            "median {:?}",
+            times[32]
+        );
+    }
+    e.step(&Action::SellJoker(2)).unwrap();
+    assert_eq!(e.game.state, State::RoundEval);
+    assert_eq!(e.game.ante, 4);
 }
 
 #[test]

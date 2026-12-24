@@ -3482,7 +3482,11 @@ impl Game {
         // Debuff pass runs synchronously (blind.lua:407-412, disabled →
         // everything clears); the win-check event resolves after it.
         self.apply_blind_debuffs();
+        // A projected Luchador sale needs the reduced Wall/Vessel target,
+        // not round settlement: next-ante generation cannot resample with
+        // the preview RNG's fixed midpoint.
         if self.state == State::SelectingHand
+            && !self.rng.is_preview()
             && round_cleared(self.chips, self.blind.as_ref().unwrap().chips)
         {
             self.end_round();
