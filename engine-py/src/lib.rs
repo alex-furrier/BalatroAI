@@ -1107,18 +1107,18 @@ pub struct BalatroEnv {
 impl BalatroEnv {
     /// v2.1 little-endian market record, empty without eligible Joker offers.
     #[cfg(feature = "shop-preview")]
-    fn shop_preview_v21(&self) -> Vec<u8> {
-        shop_preview::market(&self.core)
+    fn shop_preview_v21(&self, py: Python<'_>) -> Vec<u8> {
+        py.allow_threads(|| shop_preview::market(&self.core))
     }
 
     #[cfg(feature = "shop-preview")]
-    fn shop_preview_v3(&self) -> Vec<[f32; 15]> {
-        preview_v3::market(&self.core)
+    fn shop_preview_v3(&self, py: Python<'_>) -> Vec<[f32; 15]> {
+        py.allow_threads(|| preview_v3::market(&self.core))
     }
 
     #[cfg(feature = "shop-preview")]
-    fn discard_preview_v3(&self) -> Vec<[f32; 20]> {
-        preview_v3::discards(&self.core)
+    fn discard_preview_v3(&self, py: Python<'_>) -> Vec<[f32; 20]> {
+        py.allow_threads(|| preview_v3::discards(&self.core))
     }
 
     /// Current public purchase responses, as in BalatroVecEnv.shop_preview().
@@ -2496,8 +2496,8 @@ impl BalatroVecEnv {
 
     /// One owned v2.1 bytes record per lane, including empty lanes.
     #[cfg(feature = "shop-preview")]
-    fn shop_preview_v21(&self) -> Vec<Vec<u8>> {
-        self.core.slots.iter().map(|s| shop_preview::market(&s.core)).collect()
+    fn shop_preview_v21(&self, py: Python<'_>) -> Vec<Vec<u8>> {
+        py.allow_threads(|| self.core.preview_rows(shop_preview::market))
     }
 
     #[cfg(feature = "shop-preview")]
