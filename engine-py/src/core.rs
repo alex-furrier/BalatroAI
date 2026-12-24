@@ -2216,7 +2216,7 @@ impl EnvCore {
     /// Is the consumable key usable right now with SOME target set?
     /// Returns (min_targets, max_targets); (0,0) = untargeted.
     /// `in_area` = the card sits in the inventory (its own slot frees up).
-    fn consumable_usable(&self, key: &str, in_area: bool) -> Option<(usize, usize)> {
+    pub(crate) fn consumable_usable(&self, key: &str, in_area: bool) -> Option<(usize, usize)> {
         let g = &self.game;
         let hand_n = self.hand_len();
         let jn = g.jokers.len();
@@ -3323,7 +3323,7 @@ impl EnvCore {
     }
 
     /// Concrete VALID target sets for a consumable (engine-accepted).
-    fn target_sets(&self, key: &str, bounds: [i32; 2]) -> Vec<Vec<usize>> {
+    pub(crate) fn target_sets(&self, key: &str, bounds: [i32; 2]) -> Vec<Vec<usize>> {
         let hand_n = self.hand_len();
         if bounds == [0, 0] {
             return vec![Vec::new()];

@@ -9,6 +9,8 @@ use crate::preview::{Prep, Scratch, Subset, base_subsets};
 use crate::rng::BalatroRng;
 use crate::scoring::BossState;
 
+mod draw;
+pub mod edit;
 const K: usize = 8;
 const WIDTH: usize = 12;
 
@@ -54,6 +56,15 @@ fn seed(g: &Game) -> u64 {
 }
 
 // SplitMix64, local to this request. Partial Fisher-Yates resets for each draw.
+fn offset(state: &mut u64, len: usize) -> usize {
+    *state = state.wrapping_add(0x9e3779b97f4a7c15);
+    let mut z = *state;
+    z = (z ^ (z >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94d049bb133111eb);
+    z ^= z >> 31;
+    ((z as u128 * len as u128) >> 64) as usize
+}
+
 fn deals(pool: &[Card], mut state: u64) -> Vec<Vec<Card>> {
     let n = pool.len().min(8);
     let mut idx: Vec<_> = (0..pool.len()).collect();
@@ -63,13 +74,7 @@ fn deals(pool: &[Card], mut state: u64) -> Vec<Vec<Card>> {
             *x = i;
         }
         for i in 0..n {
-            state = state.wrapping_add(0x9e3779b97f4a7c15);
-            let mut z = state;
-            z = (z ^ (z >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
-            z = (z ^ (z >> 27)).wrapping_mul(0x94d049bb133111eb);
-            z ^= z >> 31;
-            let offset = ((z as u128 * (pool.len() - i) as u128) >> 64) as usize;
-            idx.swap(i, i + offset);
+            idx.swap(i, i + offset(&mut state, pool.len() - i));
         }
         let mut hand: Vec<_> = idx[..n].iter().map(|&i| pool[i]).collect();
         crate::deck::sort_hand_desc(&mut hand);
@@ -171,23 +176,88 @@ fn shortlist(hand: &[Card], contexts: &[EvalContext], rules: &Kickers) -> Vec<Su
         .collect()
 }
 
-fn scores(g: &Game, hands: &[Vec<Card>], lists: &[Vec<Subset>]) -> Vec<Vec<f64>> {
+struct Scores {
+    plays: Vec<f64>,
+    conditional: Vec<f64>,
+    quad: Option<(f64, f64)>,
+}
+impl Scores {
+    fn best(&self) -> f64 {
+        let best = self.plays.iter().copied().fold(0., f64::max);
+        match self.quad {
+            Some((p, score)) => best + p * (score - best).max(0.),
+            None => best,
+        }
+    }
+}
+
+fn scores(
+    g: &Game,
+    hands: &[Vec<Card>],
+    lists: &[Vec<Subset>],
+    paths: &[Vec<draw::Path>],
+    seed: u64,
+) -> Vec<Scores> {
     let mut prep = Prep::new(g, None);
     prep.actions = false;
     // The sampled hand still counts towards enhancement tallies, not the draw pile.
     prep.globals.deck_count -= hands[0].len();
     let mut scratch = Scratch::new(&prep.levels);
     let mut rng = BalatroRng::new_preview();
+    let deck_count = prep.globals.deck_count;
     hands
         .iter()
         .zip(lists)
-        .map(|(hand, list)| {
-            list.iter()
-                .map(|sub| {
-                    let p = prep.run_on(hand, &mut scratch, &mut rng, sub, 0);
-                    (1. + p.score).log2()
-                })
-                .collect()
+        .enumerate()
+        .map(|(i, (hand, list))| {
+            prep.discards_left = g.discards_left;
+            prep.globals.discards_left = g.discards_left;
+            prep.globals.discards_used = g.discards_used;
+            prep.globals.deck_count = deck_count;
+            let mut plays = Vec::with_capacity(list.len() + 6);
+            for sub in list {
+                let p = prep.run_on(hand, &mut scratch, &mut rng, sub, 0);
+                plays.push((1. + p.score).log2());
+            }
+            let mut conditional = Vec::new();
+            let mut quad = None;
+            for path in &paths[i] {
+                if path.spent > g.discards_left {
+                    continue;
+                }
+                let cards = path.hand.map(|j| g.deck.cards[j]);
+                prep.discards_left = g.discards_left - path.spent;
+                prep.globals.discards_left = prep.discards_left;
+                prep.globals.discards_used = g.discards_used + path.spent;
+                prep.globals.deck_count = deck_count - path.drawn;
+                let p = prep.run_on(&cards, &mut scratch, &mut rng, &path.play, 0);
+                let score = (1. + p.score).log2();
+                if let Some(prob) = path.quad_chance {
+                    quad = Some((prob[g.discards_left.min(2) as usize - 1], score));
+                }
+                if path.conditional {
+                    conditional.push(score);
+                } else {
+                    plays.push(score);
+                }
+                // A luck-dependent draw also gets a paired, public-seeded opportunity
+                // probe. Never fold a lucky outcome into the ordinary score moments.
+                let witness = if p.luck_dependent {
+                    let mut local = BalatroRng::new(&format!("{seed}:{i}"));
+                    (1. + prep
+                        .run_on(&cards, &mut scratch, &mut local, &path.play, 0)
+                        .score)
+                        .log2()
+                } else {
+                    score
+                };
+                conditional.push(witness);
+            }
+            Scores {
+                plays,
+                conditional,
+                quad,
+            }
         })
         .collect()
 }
@@ -207,7 +277,8 @@ fn upkeep(g: &Game) -> (f64, f64) {
 
 pub struct Panel {
     board: Game,
-    base: Vec<Vec<f64>>,
+    base: Vec<Scores>,
+    paths: Vec<Vec<draw::Path>>,
     lists: Vec<Vec<Subset>>,
     seed: u64,
     targets: [f64; 3],
@@ -216,6 +287,9 @@ pub struct Panel {
 impl Panel {
     pub fn new(g: &Game) -> Option<Self> {
         let mut b = ReferenceBoard::public_board(g)?;
+        for (card, visible) in b.hand.iter_mut().zip(&g.hand) {
+            card.perma_bonus = visible.perma_bonus;
+        }
         b.deck.cards = g
             .deck
             .cards
@@ -296,11 +370,18 @@ impl Panel {
             four: possible("j_square"),
             five: b.boss == "bl_psychic",
         };
-        let lists = deals(&b.deck.cards, seed)
+        let hands = deals(&b.deck.cards, seed);
+        let paths = hands
+            .iter()
+            .enumerate()
+            .map(|(i, h)| draw::paths(&b.deck.cards, h, seed ^ i as u64))
+            .collect();
+        let lists = hands
             .iter()
             .map(|h| shortlist(h, &contexts, &rules))
             .collect();
         let mut panel = Self {
+            paths,
             lists,
             board: b,
             base: vec![],
@@ -311,7 +392,7 @@ impl Panel {
         Some(panel)
     }
 
-    fn evaluate(&self, mut g: Game) -> Vec<Vec<f64>> {
+    fn evaluate(&self, mut g: Game) -> Vec<Scores> {
         if g.blind_on_deck == BlindKind::Boss && !g.boss.is_empty() {
             let mut boss = BossState::new(&g.boss);
             boss.disabled = g.has_joker("j_chicot");
@@ -332,6 +413,9 @@ impl Panel {
             });
             g.debuff_playing_cards();
         }
+        if g.has_joker("j_burglar") {
+            g.discards_left = 0;
+        }
         let hands = deals(&g.deck.cards, self.seed);
         if g.deck.cards.len() != self.board.deck.cards.len() {
             let lists: Vec<_> = hands
@@ -350,9 +434,14 @@ impl Panel {
                     )
                 })
                 .collect();
-            scores(&g, &hands, &lists)
+            let paths: Vec<_> = hands
+                .iter()
+                .enumerate()
+                .map(|(i, h)| draw::paths(&g.deck.cards, h, self.seed ^ i as u64))
+                .collect();
+            scores(&g, &hands, &lists, &paths, self.seed)
         } else {
-            scores(&g, &hands, &self.lists)
+            scores(&g, &hands, &self.lists, &self.paths, self.seed)
         }
     }
 
@@ -397,9 +486,36 @@ impl Panel {
                 Some("Planet") => {
                     b.apply_consumable_use(key, &[]);
                 }
+                _ if edit::supported(key) => {
+                    b.dollars -= price;
+                    let mut delta = [0.; K];
+                    if pick {
+                        if b.hand.is_empty() || b.hand.len() > 32 {
+                            return None;
+                        }
+                        delta.fill(edit::Probe::from_board(b.clone()).best(key, false)?);
+                    } else {
+                        for (d, hand) in delta.iter_mut().zip(deals(&b.deck.cards, self.seed)) {
+                            let mut sample = b.clone();
+                            sample
+                                .deck
+                                .cards
+                                .retain(|c| !hand.iter().any(|h| h.sort_id == c.sort_id));
+                            sample.hand = hand;
+                            *d = edit::Probe::from_board(sample)
+                                .best(key, true)
+                                .unwrap_or(0.);
+                        }
+                    }
+                    let abs = self.base.iter().map(Scores::best).sum::<f64>() / K as f64;
+                    let gain = delta.iter().copied().fold(0., f64::max);
+                    return Some(self.moments(&b, delta, abs, gain, 0));
+                }
                 _ if card.front_key.is_some() => {
                     let c = b.materialize_playing_card(card, seal);
-                    b.deck.cards.push(public_card(&c));
+                    let mut public = public_card(&c);
+                    public.sort_id = b.deck.cards.len() as u64 + 1;
+                    b.deck.cards.push(public);
                     b.dispatch_playing_card_added(1);
                     added_card = true;
                 }
@@ -423,12 +539,18 @@ impl Panel {
                     if !reordered.move_joker(from, to) {
                         continue;
                     }
-                    for (a, other) in after
-                        .iter_mut()
-                        .flatten()
-                        .zip(self.evaluate(reordered).into_iter().flatten())
-                    {
-                        *a = a.max(other);
+                    for (a, other) in after.iter_mut().zip(self.evaluate(reordered)) {
+                        if let (Some((_, v)), Some((_, w))) = (&mut a.quad, other.quad) {
+                            *v = v.max(w);
+                        }
+                        for (v, w) in a
+                            .plays
+                            .iter_mut()
+                            .zip(other.plays)
+                            .chain(a.conditional.iter_mut().zip(other.conditional))
+                        {
+                            *v = v.max(w);
+                        }
                     }
                 }
             }
@@ -437,35 +559,49 @@ impl Panel {
         let mut abs = 0.;
         let mut gain = 0f64;
         for (i, (a, z)) in self.base.iter().zip(&after).enumerate() {
-            let best = z.iter().copied().fold(0., f64::max);
+            let best = z.best();
             abs += best / K as f64;
-            delta[i] = best - a.iter().copied().fold(0., f64::max);
+            delta[i] = best - a.best();
             if !added_card {
-                for (x, y) in a.iter().zip(z) {
+                for (x, y) in a
+                    .plays
+                    .iter()
+                    .zip(&z.plays)
+                    .chain(a.conditional.iter().zip(&z.conditional))
+                {
                     gain = gain.max(y - x);
                 }
             }
         }
+        Some(self.moments(&b, delta, abs, gain, life))
+    }
+
+    fn moments(
+        &self,
+        b: &Game,
+        mut delta: [f64; K],
+        abs: f64,
+        gain: f64,
+        life: u32,
+    ) -> [f32; WIDTH] {
         let tail = (K - 1) as f64 * 0.1;
         delta.sort_by(f64::total_cmp);
-        let (rent, interest) = upkeep(&b);
+        let (rent, interest) = upkeep(b);
         let [next, a8, a12] = self.targets.map(|t| abs - t);
-        Some(
-            [
-                delta.iter().sum::<f64>() / K as f64,
-                delta[0] * (1. - tail) + delta[1] * tail,
-                delta[K - 2] * tail + delta[K - 1] * (1. - tail),
-                abs,
-                next,
-                a8,
-                a12,
-                b.dollars,
-                interest - upkeep(&self.board).1,
-                rent,
-                life as f64,
-                gain,
-            ]
-            .map(|x| x as f32),
-        )
+        [
+            delta.iter().sum::<f64>() / K as f64,
+            delta[0] * (1. - tail) + delta[1] * tail,
+            delta[K - 2] * tail + delta[K - 1] * (1. - tail),
+            abs,
+            next,
+            a8,
+            a12,
+            b.dollars,
+            interest - upkeep(&self.board).1,
+            rent,
+            life as f64,
+            gain,
+        ]
+        .map(|x| x as f32)
     }
 }

@@ -23,7 +23,9 @@ pub mod packed;
 #[cfg(feature = "shop-preview")]
 pub mod shop_preview;
 #[cfg(feature = "shop-preview")]
-mod preview_v3;
+pub mod preview_v3;
+#[cfg(feature = "shop-preview")]
+pub mod edits;
 #[cfg(feature = "tier-c")]
 pub mod history;
 #[cfg(feature = "tier-c")]
@@ -1114,6 +1116,16 @@ impl BalatroEnv {
     #[cfg(feature = "shop-preview")]
     fn shop_preview_v3(&self, py: Python<'_>) -> Vec<[f32; 15]> {
         py.allow_threads(|| preview_v3::market(&self.core))
+    }
+
+    #[cfg(feature = "shop-preview")]
+    fn consumable_preview_v3(&self, py: Python<'_>) -> Vec<[f32; 29]> {
+        py.allow_threads(|| edits::rows(&self.core))
+    }
+
+    #[cfg(feature = "shop-preview")]
+    fn edit_preview_v31(&self, py: Python<'_>) -> Vec<f32> {
+        py.allow_threads(|| edits::packed(&self.core))
     }
 
     #[cfg(feature = "shop-preview")]
@@ -2503,6 +2515,17 @@ impl BalatroVecEnv {
     #[cfg(feature = "shop-preview")]
     fn shop_preview_v3(&self, py: Python<'_>) -> Vec<Vec<[f32; 15]>> {
         py.allow_threads(|| self.core.preview_rows(preview_v3::market))
+    }
+
+    #[cfg(feature = "shop-preview")]
+    fn consumable_preview_v3(&self, py: Python<'_>) -> Vec<Vec<[f32; 29]>> {
+        py.allow_threads(|| self.core.preview_rows(edits::rows))
+    }
+
+    #[cfg(feature = "shop-preview")]
+    fn edit_preview_v31<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, numpy::PyArray2<f32>>> {
+        let rows = py.allow_threads(|| self.core.preview_rows(edits::packed));
+        Ok(numpy::PyArray2::from_vec2(py, &rows)?)
     }
 
     #[cfg(feature = "shop-preview")]

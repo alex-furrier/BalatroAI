@@ -85,8 +85,12 @@ impl ReferenceBoard {
     }
 
     fn public_board(g: &Game) -> Option<Game> {
-        if !matches!(g.state, State::Shop | State::PackOpen)
-            || g.challenge.is_some()
+        if !matches!(g.state, State::Shop | State::PackOpen) { return None; }
+        Self::visible_board(g)
+    }
+
+    fn visible_board(g: &Game) -> Option<Game> {
+        if g.challenge.is_some()
             || g.blind
                 .as_ref()
                 .and_then(|b| b.boss.as_ref())

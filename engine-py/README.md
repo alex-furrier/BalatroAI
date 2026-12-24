@@ -945,6 +945,41 @@ playing another game than evalkit does. The benchmark scripts that hard-code
 Regenerating the oracle fixtures: `BALATRO_SRC=<.../vendor/balatro_src/> sh tools/rev5_parity/regen.sh`
 (about 4 minutes; `rev5_vectors.tsv` and `rev5_play_vectors.tsv`).
 
+### Optional v3.1 public previews (`shop-preview` + `public-firewall`)
+
+`shop_preview_v3()` keeps the 15-float row and `preview_v3()` keeps its packed
+width. Each of eight public, paired opening samples now also tries holding a
+rank, suit or straight run for up to two five-card discards. The budget comes
+from the next round's reset count (zero under active Water or Burglar). This
+is draw potential, not a simulation of discard triggers or an optimal policy.
+For exactly four copies of a rank, the probability of finding every missing
+copy in up to ten cards weights a representative completed hand. Other forced
+completions and public-seeded luck probes affect only the last field, maximum
+matched gain, not the mean. An opportunity is not a forecast of the next deal.
+
+Chariot, Death, Hanged Man, Strength and Deja Vu get direct BUY/PICK rows.
+For these rows the first three moments and gain compare **mean single-card
+play log2(1+score)** before and after the edit, including held effects. The
+absolute score and margins describe the unedited board. A shelf has no real
+targets: estimate potential from single edits and adjacent copy pairs on the
+eight public samples. Pack offers use the best visible target path. No refill
+or future target identity is exposed.
+
+`consumable_preview_v3()` returns sparse visible USE/PICK paths per lane:
+`[verb, slot, first, second_or_-1, delta, before1, after1, before2, after2]`.
+Each card block contains rank, suit, enhancement, edition, seal and permanent
+bonus. Enum discriminants start at one; absent blocks or optional fields are
+zero. Stone hides rank and suit. Chariot on Stone abstains rather than revealing
+the base card. Death lists destination then source; symmetric pairs appear
+once. Face-down hands and concealed boards abstain.
+
+`edit_preview_v31()` is a separate owned float32 sidecar. Reshape each flat
+lane to `[21,32,6]`: 16 inventory then five pack slots, observation hand slot,
+then `(present, delta)` pairs for single, first and second roles. Each paired
+role retains the best legal partner, including when all gains are negative.
+Use the sparse API for the actual partner. Both vector APIs release the GIL
+for ordered computation in the configured Rayon pool.
+
 ## Env revision 5: reach and capacity (`obs_version: 5`)
 
 The audit entries "Hand window: only the 10 highest-ranked hand cards can be played or discarded" and
