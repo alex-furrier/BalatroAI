@@ -257,6 +257,17 @@ fn parse_config(d: Option<&Bound<'_, PyDict>>) -> PyResult<EnvConfig> {
         let key: String = k.extract()?;
         match key.as_str() {
             "endless" => cfg.endless = v.extract()?,
+            "endless_max_stake" => {
+                cfg.endless_max_stake = if v.is_none() {
+                    None
+                } else {
+                    let stake = v.extract::<u8>().ok().filter(|s| (1..=8).contains(s));
+                    if stake.is_none() || v.is_instance_of::<pyo3::types::PyBool>() {
+                        return Err(PyValueError::new_err("endless_max_stake must be None or an integer in 1..=8"));
+                    }
+                    stake
+                };
+            }
             "max_steps" => cfg.max_steps = v.extract()?,
             "reward_blind_base" => cfg.reward.blind_base = v.extract()?,
             "reward_boss_extra" => cfg.reward.boss_extra = v.extract()?,
@@ -2566,6 +2577,35 @@ impl BalatroVecEnv {
     fn refill_preview_v32<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, numpy::PyArray2<f32>>> {
         let rows = py.allow_threads(|| self.core.slot_rows(|s| refill::packed(&s.core, &s.roles)));
         Ok(numpy::PyArray2::from_vec2(py, &rows)?)
+    }
+
+    #[cfg(feature = "shop-preview")]
+    /// Owned (refill, move, combined) arrays in lane order, computed in one parallel pass.
+    fn all_previews_v32<'py>(
+        &self,
+        py: Python<'py>,
+    ) -> PyResult<(
+        Bound<'py, numpy::PyArray2<f32>>,
+        Bound<'py, numpy::PyArray2<f32>>,
+        Bound<'py, numpy::PyArray2<f32>>,
+    )> {
+        let (refill, moves, combined): (Vec<_>, Vec<_>, Vec<_>) = py.allow_threads(|| {
+            self.core
+                .slot_rows(|s| {
+                    (
+                        refill::packed(&s.core, &s.roles),
+                        moves::packed(&s.core, &s.roles),
+                        preview_v3::packed_v32(&s.core),
+                    )
+                })
+                .into_iter()
+                .collect()
+        });
+        Ok((
+            numpy::PyArray2::from_vec2(py, &refill)?,
+            numpy::PyArray2::from_vec2(py, &moves)?,
+            numpy::PyArray2::from_vec2(py, &combined)?,
+        ))
     }
 
     #[cfg(feature = "shop-preview")]

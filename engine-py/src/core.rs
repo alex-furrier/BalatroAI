@@ -140,8 +140,10 @@ pub enum UnlockMode {
 
 #[derive(Clone, Debug)]
 pub struct EnvConfig {
-    /// Continue past the ante-8 win (terminated stays false on win).
+    /// Continue past the goal (terminated stays false on win).
     pub endless: bool,
+    /// When set, override `endless` using the actual episode stake (1..=8).
+    pub endless_max_stake: Option<u8>,
     /// Step cap -> truncated.
     pub max_steps: u32,
     pub reward: RewardConfig,
@@ -399,6 +401,7 @@ impl Default for EnvConfig {
     fn default() -> Self {
         EnvConfig {
             endless: false,
+            endless_max_stake: None,
             max_steps: 10_000,
             reward: RewardConfig::default(),
             unlock_mode: UnlockMode::Fresh,
@@ -3125,7 +3128,8 @@ impl EnvCore {
         if goal_hit && !self.goal_reached {
             self.goal_reached = true;
             out.reward += r.win_bonus;
-            if !self.config.endless {
+            let endless = self.config.endless_max_stake.map_or(self.config.endless, |max| g.stake <= max);
+            if !endless {
                 out.terminated = true;
             }
         }

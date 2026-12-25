@@ -742,6 +742,77 @@ fn episodes_that_draw_a_deeper_goal_play_the_same_game() {
 // Vec env outputs
 // ---------------------------------------------------------------------------
 
+fn ready_to_win(e: &mut EnvCore) {
+    e.build_boss_round("bl_ox", 8).unwrap();
+    e.build_hand_rung(&[], &[], &[], &[], Some(8), Some(1.0), 0).unwrap();
+}
+
+#[test]
+fn endless_threshold_uses_the_actual_stake_and_preserves_fixed_modes() {
+    for (fixed, max, challenge, terminates) in [
+        (false, None, None, true),
+        (true, None, None, false),
+        (true, Some(4), None, true),
+        (false, Some(8), None, false),
+        (false, Some(1), Some(0), false), // challenges force stake 1
+    ] {
+        let mut e = EnvCore::new(EnvConfig {
+            stake: 5,
+            endless: fixed,
+            endless_max_stake: max,
+            challenge,
+            ..EnvConfig::default()
+        });
+        e.reset("STAKEWIN");
+        ready_to_win(&mut e);
+        let out = e.step(&Action::Play(vec![0])).unwrap();
+        assert!(e.game.won && e.goal_reached);
+        assert_eq!(out.terminated, terminates);
+        assert_eq!(e.done, terminates);
+    }
+}
+
+#[test]
+fn endless_threshold_flips_both_ways_on_explicit_and_auto_reset() {
+    let mix = [0., 0., 0., 1., 1., 0., 0., 0.];
+    let seed = |stake| {
+        (0..100).map(seed_from_int).find(|s| 1 + mix_choice(s, MIX_SALT_STAKE, &mix) == stake).unwrap()
+    };
+    let seeds = [seed(4), seed(5)];
+    let reversed = [seed(5), seed(4)];
+    let cfg = EnvConfig {
+        stake_mix: Some(mix),
+        endless_max_stake: Some(4),
+        max_steps: 2, // truncate the endless lane on the win so both lanes auto-reset together
+        ..EnvConfig::default()
+    };
+    let mut v = VecCore::new(2, cfg, Some(2)).unwrap();
+    let mut out = OutBufs::new(2);
+    v.reset_all(&seeds);
+    v.reset_all(&reversed);
+    v.curr_prob = 1.0;
+    v.curr_seeds = seeds.to_vec();
+    for stakes in [[5, 4], [4, 5]] {
+        for slot in &mut v.slots {
+            ready_to_win(&mut slot.core);
+            slot.masks = slot.core.masks();
+        }
+        let act = ActionsIn {
+            a_type: &[balatro_env::spec::A_PLAY as i64; 2],
+            a_sub: &[0; 2],
+            a_ptr: &[-1; 2],
+            a_tgt: &[-1; 2 * MAX_TGT],
+            a_ntgt: &[0; 2],
+        };
+        assert_eq!(v.step_arrays(&act, &out.ptrs()).unwrap(), 2);
+        assert_eq!(out.final_stake, stakes);
+        assert_eq!(out.final_won, [1, 1]);
+        assert_eq!(out.final_goal_reached, [1, 1]);
+        assert_eq!(out.terminated, stakes.map(|s| u8::from(s == 5)));
+        assert_eq!(out.truncated, stakes.map(|s| u8::from(s == 4)));
+    }
+}
+
 #[test]
 fn vec_outputs_label_finished_episodes_with_their_goal() {
     let n = 3usize;

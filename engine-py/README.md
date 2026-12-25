@@ -267,6 +267,9 @@ Semantics with goal G (`endless: false`):
   once per episode, at the first time the ante crosses the goal (not at ante 8 when G differs), and
   `goal_reached` is set. Later crossings pay nothing: Hieroglyph / Petroglyph lower the ante by one, so an
   endless run can cross the goal again.
+* **`endless_max_stake`** (integer 1–8) overrides `endless`: continue past the goal only when the
+  episode's actual stake is at or below the threshold (challenges use stake 1). Omit it or pass `None`
+  to keep fixed `endless` behavior.
 * **Antes >= 39.** The blind requirement is NaN from ante 39 (section "Large numbers"), so a goal above 38 can
   never be reached; the run dies at ante 39.
 * A **start rung** (`set_rung_curriculum`, kind `start`) sets the engine's `win_ante` as its horizon. With no
@@ -952,6 +955,9 @@ Regenerating the oracle fixtures: `BALATRO_SRC=<.../vendor/balatro_src/> sh tool
 Scalar methods return flat lists; vector methods return owned float32 matrices
 in lane order. The v3.0 and v3.1 widths remain unchanged.
 
+- `BalatroVecEnv.all_previews_v32()` returns `(refill, move, combined)` in one parallel pass:
+  owned C-contiguous float32 arrays in lane order, identical to `refill_preview_v32()`,
+  `move_preview_v32()` and `preview_v32()` respectively.
 - `preview_v32()` appends `[panel_valid, next_margin]` to `preview_v3()`
   (16,005 floats). The pre-transaction margin is available even on an empty
   shelf. Under `auto_order`, SHOP compares the purchased Joker at the ends

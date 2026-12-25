@@ -35,6 +35,28 @@ def test_hidden_twins():
         assert v.shop_preview().shape == (0, 12)
 
 
+@unittest.skipUnless(hasattr(be.BalatroVecEnv, 'preview_v32'), 'requires shop-preview')
+def test_all_previews_v32_owned_in_lane_order():
+    v = be.BalatroVecEnv(8, {'obs_version': 5}, threads=2)
+    v.set_rung_curriculum([
+        dict(kind='hand', jokers=['j_baron', 'j_mime'], ante=3),
+        dict(kind='shop', shop_jokers=['j_joker'], ante=3, dollars=20.),
+    ], [.5, .5])
+    seeds = [f'P{i:07d}' for i in range(8)]
+    v.reset_arrays(seeds)
+    separate = v.refill_preview_v32(), v.move_preview_v32(), v.preview_v32()
+    fused = v.all_previews_v32()
+    assert isinstance(fused, tuple) and len(fused) == 3
+    for got, expected in zip(fused, separate):
+        assert got.dtype == np.float32 and got.flags.c_contiguous and got.flags.owndata
+        assert np.any(expected != expected[0])
+        np.testing.assert_array_equal(got, expected)
+    v.reset_arrays(seeds[::-1])
+    for fresh, old, expected in zip(v.all_previews_v32(), fused, separate):
+        fresh.fill(np.nan)
+        np.testing.assert_array_equal(old, expected)
+
+
 @unittest.skipUnless(hasattr(be.BalatroVecEnv, 'shop_preview'), 'requires shop-preview')
 def test_real_episodes():
     seeds = list(range(600000, 600016))

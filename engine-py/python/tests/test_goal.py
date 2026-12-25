@@ -34,6 +34,12 @@ def global_cols(obs):
 
 # ---- config ---------------------------------------------------------------
 
+@pytest.mark.parametrize("bad", [0, -1, 9, 256, 4.0, True, "4"])
+def test_endless_max_stake_rejects_invalid_thresholds(bad):
+    with pytest.raises(ValueError, match="endless_max_stake"):
+        be.BalatroEnv({"endless_max_stake": bad})
+
+
 @pytest.mark.parametrize("bad", [0, -3])
 def test_goal_ante_must_be_positive(bad):
     with pytest.raises(ValueError):
@@ -66,6 +72,23 @@ def test_mix_goal_is_a_pure_function_of_seed_and_mix_whatever_the_format():
 
 
 # ---- single env ------------------------------------------------------------
+
+@pytest.mark.parametrize("threshold,fixed", [(None, False), (None, True), (1, True), (4, False), (8, False)])
+def test_restored_win_uses_snapshot_stake(threshold, fixed):
+    mix = [0, 0, 0, 1, 1, 0, 0, 0]
+    env = be.BalatroEnv({"endless_max_stake": threshold, "endless": fixed, "stake_mix": mix})
+    seeds = {be.mix_stake(str(i), mix): str(i) for i in range(50)}
+    for stake in (4, 5):
+        env.reset(seeds[stake])
+        env.debug_boss_round("bl_ox", 8)
+        env.debug_build([], [], ante=8, wall=1.0)
+        state = env.clone_state()
+        env.reset(seeds[9 - stake])
+        env.restore_state(state)
+        _, _, terminated, truncated, _, info = env.step({"type": 2, "cards": [0]})
+        assert info["won"] and info["goal_reached"] and not truncated
+        assert terminated == (not fixed if threshold is None else stake > threshold)
+
 
 def test_single_env_reports_its_goal_and_the_horizon_columns():
     for goal in (3, 8, 12, 16):
