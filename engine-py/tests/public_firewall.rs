@@ -143,6 +143,86 @@ fn aura_enumerates_public_clicks_not_private_successes() {
 }
 
 #[test]
+fn double_boss_tag_draws_are_not_defeats() {
+    let [a, b] = [3, 8].map(|world| {
+        let mut e = fresh();
+        e.game.determinize(world);
+        e.game.tag_small = "tag_boss".into();
+        e.game.tags.push(balatro_engine::game::Tag {
+            key: "tag_double".into(),
+            triggered: false,
+            orbital_hand: None,
+        });
+        e.step(&Action::SkipBlind).unwrap();
+        e
+    });
+    assert_eq!(a.game.boss, b.game.boss);
+    assert_ne!(a.game.item_ctx.bosses_used, b.game.item_ctx.bosses_used);
+    #[cfg(feature = "tier-c")]
+    assert_eq!(a.obs().transition, b.obs().transition);
+    #[cfg(feature = "shop-preview")]
+    assert_eq!(
+        balatro_env::preview_v3::packed_v32(&a),
+        balatro_env::preview_v3::packed_v32(&b)
+    );
+    assert_eq!([a.obs().g_x[37], b.obs().g_x[37]], [0., 0.]);
+    twins(&a, &b);
+}
+
+#[test]
+fn suit_history_counts_distinct_clears_and_resets() {
+    let mut e = fresh();
+    for (boss, count) in [
+        ("bl_head", 1),
+        ("bl_head", 1),
+        ("bl_wall", 1),
+        ("bl_window", 2),
+        ("bl_club", 3),
+        ("bl_goad", 4),
+    ] {
+        e.build_boss_round(boss, 8).unwrap();
+        e.game.blind.as_mut().unwrap().chips = 0.;
+        e.step(&Action::Play(vec![0])).unwrap();
+        assert_eq!(e.game.state, State::RoundEval);
+        assert_eq!(e.clone().obs().g_x[37], count as f32 / 4.);
+        e.step(&Action::CashOut).unwrap();
+        e.step(&Action::EndShop).unwrap();
+    }
+    e.reset("PUBLIC21");
+    assert_eq!(e.obs().g_x[37], 0.);
+}
+
+#[test]
+fn public_macro_changes_match_cold_scores() {
+    let mut e = fresh();
+    e.build_shop_rung(&[], &[], &[], 2, 30., "bl_wall", 1)
+        .unwrap();
+    e.game.debug_add_consumable("c_mercury");
+    let changes: [fn(&mut EnvCore); 5] = [
+        |e| {
+            e.game.debug_redeem_voucher("v_observatory");
+        },
+        |e| {
+            e.game.debug_add_consumable("c_mercury");
+        },
+        |e| {
+            e.set_consumables(&["c_pluto".into(), "c_mercury".into()])
+                .unwrap()
+        },
+        |e| e.set_jokers(&["j_joker".into()]).unwrap(),
+        |e| e.game.jokers[0].edition = Some(Edition::Foil),
+    ];
+    for change in changes {
+        let before = e.obs().g_x[GX_ADEQ_NEXT];
+        change(&mut e);
+        let warm = e.obs().g_x[GX_ADEQ_NEXT];
+        *e.macro_ln_cache.lock().unwrap() = (0, 0.);
+        assert_eq!(warm, e.obs().g_x[GX_ADEQ_NEXT]);
+        assert_ne!(before, warm);
+    }
+}
+
+#[test]
 fn reroll_cash_matches_cold_bootstraps_and_bull() {
     for key in ["j_bootstraps", "j_bull"] {
         let mut e = fresh();

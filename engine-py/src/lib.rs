@@ -1100,6 +1100,7 @@ pub struct BalatroState {
     voucher_unlock_bits: Vec<bool>,
     tag_discovered_bits: Vec<bool>,
     blind_discards: Vec<balatro_engine::card::Card>,
+    defeated_suit_bosses: u8,
     #[cfg(feature = "public-firewall")]
     shop_seen: bool,
     /// Consecutive move_joker counter (move budget) — part of the env state.
@@ -1309,6 +1310,7 @@ impl BalatroEnv {
             voucher_unlock_bits: self.core.voucher_unlock_bits.clone(),
             tag_discovered_bits: self.core.tag_discovered_bits.clone(),
             blind_discards: self.core.blind_discards.clone(),
+            defeated_suit_bosses: self.core.defeated_suit_bosses,
             #[cfg(feature = "public-firewall")]
             shop_seen: self.core.shop_seen,
             joker_moves: self.core.joker_moves,
@@ -1331,6 +1333,7 @@ impl BalatroEnv {
         self.core.voucher_unlock_bits = state.voucher_unlock_bits.clone();
         self.core.tag_discovered_bits = state.tag_discovered_bits.clone();
         self.core.blind_discards = state.blind_discards.clone();
+        self.core.defeated_suit_bosses = state.defeated_suit_bosses;
         #[cfg(feature = "public-firewall")]
         { self.core.shop_seen = state.shop_seen; }
         self.core.joker_moves = state.joker_moves;

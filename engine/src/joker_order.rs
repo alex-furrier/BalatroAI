@@ -943,24 +943,30 @@ pub fn macro_reference_hands(g: &Game) -> Vec<RefHand> {
         .iter()
         .chain(g.hand.iter())
         .chain(g.discard_pile.iter())
-        .copied()
         .filter(|c| !c.is_stone())
+        .map(|c| Card {
+            enhancement: c.enhancement,
+            edition: c.edition,
+            seal: c.seal,
+            perma_bonus: c.perma_bonus,
+            ..Card::new(c.id, c.suit)
+        })
         .collect();
-    for c in pool.iter_mut() {
-        c.debuff = false;
-        c.perma_debuff = false;
-        c.face_down = false;
-        c.forced_selection = false;
-        c.played_this_ante = false;
-        c.lucky_trigger = false;
+    // Pair selection and held-card exclusion need distinct occurrences, not creation IDs.
+    pool.sort_by_key(|c| {
+        (
+            c.id,
+            c.suit as u8,
+            c.enhancement as u8,
+            c.edition.map(|e| e as u8),
+            c.seal.map(|s| s as u8),
+            c.perma_bonus.to_bits(),
+        )
+    });
+    for (i, c) in pool.iter_mut().enumerate() {
+        c.sort_id = i as u64 + 1;
+        c.unique_val = 1. - c.sort_id as f64 / 1603301.;
     }
-    let suit_ix = |s: Suit| match s {
-        Suit::Spades => 0,
-        Suit::Hearts => 1,
-        Suit::Clubs => 2,
-        Suit::Diamonds => 3,
-    };
-    pool.sort_by_key(|c| (c.id, suit_ix(c.suit), c.sort_id));
     if pool.len() < 8 {
         return Vec::new();
     }
@@ -1132,7 +1138,7 @@ pub fn macro_reference_hands(g: &Game) -> Vec<RefHand> {
             // Held cards: spread over the rest of the pool.
             let rest: Vec<Card> = pool
                 .iter()
-                .filter(|c| !played.iter().any(|p| p.sort_id == c.sort_id && p.id == c.id && p.suit == c.suit))
+                .filter(|c| !played.iter().any(|p| p.sort_id == c.sort_id))
                 .copied()
                 .collect();
             let mut hand = played.clone();

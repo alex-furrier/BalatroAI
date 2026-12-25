@@ -300,16 +300,16 @@ fn preview_respects_hand_bounds_and_window_roles() {
                     balatro_engine::hand_eval::evaluate_poker_hand(&cards, e.game.eval_ctx());
                 let kind = eval.top.unwrap();
                 assert_eq!(row[SP_TYPE], kind.index() as f32, "{case}");
+                let mut roles = TYPE_KNOWN;
+                for &j in &eval.groups(kind)[0] {
+                    roles |= 1 << slots[j];
+                }
                 if acorn {
                     let mut expected = [0.; F_SUB_PLAY];
                     expected[SP_TYPE] = kind.index() as f32;
                     assert_eq!(row, expected, "{case}");
-                    assert_eq!(o.roles[i], TYPE_KNOWN, "{case}");
+                    assert_eq!(o.roles[i], roles, "{case}");
                 } else {
-                    let mut roles = TYPE_KNOWN;
-                    for &j in &eval.groups(kind)[0] {
-                        roles |= 1 << slots[j];
-                    }
                     assert_eq!(row[SP_OK], 1., "{case}");
                     assert_eq!(o.roles[i] & !BEST_PUBLIC, roles, "{case}");
                 }
@@ -319,7 +319,53 @@ fn preview_respects_hand_bounds_and_window_roles() {
 }
 
 #[test]
-fn acorn_preserves_only_face_up_type() {
+fn acorn_refill_is_public_across_orders_and_64_worlds() {
+    let mut cfg = EnvConfig::default().with_obs_version(5);
+    cfg.auto_order = true;
+    cfg.auto_card_order = true;
+    cfg.facts_only = true;
+    cfg.stake = 8;
+    let mut e = EnvCore::new(cfg);
+    e.reset("ASTRAB01");
+    let keys = ["j_joker", "j_blueprint", "j_half"];
+    e.set_jokers(&keys.map(String::from)).unwrap();
+    e.build_boss_round("bl_final_acorn", 8).unwrap();
+    e.game.hand[0].id = 14;
+    e.game.hand[1].id = 14;
+    e.game.hand[2].id = 7;
+    e.game.hand[3].enhancement = Enhancement::Stone;
+    e.game.hand[4].face_down = true;
+    let baseline = e.obs();
+    let rows = refill::packed(&e, &baseline.roles);
+    for a in 0..3 {
+        for b in 0..3 {
+            if a == b {
+                continue;
+            }
+            let order = [a, b, 3 - a - b];
+            for world in 0..64 {
+                let mut w = e.clone();
+                w.game.jokers = order.map(|i| e.game.jokers[i].clone()).to_vec();
+                w.game.joker_meta = order.map(|i| e.game.joker_meta[i].clone()).to_vec();
+                w.game.determinize(world);
+                let o = w.obs();
+                assert_eq!(o.roles, baseline.roles);
+                assert_eq!(o.sub_play, baseline.sub_play);
+                assert_eq!(refill::packed(&w, &o.roles), rows);
+            }
+        }
+    }
+    let i = index(15) * 9;
+    assert_eq!(&rows[i + 6..i + 9], &[0., 11., 1.]);
+    assert_eq!(baseline.roles[index(31)], 0);
+    e.set_jokers(&["j_splash".into()]).unwrap();
+    assert_eq!(e.obs().roles[index(15)], TYPE_KNOWN | 15);
+    e.game.jokers[0].debuff = true;
+    assert_eq!(e.obs().roles[index(15)], TYPE_KNOWN | 11);
+}
+
+#[test]
+fn acorn_preserves_face_up_type_and_scoring_slots_only() {
     let mut e = EnvCore::new(EnvConfig::default().with_obs_version(5));
     e.reset("ACORN21A");
     e.set_jokers(&["j_blueprint", "j_joker", "j_half"].map(String::from))
@@ -359,7 +405,7 @@ fn acorn_preserves_only_face_up_type() {
     e.game.hand[0].face_down = true;
     let hidden = e.obs();
     assert_eq!(hidden.roles[index(3)], 0);
-    assert_eq!(hidden.roles[index(12)], TYPE_KNOWN);
+    assert_eq!(hidden.roles[index(12)], TYPE_KNOWN | 12);
     assert_eq!(hidden.sub_play[index(3) * F_SUB_PLAY + SP_TYPE], 0.);
     assert_eq!(
         hidden.sub_play[index(12) * F_SUB_PLAY + SP_TYPE],

@@ -1,8 +1,8 @@
 //! Sparse v3 rows. No changes to the v5 observation layout.
 use crate::core::EnvCore;
 use crate::spec::{
-    A_BUY, A_BUY_AND_USE, A_DISCARD, A_PICK_PACK_CARD, A_SELL_JOKER, A_USE_CONSUMABLE, MAX_PACK,
-    MAX_SHOP_CARDS, SHOP_VOUCHER_ROW,
+    A_BUY, A_BUY_AND_USE, A_DISCARD, A_PICK_PACK_CARD, A_SELL_JOKER, A_USE_CONSUMABLE,
+    MAX_JOKERS_R5, MAX_PACK, MAX_SHOP_CARDS, SHOP_VOUCHER_ROW,
 };
 use balatro_engine::game::{
     shop_preview::{
@@ -18,22 +18,27 @@ use balatro_engine::preview::{rows_for_hand, Subset, SUBSETS};
 // 24 seller slots. Presence is explicit: a valid response can be all zeros.
 pub const MARKET_SIZE: usize = 12 * 25 * 13;
 pub const WIDTH: usize = MARKET_SIZE + crate::spec::N_SUB * 19;
+const WIDTH_V32: usize = WIDTH + 2;
+pub const WIDTH_V33: usize = WIDTH_V32 + MAX_JOKERS_R5 * 4;
 
 pub fn packed(env: &EnvCore) -> Vec<f32> {
-    pack(env, false)
+    pack(env, WIDTH)
 }
 
 pub fn packed_v32(env: &EnvCore) -> Vec<f32> {
-    pack(env, true)
+    pack(env, WIDTH_V32)
 }
 
-fn pack(env: &EnvCore, include_panel: bool) -> Vec<f32> {
-    let mut out = vec![0.; WIDTH + 2 * usize::from(include_panel)];
-    let (rows, margin) = market_panel(env, false);
-    if include_panel {
-        if let Some(value) = margin {
-            out[WIDTH..].copy_from_slice(&[1., value]);
-        }
+/// v3.2 prefix followed by [seller, (log remaining relief, hands Δ, discards Δ, clear now)].
+pub fn packed_v33(env: &EnvCore) -> Vec<f32> {
+    pack(env, WIDTH_V33)
+}
+
+fn pack(env: &EnvCore, width: usize) -> Vec<f32> {
+    let mut out = vec![0.; width];
+    let (rows, margin) = market_panel(env, false, out.get_mut(WIDTH_V32..WIDTH_V33));
+    if let (Some(panel), Some(value)) = (out.get_mut(WIDTH..WIDTH_V32), margin) {
+        panel.copy_from_slice(&[1., value]);
     }
     for row in rows {
         let slot = match row[0] as usize {
@@ -54,7 +59,7 @@ fn pack(env: &EnvCore, include_panel: bool) -> Vec<f32> {
 }
 
 pub fn market(env: &EnvCore) -> Vec<[f32; 15]> {
-    market_panel(env, true).0
+    market_panel(env, true, None).0
 }
 
 fn money(key: &str) -> bool {
@@ -71,7 +76,11 @@ fn cash_row(env: &EnvCore, verb: usize, slot: usize, key: &str, cost: f64) -> [f
     row
 }
 
-fn market_panel(env: &EnvCore, inventory: bool) -> (Vec<[f32; 15]>, Option<f32>) {
+fn market_panel(
+    env: &EnvCore,
+    inventory: bool,
+    mut resources: Option<&mut [f32]>,
+) -> (Vec<[f32; 15]>, Option<f32>) {
     let mut out = vec![];
     let g = &env.game;
     if env.done
@@ -119,7 +128,12 @@ fn market_panel(env: &EnvCore, inventory: bool) -> (Vec<[f32; 15]>, Option<f32>)
             .config
             .auto_order
             .then_some(crate::core::AUTO_ORDER_EXHAUSTIVE);
-        for (i, values) in boss_sales(g, sellers, &plays, env.config.auto_card_order, order_limit) {
+        for (i, values, changes) in
+            boss_sales(g, sellers, &plays, env.config.auto_card_order, order_limit)
+        {
+            if let Some(tail) = &mut resources {
+                tail[i * 4..i * 4 + 4].copy_from_slice(&changes);
+            }
             let mut row = [0.; 15];
             row[..3].copy_from_slice(&[A_SELL_JOKER as f32, i as f32, i as f32]);
             row[3..].copy_from_slice(&values);

@@ -637,6 +637,10 @@ fn element_from_pool(
 ) -> &'static str {
     let n = pool.len() as i64;
     let mut pick = pool[(rng.randint(pool_key, 1, n) - 1) as usize];
+    // Preview resamples would always hit the same midpoint. Keep the draw counted.
+    if pick.is_none() && rng.is_preview() {
+        return pool.iter().find_map(|&key| key).expect("get_current_pool supplies a fallback");
+    }
     let mut it = 1;
     while pick.is_none() {
         it += 1;

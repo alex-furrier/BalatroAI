@@ -497,6 +497,46 @@ fn hand_state_search_matches_full_brute_force_on_small_boards() {
 }
 
 #[test]
+fn macro_ignores_creation_ids_and_physical_card_order() {
+    use balatro_engine::card::{Card, Enhancement, Suit};
+    let mut g = Game::new_run("ASTRAB01");
+    for key in ["j_blueprint", "j_mime", "j_scholar"] {
+        g.debug_add_joker(key, None);
+    }
+    g.deck.cards = vec![Card::new(13, Suit::Hearts); 2];
+    g.deck.cards[0].enhancement = Enhancement::Steel;
+    g.deck.cards.extend((2..=14).map(|id| Card::new(id, Suit::Spades)));
+    for (i, c) in g.deck.cards.iter_mut().enumerate() {
+        c.sort_id = 53 + i as u64;
+        c.unique_val = 1. - c.sort_id as f64 / 1603301.;
+    }
+    let evaluate = |g: &Game| {
+        let before = digest(g);
+        let objective = g.macro_objective(&[0, 1, 2]).unwrap();
+        let best = g.best_joker_order_macro_with(120).unwrap();
+        assert_eq!(digest(g), before);
+        (best.order, objective.to_bits(), best.value.to_bits())
+    };
+    let expected = evaluate(&g);
+    let (a, b) = g.deck.cards.split_at_mut(1);
+    std::mem::swap(&mut a[0].sort_id, &mut b[0].sort_id);
+    assert_eq!(evaluate(&g), expected);
+    for c in &mut g.deck.cards {
+        c.sort_id = 0;
+        c.unique_val = 0.;
+    }
+    assert_eq!(evaluate(&g), expected);
+    g.deck.cards.reverse();
+    assert_eq!(evaluate(&g), expected);
+
+    // Only the two same-suit Kings can form a pair, even with identical real IDs.
+    g.deck.cards.retain(|c| c.id != 13 || c.suit == Suit::Hearts);
+    let refs = balatro_engine::joker_order::macro_reference_hands(&g);
+    let pair = refs.iter().find(|r| r.played == 2).unwrap();
+    assert_ne!(pair.hand[0].sort_id, pair.hand[1].sort_id);
+}
+
+#[test]
 fn macro_is_idempotent_and_never_worse_than_the_current_order() {
     let mut r = Rng(0x0DDB_A11_0DDB_A11);
     let keys = pool();

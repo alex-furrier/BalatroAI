@@ -7,7 +7,7 @@ use balatro_engine::item_gen::shop_voucher_card;
 use balatro_env::core::{Action, EnvConfig, EnvCore, UnlockMode};
 use balatro_env::subsets;
 use balatro_env::{
-    preview_v3::{market, packed_v32},
+    preview_v3::{market, packed_v32, packed_v33, WIDTH},
     spec::*,
     whatif,
 };
@@ -105,6 +105,71 @@ fn live_sales_restore_debuffed_kings_without_revealing_acorn() {
     }
 }
 
+fn boss_resources(e: &EnvCore) -> Vec<f32> {
+    let rows = packed_v33(e);
+    assert_eq!(rows.len(), WIDTH + 2 + 24 * 4);
+    assert_eq!(rows[..WIDTH + 2], packed_v32(e));
+    rows[WIDTH + 2..].to_vec()
+}
+
+#[test]
+fn live_boss_resources_match_sale_after_partial_progress() {
+    for (boss, divisor, hands, discards) in [
+        ("bl_wall", 2., 0., 0.),
+        ("bl_final_vessel", 3., 0., 0.),
+        ("bl_needle", 1., 3., 0.),
+        ("bl_water", 1., 0., 3.),
+        ("bl_final_leaf", 1., 0., 0.),
+    ] {
+        let mut e = shop(&["j_joker", "j_luchador"], &[], boss);
+        e.game.round_resets_discards = 3; // Gold Red deck
+        e.step(&Action::EndShop).unwrap();
+        e.step(&Action::SelectBlind).unwrap();
+        let target = e.game.blind.as_ref().unwrap().chips;
+        if divisor > 1. {
+            e.game.chips = (target / 5.).floor();
+        }
+        let mut post = e.clone();
+        post.step(&Action::SellJoker(1)).unwrap();
+        assert_eq!(post.game.state, State::SelectingHand);
+        let reduced = post.game.blind.as_ref().unwrap().chips;
+        assert_eq!(reduced, target / divisor);
+        assert_eq!(
+            post.game.hands_left as f32 - e.game.hands_left as f32,
+            hands
+        );
+        assert_eq!(
+            post.game.discards_left as f32 - e.game.discards_left as f32,
+            discards
+        );
+        let relief = (1. + target - e.game.chips).log2() - (1. + reduced - post.game.chips).log2();
+        let mut expected = vec![0.; 24 * 4];
+        expected[4..8].copy_from_slice(&[relief as f32, hands, discards, 0.]);
+        assert_eq!(boss_resources(&e), expected, "{boss}");
+        assert_eq!(boss_resources(&post), vec![0.; 24 * 4]);
+    }
+}
+
+#[test]
+fn boss_resources_require_a_visible_legal_active_sale() {
+    let mut e = shop(&["j_luchador"], &[], "bl_wall");
+    assert_eq!(boss_resources(&e), vec![0.; 24 * 4]);
+    e.step(&Action::EndShop).unwrap();
+    e.step(&Action::SelectBlind).unwrap();
+    assert!(boss_resources(&e)[0] > 0.);
+    e.game.jokers[0].eternal = true;
+    assert_eq!(boss_resources(&e), vec![0.; 24 * 4]);
+    e.game.jokers[0].eternal = false;
+    e.game.jokers[0].debuff = true;
+    assert_eq!(boss_resources(&e), vec![0.; 24 * 4]);
+    e.game.jokers[0].debuff = false;
+    e.game.hand[0].face_down = true;
+    assert_eq!(boss_resources(&e), vec![0.; 24 * 4]);
+    e.game.hand[0].face_down = false;
+    e.game.disable_boss();
+    assert_eq!(boss_resources(&e), vec![0.; 24 * 4]);
+}
+
 // Rank 2, lane 8, update 30 tick 156. Subsets are policy window indices.
 fn wall_before_luchador_sale() -> EnvCore {
     use Action::*;
@@ -153,10 +218,15 @@ fn boss_sale_preview_stops_before_round_settlement() {
     let mut e = wall_before_luchador_sale();
     let probe = e.clone();
     let (tx, rx) = mpsc::channel();
-    std::thread::spawn(move || tx.send(packed_v32(&probe)).unwrap());
+    std::thread::spawn(move || tx.send(packed_v33(&probe)).unwrap());
     let rows = rx
         .recv_timeout(Duration::from_secs(2))
         .expect("Wall preview stalled");
+    assert_eq!(rows[..WIDTH + 2], packed_v32(&e));
+    assert_eq!(
+        rows[WIDTH + 2 + 8..WIDTH + 2 + 12],
+        [2947_f32.log2(), 0., 0., 1.]
+    );
     let offset = (11 * 25 + 3) * 13;
     assert_eq!(rows[offset], A_SELL_JOKER as f32);
     assert_eq!(rows[offset + 5], rows[offset + 4]); // zero chips remaining
@@ -164,7 +234,7 @@ fn boss_sale_preview_stops_before_round_settlement() {
     for seed in 0..64 {
         let twin = whatif::world(&e, seed);
         let start = Instant::now();
-        let actual = packed_v32(&twin);
+        let actual = packed_v33(&twin);
         times.push(start.elapsed());
         assert_eq!(actual, rows);
     }

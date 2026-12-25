@@ -41,6 +41,26 @@ fn norm_first_pack(s: &str) -> String {
 }
 
 #[test]
+fn preview_voucher_skips_unavailable_midpoint() {
+    use balatro_engine::item_gen::{get_current_pool, PoolType};
+    let ctx = GameCtx::new();
+    let mut rng = BalatroRng::new_preview();
+    let (pool, _) = get_current_pool(&mut rng, &ctx, PoolType::Voucher, None, false, "");
+    assert_eq!(pool.len(), 32);
+    assert_eq!(pool.iter().flatten().count(), 16);
+    assert_eq!(pool[15], None); // randint(1, 32) previews slot 16.
+
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let key = get_next_voucher_key(&mut rng, &ctx, false);
+        tx.send((key, rng.preview_draws())).unwrap();
+    });
+    let (key, draws) = rx.recv_timeout(std::time::Duration::from_secs(2)).unwrap();
+    assert!(pool.contains(&Some(key)));
+    assert_eq!(draws, 1);
+}
+
+#[test]
 fn item_gen_matches_oracle() {
     let fixture = include_str!("fixtures/item_gen_vectors.tsv");
 

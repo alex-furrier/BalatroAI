@@ -530,15 +530,37 @@ fn fnv_mix(mut h: u64, v: u64) -> u64 {
     h.wrapping_mul(0x0000_0100_0000_01B3)
 }
 
-/// Order-independent public signature of the board (jokers + hand levels + deck multiset + deck_id).
+/// Public macro scorer inputs. Joker order matters; draw order does not.
 fn public_board_sig(g: &Game) -> u64 {
     let mut h = 0xCBF2_9CE4_8422_2325u64;
     h = fnv_mix(h, g.deck_id as u64);
     h = fnv_mix(h, g.round_resets_hands as u64);
     h = fnv_mix(h, g.round_resets_discards as u64);
+    h = fnv_mix(h, g.dollars.to_bits());
+    h = fnv_mix(h, g.joker_slots as u64);
+    h = fnv_mix(h, g.tarot_used_total as u64);
+    h = fnv_mix(h, g.skips as u64);
+    h = fnv_mix(h, g.hands_played_total as u64);
+    h = fnv_mix(h, g.prob_normal.to_bits());
+    h = fnv_mix(h, g.consumables.len() as u64);
+    if g.item_ctx.used_vouchers.contains("v_observatory") {
+        // Use the scorer's per-hand Planet counts, including duplicate copies.
+        for count in g.joker_globals(&[]).observatory {
+            h = fnv_mix(h, count as u64);
+        }
+    }
     h = fnv_mix(h, g.jokers.len() as u64);
-    for j in &g.jokers {
-        let mut jh = j.sort_id ^ ((j.debuff as u64) << 1) ^ ((j.perish_tally as u64) << 8);
+    for (i, j) in g.jokers.iter().enumerate() {
+        let mut jh = (j.debuff as u64) | ((j.perishable as u64) << 1) | ((j.perish_tally as u64) << 8);
+        jh = fnv_mix(jh, j.edition.map_or(0, |e| e as u64 + 1));
+        jh = fnv_mix(jh, g.joker_sell_value(i).to_bits());
+        jh = fnv_mix(jh, j.extra.to_bits());
+        jh = fnv_mix(jh, j.hands_played_at_create as u64);
+        match j.kind.key() {
+            "j_ancient" => jh = fnv_mix(jh, g.ancient_suit.map_or(0, |s| suit_idx(s) as u64 + 1)),
+            "j_idol" => jh = fnv_mix(jh, g.idol_card.map_or(0, |(r, s)| r as u64 * 4 + suit_idx(s) as u64)),
+            _ => {}
+        }
         for b in j.kind.key().bytes() {
             jh = fnv_mix(jh, b as u64);
         }
@@ -550,6 +572,9 @@ fn public_board_sig(g: &Game) -> u64 {
     for ht in HAND_TYPES {
         let lv = g.levels.get(ht);
         h = fnv_mix(h, ((lv.level as u64) << 32) | (lv.played as u64));
+        h = fnv_mix(h, lv.played_this_round as u64);
+        h = fnv_mix(h, lv.chips.to_bits());
+        h = fnv_mix(h, lv.mult.to_bits());
     }
     // Order-independent multiset sum over all cards in deck + hand + discard_pile
     let mut card_acc = 0u64;
@@ -560,9 +585,10 @@ fn public_board_sig(g: &Game) -> u64 {
             | ((suit_idx(c.suit) as u64) << 5)
             | ((c.enhancement as u64) << 8)
             | ((c.edition.map_or(0u64, |e| e as u64 + 1)) << 12)
-            | ((c.seal.map_or(0u64, |s| s as u64 + 1)) << 16)
-            | ((c.perma_bonus.to_bits() >> 32) << 20);
-        card_acc = card_acc.wrapping_add(ch.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
+            | ((c.seal.map_or(0u64, |s| s as u64 + 1)) << 16);
+        // Mix each complete card before summing: moving a modifier to another rank matters.
+        let ch = fnv_mix(ch.wrapping_mul(0x9E37_79B9_7F4A_7C15), c.perma_bonus.to_bits());
+        card_acc = card_acc.wrapping_add(ch ^ (ch >> 32));
     }
     h = fnv_mix(h, card_cnt);
     h = fnv_mix(h, card_acc);
@@ -572,11 +598,7 @@ fn public_board_sig(g: &Game) -> u64 {
 /// Cached expected ln(max(1.0, single_hand_score)) from public state (auto-handles Plasma deck).
 fn cached_macro_ln(env: &EnvCore) -> f64 {
     let g = &env.game;
-    let sig = if env.config.public_firewall() {
-        fnv_mix(public_board_sig(g), g.dollars.to_bits())
-    } else {
-        public_board_sig(g)
-    };
+    let sig = public_board_sig(g);
     if let Ok(guard) = env.macro_ln_cache.lock() {
         if guard.0 == sig {
             return guard.1;
@@ -785,17 +807,7 @@ fn fill_g_x_expert(env: &EnvCore, x: &mut [f32]) {
         x[GX_OBELISK_MARGIN] = ((max1 - max2) as f32 / 10.0).min(5.0);
     }
 
-    // Already-defeated suit bosses / 4 (strictly public history, never leaks future boss)
-    const SUIT_BOSSES: [&str; 4] = ["bl_goad", "bl_head", "bl_window", "bl_club"];
-    let mut def_suits = 0u32;
-    for &sb in &SUIT_BOSSES {
-        let used = g.item_ctx.bosses_used.get(sb).copied().unwrap_or(0);
-        let cur_unbeaten = (g.boss == sb && g.blind_states[2] != BlindState::Defeated) as i64;
-        if used > cur_unbeaten {
-            def_suits += 1;
-        }
-    }
-    x[GX_DEFEATED_SUIT_BOSSES] = def_suits as f32 / 4.0;
+    x[GX_DEFEATED_SUIT_BOSSES] = env.defeated_suit_bosses.count_ones() as f32 / 4.0;
 
     // Fool has valid non-Fool Tarot/Planet target
     x[GX_FOOL_HAS_TARGET] = g
@@ -890,6 +902,7 @@ fn fill_preview_and_pace(env: &EnvCore, o: &mut ObsMut<'_>) {
     if env.config.is_v5() && env.n_concealed() {
         let perm = env.hand_perm();
         let ctx = g.eval_ctx();
+        let splash = g.has_joker("j_splash");
         let masks = env.obs_masks();
         for (i, sub) in SUBSETS[..rows_for_hand(g.hand.len())].iter().enumerate() {
             if !masks.action_type[A_PLAY] || !masks.build.allows(i) { continue; }
@@ -897,13 +910,23 @@ fn fill_preview_and_pace(env: &EnvCore, o: &mut ObsMut<'_>) {
             if sub.idx[sub.len as usize - 1] as usize >= g.hand.len() { continue; }
             let mut cards = [g.hand[0]; 5];
             let selected = &mut cards[..sub.len as usize];
-            for (c, &k) in selected.iter_mut().zip(&sub.idx) {
+            let mut slots = sub.idx;
+            let slots = &mut slots[..selected.len()];
+            if !perm.is_identity() { slots.sort_unstable_by_key(|&k| perm.map(k as usize)); }
+            for (c, &k) in selected.iter_mut().zip(slots.iter()) {
                 *c = g.hand[perm.map(k as usize)];
             }
             if selected.iter().any(|c| c.face_down) { continue; }
-            let kind = balatro_engine::hand_fast::fast_eval(selected, ctx).top;
-            o.sub_play[i * F_SUB_PLAY + SP_TYPE] = kind.index() as f32;
-            if let Some(roles) = &mut o.roles { roles[i] = TYPE_KNOWN; }
+            let hand = balatro_engine::hand_fast::fast_eval(selected, ctx);
+            o.sub_play[i * F_SUB_PLAY + SP_TYPE] = hand.top.index() as f32;
+            if let Some(roles) = &mut o.roles {
+                roles[i] = TYPE_KNOWN;
+                for (j, &slot) in slots.iter().enumerate() {
+                    if splash || selected[j].is_stone() || hand.top_mask() & (1 << j) != 0 {
+                        roles[i] |= 1 << slot;
+                    }
+                }
+            }
         }
         return;
     }

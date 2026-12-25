@@ -1149,6 +1149,8 @@ pub struct EnvCore {
     /// ends (`ability.wheel_flipped`), so the discard-pile composition leaves
     /// them out. Cleared when the discard pile empties (round end) and at reset.
     pub blind_discards: Vec<Card>,
+    /// One bit per suit boss cleared this run, not per boss drawn or rerolled.
+    pub(crate) defeated_suit_bosses: u8,
     #[cfg(feature = "public-firewall")]
     pub(crate) shop_seen: bool,
     #[cfg(feature = "tier-c")]
@@ -1268,6 +1270,7 @@ impl EnvCore {
             voucher_unlock_bits: vec![false; N_UNLOCKABLE_VOUCHERS],
             tag_discovered_bits: vec![false; N_DISCOVERABLE_TAGS],
             blind_discards: Vec::new(),
+            defeated_suit_bosses: 0,
             #[cfg(feature = "public-firewall")]
             shop_seen: false,
             #[cfg(feature = "tier-c")]
@@ -1361,6 +1364,7 @@ impl EnvCore {
             self.tag_discovered_bits = vec![false; tcenters.len()];
         }
         self.blind_discards.clear();
+        self.defeated_suit_bosses = 0;
         #[cfg(feature = "public-firewall")]
         { self.shop_seen = false; }
         #[cfg(feature = "tier-c")]
@@ -2930,6 +2934,14 @@ impl EnvCore {
         let goal = self.goal_ante();
         let pre_ante = self.game.ante;
         let pre_blind_kind = self.game.blind.as_ref().map(|b| b.kind);
+        // A boss clear draws the next boss before the step returns.
+        let suit_bit = match self.game.blind.as_ref().and_then(|b| b.boss.as_ref()).map(|b| b.key.as_str()) {
+            Some("bl_goad") => 1,
+            Some("bl_head") => 2,
+            Some("bl_window") => 4,
+            Some("bl_club") => 8,
+            _ => 0,
+        };
         let pre_blind_chips = self.game.blind.as_ref().map(|b| b.chips);
         let pre_dollars = self.game.dollars;
         // Deck-quality shaping is off by default: skip the (O(deck)) potential.
@@ -3079,6 +3091,7 @@ impl EnvCore {
                 }
             }
             if pre_blind_kind == Some(BlindKind::Boss) {
+                self.defeated_suit_bosses |= suit_bit;
                 // Depth after the win: a boss at a new deepest ante above the goal, once per ante.
                 if r.post_goal_ante != 0.0 && self.goal_reached && pre_ante > goal && pre_ante > self.post_goal_paid {
                     out.reward += r.post_goal_ante;
@@ -4003,7 +4016,7 @@ impl EnvCore {
                 o.x5_id[X5I_JOKERS..X5I_CONS].fill(0);
             }
             if self.config.is_v4() {
-                // Revision 5 computes only the public HUD classification under Acorn.
+                // Revision 5 computes only public hand type and scoring slots under Acorn.
                 if !self.config.is_v5() { o.sub_play.fill(0.0); }
 
                 for k in [PV_VALID, PV_BEST_L_SCORE, PV_BEST_TYPE, PV_N_CLEAR,

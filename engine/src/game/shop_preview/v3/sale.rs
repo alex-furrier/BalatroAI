@@ -1,6 +1,6 @@
 //! Current-hand counterplay only. No sampled deal or private draw on sale.
 use super::{Game, ReferenceBoard, WIDTH, identity, public_card, upkeep};
-use crate::game::{BlindKind, State, get_blind_amount};
+use crate::game::{BlindKind, State, get_blind_amount, round_cleared};
 use crate::preview::Subset;
 
 fn best(g: &Game, plays: &[Subset], ordered: bool) -> Option<f64> {
@@ -19,13 +19,14 @@ fn best(g: &Game, plays: &[Subset], ordered: bool) -> Option<f64> {
 
 /// The caller supplies legal sellers and the public selection window. Only
 /// Verdant Leaf sacrifices and active Luchador sales change the boss here.
+/// Returns seller, v3 score/economy row, and v3.3 relief, hands, discards, clear-now.
 pub fn boss_sales(
     g: &Game,
     sellers: impl Iterator<Item = usize>,
     plays: &[Subset],
     ordered: bool,
     order_limit: Option<usize>,
-) -> Vec<(usize, [f32; WIDTH])> {
+) -> Vec<(usize, [f32; WIDTH], [f32; 4])> {
     let mut rows = vec![];
     let Some(blind) = g.blind.as_ref().filter(|b| b.kind == BlindKind::Boss) else {
         return rows;
@@ -71,6 +72,8 @@ pub fn boss_sales(
     let Some(base) = best(&board, plays, ordered) else {
         return rows;
     };
+    let remaining = |target: f64| (1. + (target - g.chips).max(0.)).log2();
+    let before = remaining(blind.chips);
     for i in sellers {
         let j = &board.jokers[i];
         if boss.key != "bl_final_leaf" && (j.kind.key() != "j_luchador" || j.debuff) {
@@ -109,6 +112,7 @@ pub fn boss_sales(
             continue;
         };
         let delta = abs - base;
+        let required = remaining(active.chips);
         let (rent, interest) = upkeep(&after);
         let margin = |ante| {
             abs - (1. + 2. * get_blind_amount(ante, g.scaling) * g.ante_scaling as f64).log2()
@@ -120,7 +124,7 @@ pub fn boss_sales(
                 delta,
                 delta,
                 abs,
-                abs - (1. + (active.chips - g.chips).max(0.)).log2(),
+                abs - required,
                 margin(8),
                 margin(12),
                 after.dollars,
@@ -130,6 +134,12 @@ pub fn boss_sales(
                 delta.max(0.),
             ]
             .map(|v| v as f32),
+            [
+                (before - required) as f32,
+                after.hands_left as f32 - board.hands_left as f32,
+                after.discards_left as f32 - board.discards_left as f32,
+                f32::from(round_cleared(g.chips, active.chips)),
+            ],
         ));
     }
     rows
