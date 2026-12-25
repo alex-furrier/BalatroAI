@@ -311,6 +311,9 @@ fn preview_respects_hand_bounds_and_window_roles() {
                     assert_eq!(o.roles[i], roles, "{case}");
                 } else {
                     assert_eq!(row[SP_OK], 1., "{case}");
+                    if row[SP_CLEARS] == 1. {
+                        roles |= CLEARS_PUBLIC;
+                    }
                     assert_eq!(o.roles[i] & !BEST_PUBLIC, roles, "{case}");
                 }
             }

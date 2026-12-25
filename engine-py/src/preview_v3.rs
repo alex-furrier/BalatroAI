@@ -34,6 +34,22 @@ pub fn packed_v33(env: &EnvCore) -> Vec<f32> {
     pack(env, WIDTH_V33)
 }
 
+/// Separate from packed_v33: [valid, log2 margin, effective hands] for next
+/// and visible boss, then base hands/discards and posted voucher deltas.
+pub fn forecast_panel_v33(env: &EnvCore) -> [f32; 10] {
+    let g = &env.game;
+    if env.done
+        || !env.config.is_v5()
+        || g.hand.len() > env.hand_cap()
+        || !env.blind_discards.is_empty()
+        || g.jokers.len() > env.joker_cap()
+        || g.consumables.len() > env.cons_cap()
+    {
+        return [0.; 10];
+    }
+    env.forecast_cache.panel(g).unwrap_or_default()
+}
+
 fn pack(env: &EnvCore, width: usize) -> Vec<f32> {
     let mut out = vec![0.; width];
     let (rows, margin) = market_panel(env, false, out.get_mut(WIDTH_V32..WIDTH_V33));

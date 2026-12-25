@@ -997,6 +997,7 @@ fn fill_preview_and_pace(env: &EnvCore, o: &mut ObsMut<'_>) {
                     }
                 }
                 roles[i] = TYPE_KNOWN | bits as u16;
+                if p.clears_blind { roles[i] |= CLEARS_PUBLIC; }
             }
             row[SP_OK] = 1.0;
             row[SP_TYPE] = p.hand.index() as f32;

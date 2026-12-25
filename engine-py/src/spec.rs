@@ -316,6 +316,7 @@ pub const F_SUB_PLAY: usize = 12;
 /// Internal bit above the ten window slots; type index zero is a real hand.
 pub const TYPE_KNOWN: u16 = 1 << HAND_WINDOW;
 pub const BEST_PUBLIC: u16 = TYPE_KNOWN << 1;
+pub const CLEARS_PUBLIC: u16 = BEST_PUBLIC << 1;
 
 // Play, discard, joker sales and consumable sales, in action-head order.
 #[cfg(feature = "tier-c")]

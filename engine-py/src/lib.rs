@@ -1157,6 +1157,26 @@ impl BalatroEnv {
     }
 
     #[cfg(feature = "shop-preview")]
+    fn refill_preview_v33(&self, py: Python<'_>) -> Vec<f32> {
+        py.allow_threads(|| refill::packed_v33(&self.core, &self.core.obs().roles))
+    }
+
+    #[cfg(feature = "shop-preview")]
+    fn preview_v33(&self, py: Python<'_>) -> Vec<f32> {
+        py.allow_threads(|| preview_v3::packed_v33(&self.core))
+    }
+
+    #[cfg(feature = "shop-preview")]
+    fn edit_preview_v33(&self, py: Python<'_>) -> Vec<f32> {
+        py.allow_threads(|| edits::packed_v33(&self.core))
+    }
+
+    #[cfg(feature = "shop-preview")]
+    fn forecast_panel_v33(&self, py: Python<'_>) -> Vec<f32> {
+        py.allow_threads(|| preview_v3::forecast_panel_v33(&self.core).to_vec())
+    }
+
+    #[cfg(feature = "shop-preview")]
     fn edit_preview_v31(&self, py: Python<'_>) -> Vec<f32> {
         py.allow_threads(|| edits::packed(&self.core))
     }
@@ -2608,6 +2628,66 @@ impl BalatroVecEnv {
             numpy::PyArray2::from_vec2(py, &refill)?,
             numpy::PyArray2::from_vec2(py, &moves)?,
             numpy::PyArray2::from_vec2(py, &combined)?,
+        ))
+    }
+
+    #[cfg(feature = "shop-preview")]
+    fn refill_preview_v33<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, numpy::PyArray2<f32>>> {
+        let rows = py.allow_threads(|| self.core.slot_rows(|s| refill::packed_v33(&s.core, &s.roles)));
+        Ok(numpy::PyArray2::from_vec2(py, &rows)?)
+    }
+
+    #[cfg(feature = "shop-preview")]
+    fn preview_v33<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, numpy::PyArray2<f32>>> {
+        let rows = py.allow_threads(|| self.core.preview_rows(preview_v3::packed_v33));
+        Ok(numpy::PyArray2::from_vec2(py, &rows)?)
+    }
+
+    #[cfg(feature = "shop-preview")]
+    fn edit_preview_v33<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, numpy::PyArray2<f32>>> {
+        let rows = py.allow_threads(|| self.core.preview_rows(edits::packed_v33));
+        Ok(numpy::PyArray2::from_vec2(py, &rows)?)
+    }
+
+    #[cfg(feature = "shop-preview")]
+    fn forecast_panel_v33<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, numpy::PyArray2<f32>>> {
+        let rows = py.allow_threads(|| self.core.preview_rows(|e| preview_v3::forecast_panel_v33(e).to_vec()));
+        Ok(numpy::PyArray2::from_vec2(py, &rows)?)
+    }
+
+    #[cfg(feature = "shop-preview")]
+    /// Owned (refill, move, combined, edit, forecast) arrays in lane order, computed in one parallel pass.
+    fn all_previews_v33<'py>(
+        &self,
+        py: Python<'py>,
+    ) -> PyResult<(
+        Bound<'py, numpy::PyArray2<f32>>,
+        Bound<'py, numpy::PyArray2<f32>>,
+        Bound<'py, numpy::PyArray2<f32>>,
+        Bound<'py, numpy::PyArray2<f32>>,
+        Bound<'py, numpy::PyArray2<f32>>,
+    )> {
+        let (refill, moves, combined, edit, forecast): (Vec<_>, Vec<_>, Vec<_>, Vec<_>, Vec<_>) =
+            py.allow_threads(|| {
+                self.core
+                    .slot_rows(|s| {
+                        (
+                            refill::packed_v33(&s.core, &s.roles),
+                            moves::packed(&s.core, &s.roles),
+                            preview_v3::packed_v33(&s.core),
+                            edits::packed_v33(&s.core),
+                            preview_v3::forecast_panel_v33(&s.core).to_vec(),
+                        )
+                    })
+                    .into_iter()
+                    .collect()
+            });
+        Ok((
+            numpy::PyArray2::from_vec2(py, &refill)?,
+            numpy::PyArray2::from_vec2(py, &moves)?,
+            numpy::PyArray2::from_vec2(py, &combined)?,
+            numpy::PyArray2::from_vec2(py, &edit)?,
+            numpy::PyArray2::from_vec2(py, &forecast)?,
         ))
     }
 

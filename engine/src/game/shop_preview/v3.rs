@@ -11,6 +11,8 @@ use crate::scoring::BossState;
 
 mod draw;
 pub mod edit;
+mod forecast;
+pub use forecast::ForecastCache;
 mod sale;
 pub use sale::boss_sales;
 const K: usize = 8;
@@ -67,11 +69,15 @@ fn offset(state: &mut u64, len: usize) -> usize {
     ((z as u128 * len as u128) >> 64) as usize
 }
 
-fn deals(pool: &[Card], mut state: u64) -> Vec<Vec<Card>> {
-    let n = pool.len().min(8);
+fn deals(pool: &[Card], state: u64) -> Vec<Vec<Card>> {
+    sample(pool, state, K, 8)
+}
+
+fn sample(pool: &[Card], mut state: u64, count: usize, size: usize) -> Vec<Vec<Card>> {
+    let n = pool.len().min(size);
     let mut idx: Vec<_> = (0..pool.len()).collect();
-    let mut hands = Vec::with_capacity(K);
-    for _ in 0..K {
+    let mut hands = Vec::with_capacity(count);
+    for _ in 0..count {
         for (i, x) in idx.iter_mut().enumerate() {
             *x = i;
         }
@@ -297,6 +303,20 @@ pub fn cash_use(g: &Game, key: &str, price: f64) -> Option<[f32; 3]> {
     Some([cash, interest - upkeep(g).1, rent].map(|v| v as f32))
 }
 
+fn canonical_deck(b: &mut Game, cards: impl Iterator<Item = Card>) -> Option<()> {
+    b.deck.cards = cards.collect();
+    if b.deck.cards.is_empty() {
+        return None;
+    }
+    b.deck.cards.sort_by_key(identity);
+    for (i, c) in b.deck.cards.iter_mut().enumerate() {
+        c.sort_id = i as u64 + 1;
+        c.unique_val = 1. - c.sort_id as f64 / 1603301.;
+    }
+    b.next_card_index = b.deck.cards.len() as u64;
+    Some(())
+}
+
 pub struct Panel {
     board: Game,
     base: Vec<Scores>,
@@ -317,22 +337,10 @@ impl Panel {
         for (card, visible) in b.hand.iter_mut().zip(&g.hand) {
             card.perma_bonus = visible.perma_bonus;
         }
-        b.deck.cards = g
-            .deck
-            .cards
-            .iter()
-            .chain(&g.discard_pile)
-            .map(public_card)
-            .collect();
-        if b.deck.cards.is_empty() {
-            return None;
-        }
-        b.deck.cards.sort_by_key(identity);
-        for (i, c) in b.deck.cards.iter_mut().enumerate() {
-            c.sort_id = i as u64 + 1;
-            c.unique_val = 1. - c.sort_id as f64 / 1603301.;
-        }
-        b.next_card_index = b.deck.cards.len() as u64;
+        canonical_deck(
+            &mut b,
+            g.deck.cards.iter().chain(&g.discard_pile).map(public_card),
+        )?;
         b.scaling = g.scaling;
         b.ante_scaling = g.ante_scaling;
         b.blind_on_deck = g.compute_blind_on_deck();

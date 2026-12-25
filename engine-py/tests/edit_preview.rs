@@ -150,12 +150,143 @@ fn pack_edits_are_legal_and_diagnostic_only() {
             vec![0]
         };
         e.validate(&Action::PickPackCard(0, targets)).unwrap();
+        let packed = edits::packed_v33(&e);
+        let pick = edit(&packed, 16, 0);
+        assert_eq!(pick[0], 1., "{key}");
+        assert_eq!(&pick[12..], &[0.; 3]);
         assert!(preview_v3::market(&e).is_empty(), "{key}");
         assert!(preview_v3::packed_v32(&e)[..preview_v3::MARKET_SIZE]
             .iter()
             .all(|&v| v == 0.));
         assert_eq!(edits::packed(&e), vec![0.; 4032]);
     }
+}
+
+fn edit(packed: &[f32], slot: usize, window: usize) -> &[f32] {
+    assert_eq!(packed.len(), 21 * 32 * 15);
+    let i = (slot * 32 + window) * 15;
+    &packed[i..i + 15]
+}
+
+#[test]
+fn exact_edits_share_four_probes_and_keep_ordered_death_roles() {
+    use balatro_engine::game::round_cleared;
+    let mut e = hand("c_strength");
+    e.set_consumables(
+        &["c_strength", "c_hermit", "c_pluto", "c_chariot", "c_death"].map(String::from),
+    )
+    .unwrap();
+    e.game.chips = 75.;
+    e.game.blind.as_mut().unwrap().chips = 300.;
+    let packed = edits::packed_v33(&e);
+    assert_eq!(packed.chunks_exact(15).filter(|r| r[12] != 0.).count(), 4);
+    assert_eq!(edit(&packed, 1, 0)[8], e.game.dollars as f32);
+    assert_eq!(edit(&packed, 2, 0)[9], 12.);
+    assert_eq!(edit(&packed, 3, 3)[0], 1.);
+    assert_eq!(edit(&packed, 4, 0)[10], 2.);
+    assert_eq!(edit(&packed, 4, 1)[10], 1.);
+    assert_eq!(edit(&packed, 4, 0)[1], -11.);
+    assert_eq!(edit(&packed, 4, 1)[1], 11.);
+    assert!(edit(&packed, 4, 1)[13] > edit(&packed, 4, 0)[13]);
+    for (slot, targets) in [(0, vec![0]), (1, vec![]), (4, vec![0, 1]), (4, vec![1, 0])] {
+        let r = edit(&packed, slot, targets.first().copied().unwrap_or(0));
+        let mut native = e.clone();
+        native
+            .step(&e.action_from_window(Action::UseConsumable(slot, targets)))
+            .unwrap();
+        let score = best(&native);
+        assert_eq!(r[12], 1.);
+        assert!((r[13] - score).abs() < 1e-5, "{slot} {r:?} vs {score}");
+        assert_eq!(
+            r[14],
+            f32::from(round_cleared(
+                e.game.chips + f64::from(score).exp2() - 1.,
+                300.
+            ))
+        );
+    }
+    e.config.ordered_targets = false;
+    let unordered = edits::packed_v33(&e);
+    assert_eq!(edit(&unordered, 4, 1)[10], 3.);
+    assert_eq!(edit(&unordered, 4, 3), &[0.; 15]);
+}
+
+#[test]
+fn rejected_random_scores_still_spend_one_of_four_probes() {
+    let mut e = hand("c_magician");
+    e.set_consumables(
+        &[
+            "c_magician",
+            "c_pluto",
+            "c_hermit",
+            "c_temperance",
+            "c_strength",
+        ]
+        .map(String::from),
+    )
+    .unwrap();
+    let packed = edits::packed_v33(&e);
+    assert_eq!(edit(&packed, 0, 0)[0], 1.);
+    assert_eq!(&edit(&packed, 0, 0)[12..], &[0.; 3]);
+    assert_eq!(packed.chunks_exact(15).filter(|r| r[12] != 0.).count(), 3);
+    assert_eq!(&edit(&packed, 4, 0)[12..], &[0.; 3]);
+    e.step(&Action::UseConsumable(1, vec![])).unwrap();
+    assert!((edit(&packed, 1, 0)[13] - best(&e)).abs() < 1e-5);
+}
+
+#[test]
+fn edits_are_public_and_never_sample_a_pool_or_refill() {
+    use balatro_engine::game::shop_preview::v3::edit::EditBoard;
+    let mut e = hand("c_death");
+    let expected = edits::packed_v33(&e);
+    for seed in 0..8 {
+        assert_eq!(
+            edits::packed_v33(&balatro_env::whatif::world(&e, seed)),
+            expected
+        );
+    }
+    let board = EditBoard::new(&e.game).unwrap();
+    let after = board.after(Some(0), "c_death", &[1, 0]).unwrap();
+    assert!(after.rng.is_preview());
+    assert_eq!(after.rng.preview_draws(), 0);
+    assert!(board.after(None, "c_aura", &[0]).is_none());
+    assert!(board.after(None, "c_emperor", &[]).is_none());
+    e.game.hand[0].face_down = true;
+    assert!(edits::packed_v33(&e).iter().all(|&v| v == 0.));
+    let mut e = hand("c_hanged_man");
+    e.game.hand.truncate(1);
+    assert!(edits::packed_v33(&e).iter().all(|&v| v == 0.));
+    e.reset("PUBLIC");
+    e.build_boss_round("bl_final_acorn", 8).unwrap();
+    e.set_consumables(&["c_pluto".into()]).unwrap();
+    assert!(edits::packed_v33(&e).iter().all(|&v| v == 0.));
+}
+
+#[test]
+fn window_clicks_keep_their_real_cards_and_public_group_deltas() {
+    let mut e = hand("c_death");
+    for rank in [3, 4, 5, 7, 8, 9, 10] {
+        let mut c = Card::new(rank, balatro_engine::card::Suit::Clubs);
+        c.sort_id = 1000 + rank as u64;
+        e.game.hand.push(c);
+    }
+    e.game.hand.swap(2, 10);
+    e.step(&Action::Reach(10, 0)).unwrap();
+    let packed = edits::packed_v33(&e);
+    let r = edit(&packed, 0, 0);
+    assert_eq!((r[1], r[5], r[6], r[7], r[10]), (-12., 1., 1., 1., 2.));
+    let click = e.action_from_window(Action::UseConsumable(0, vec![0, 1]));
+    e.step(&click).unwrap();
+    let mut native = Vec::new();
+    e.game
+        .preview_rows_best_order(balatro_engine::preview::base_subsets(), &mut native, false);
+    let score = native
+        .iter()
+        .filter(|p| p.valid)
+        .map(|p| p.score)
+        .reduce(f64::max)
+        .unwrap();
+    assert_eq!(r[13], (1. + score).log2() as f32);
 }
 
 fn best(e: &EnvCore) -> f32 {
@@ -230,8 +361,14 @@ fn singleton_edit_scores_do_not_predict_the_best_play() {
             })
             .unwrap()[4];
         exposed |= edits::packed(&e).iter().any(|&v| v != 0.);
+        let packed = edits::packed_v33(&e);
         e.step(&Action::UseConsumable(0, targets.clone())).unwrap();
         let after = best(&e);
+        if targets.len() == 1 {
+            let r = edit(&packed, 0, targets[0]);
+            assert_eq!(r[12], 1.);
+            assert!((r[13] - after).abs() < 1e-5);
+        }
         println!(
             "{key} {targets:?}: diagnostic {proxy}, best delta {}",
             after - before

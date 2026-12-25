@@ -1221,6 +1221,8 @@ pub struct EnvCore {
     pub shop_packs: u32,
     /// Cached public board macro ln(hand_score) keyed by order-independent public board signature.
     pub macro_ln_cache: std::sync::Arc<std::sync::Mutex<(u64, f64)>>,
+    #[cfg(feature = "shop-preview")]
+    pub(crate) forecast_cache: balatro_engine::game::shop_preview::v3::ForecastCache,
 }
 
 /// Order-DEPENDENT fingerprint of the joker slots.
@@ -1299,6 +1301,8 @@ impl EnvCore {
             shop_buys: 0,
             shop_packs: 0,
             macro_ln_cache: std::sync::Arc::new(std::sync::Mutex::new((0, 0.0))),
+            #[cfg(feature = "shop-preview")]
+            forecast_cache: Default::default(),
         };
         e.tac = e.config.tactician.map(|kind| {
             Tactician::new(TacticsConfig {
@@ -1442,6 +1446,10 @@ impl EnvCore {
         self.shop_sells = 0;
         self.shop_buys = 0;
         self.shop_packs = 0;
+        #[cfg(feature = "shop-preview")]
+        {
+            self.forecast_cache = Default::default();
+        }
         if let Ok(mut c) = self.macro_ln_cache.lock() {
             *c = (0, 0.0);
         }

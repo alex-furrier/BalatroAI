@@ -1,0 +1,258 @@
+//! Five common public deals. Each probe scores one natural play, never a rollout.
+use super::*;
+use crate::game::State;
+use crate::preview::{SUBSET_SLOTS, SUBSETS, rows_for_hand};
+use std::hash::{DefaultHasher, Hash, Hasher};
+use std::sync::Mutex;
+
+const N: usize = 5;
+
+#[derive(Default)]
+pub struct ForecastCache(Mutex<Option<(u64, [f32; 10])>>);
+
+// A snapshot or what-if world owns a fresh slot, not the source lane's lock.
+impl Clone for ForecastCache {
+    fn clone(&self) -> Self {
+        Self::default()
+    }
+}
+
+// Fingerprint only the canonical board. In particular, never key on the live
+// Game's RNG, sort IDs, order of the draw pile, or unrevealed targets.
+fn fingerprint(b: &Game, goals: [f64; 3], voucher: Option<&str>) -> u64 {
+    let mut h = DefaultHasher::new();
+    goals.map(f64::to_bits).hash(&mut h);
+    voucher.hash(&mut h);
+    b.boss.hash(&mut h);
+    (
+        b.blind_on_deck as u8,
+        b.ante,
+        b.deck_id,
+        b.starting_deck_size,
+        b.hand_size,
+        b.round_resets_hands,
+        b.round_resets_discards,
+        b.joker_slots,
+        b.consumable_slots,
+    )
+        .hash(&mut h);
+    (
+        b.dollars.to_bits(),
+        b.prob_normal.to_bits(),
+        b.tarot_used_total,
+        b.skips,
+        b.hands_played_total,
+        b.idol_card,
+        b.ancient_suit,
+    )
+        .hash(&mut h);
+    let mut vouchers: Vec<_> = b.item_ctx.used_vouchers.iter().collect();
+    vouchers.sort_unstable();
+    vouchers.hash(&mut h);
+    (b.consumables.len(), b.jokers.len(), b.deck.cards.len()).hash(&mut h);
+    for c in &b.consumables {
+        c.key.hash(&mut h);
+    }
+    for (i, j) in b.jokers.iter().enumerate() {
+        (
+            j.kind.key(),
+            j.edition.map(|e| e as u8),
+            j.eternal,
+            j.perishable,
+            j.rental,
+            j.perish_tally,
+            j.debuff,
+            j.hand_type,
+            j.hands_played_at_create,
+            j.to_do_hand,
+            j.invis_rounds,
+            j.pinned,
+        )
+            .hash(&mut h);
+        [
+            j.mult,
+            j.t_mult,
+            j.t_chips,
+            j.x_mult,
+            j.chips,
+            j.extra,
+            b.joker_sell_value(i),
+        ]
+        .map(f64::to_bits)
+        .hash(&mut h);
+    }
+    for t in HAND_TYPES {
+        let l = b.levels.get(t);
+        (l.level, l.played, l.visible).hash(&mut h);
+        [l.chips, l.mult, l.s_chips, l.s_mult, l.l_chips, l.l_mult]
+            .map(f64::to_bits)
+            .hash(&mut h);
+    }
+    for c in &b.deck.cards {
+        identity(c).hash(&mut h);
+    }
+    h.finish()
+}
+
+impl ForecastCache {
+    pub fn panel(&self, g: &Game) -> Option<[f32; 10]> {
+        if !matches!(g.state, State::BlindSelect | State::Shop | State::PackOpen)
+            || g.hand_limit() == 0
+        {
+            return None;
+        }
+        let mut b = ReferenceBoard::visible_board(g)?;
+        // A pack's visible hand rejoins the stock before the next blind.
+        b.hand.clear();
+        canonical_deck(
+            &mut b,
+            g.deck
+                .cards
+                .iter()
+                .chain(&g.discard_pile)
+                .chain(&g.hand)
+                .map(public_card),
+        )?;
+        b.hand_size = g.hand_size;
+        b.blind_on_deck = g.compute_blind_on_deck();
+        let req = g.blind_requirements();
+        b.boss.clear();
+        if req.boss_known && crate::content::BLINDS.iter().any(|p| p.key == g.boss) {
+            b.boss.clone_from(&g.boss);
+        }
+        let voucher = g
+            .shop
+            .as_ref()
+            .filter(|_| g.state == State::Shop)
+            .and_then(|s| s.voucher.as_ref())
+            .map(|v| v.center_key.as_str());
+        let key = fingerprint(&b, req.chips, voucher);
+        let mut cached = self.0.lock().ok()?;
+        if let Some((k, row)) = *cached
+            && k == key
+        {
+            return Some(row);
+        }
+        let mut row = [0.; 10];
+        row[6] = b.round_resets_hands as f32;
+        row[7] = b.round_resets_discards as f32;
+        let next = b.blind_on_deck;
+        if next != BlindKind::Boss {
+            row[..3].copy_from_slice(&project(&mut b, req.chips[next as usize], false));
+        }
+        if !b.boss.is_empty() {
+            let boss = project(&mut b, req.chips[2], true);
+            row[3..6].copy_from_slice(&boss);
+            if next == BlindKind::Boss {
+                row[..3].copy_from_slice(&boss);
+            }
+        }
+        if let Some(
+            v @ ("v_hieroglyph" | "v_petroglyph" | "v_grabber" | "v_nacho_tong" | "v_wasteful"
+            | "v_recyclomancy"),
+        ) = voucher
+        {
+            b.apply_voucher(v);
+            row[8] = b.round_resets_hands as f32 - row[6];
+            row[9] = b.round_resets_discards as f32 - row[7];
+        }
+        *cached = Some((key, row));
+        Some(row)
+    }
+}
+
+// Rank natural groups by printed base chips × mult before the one full scorer call.
+fn natural(b: &Game, hand: &[Card], five: bool) -> Subset {
+    let ctx = b.eval_ctx();
+    let mut best = SUBSETS[0];
+    let mut value = -1.;
+    for &sub in &SUBSETS[..rows_for_hand(hand.len())] {
+        if sub.mask() >= 1 << hand.len() || (five && sub.len < 5) {
+            continue;
+        }
+        let mut cards = [hand[0]; 5];
+        let cards = &mut cards[..sub.len as usize];
+        for (c, &i) in cards.iter_mut().zip(&sub.idx) {
+            *c = hand[i as usize];
+        }
+        let eval = fast_eval(cards, ctx);
+        let level = b.levels.get(eval.top);
+        let mut chips = level.chips;
+        for (i, c) in cards.iter().enumerate() {
+            if !c.debuff && (c.is_stone() || eval.top_mask() & (1 << i) != 0) {
+                chips += if c.is_stone() {
+                    50.
+                } else {
+                    c.nominal() + c.perma_bonus
+                };
+            }
+        }
+        if chips * level.mult > value {
+            value = chips * level.mult;
+            best = sub;
+        }
+    }
+    best
+}
+
+fn project(b: &mut Game, mut goal: f64, boss: bool) -> [f32; 3] {
+    b.hands_left = b.round_resets_hands.max(1);
+    b.discards_left = b.round_resets_discards;
+    let active = boss && !b.has_joker("j_chicot");
+    if active {
+        match b.boss.as_str() {
+            "bl_needle" => b.hands_left = 1,
+            "bl_water" => b.discards_left = 0,
+            _ => (),
+        }
+        b.blind = Some(CurrentBlind {
+            kind: BlindKind::Boss,
+            key: b.boss.clone(),
+            chips: goal,
+            dollars: 0.,
+            mult: 1.,
+            boss: Some(BossState::new(&b.boss)),
+        });
+        b.debuff_playing_cards();
+    } else if boss {
+        goal /= match b.boss.as_str() {
+            "bl_wall" => 2.,
+            "bl_final_vessel" => 3.,
+            _ => 1.,
+        };
+    }
+    for j in &b.jokers {
+        if !j.debuff && j.kind.key() == "j_burglar" {
+            b.hands_left += 3;
+            b.discards_left = 0;
+        }
+    }
+    let mut prep = Prep::new(b, None);
+    prep.actions = false;
+    let mut scratch = Scratch::new(&prep.levels);
+    let mut rng = BalatroRng::new_preview();
+    let mut scores = [0.; N];
+    let mut kinds = [0f64; 12];
+    let size = b.hand_limit().min(SUBSET_SLOTS).min(b.deck.cards.len());
+    prep.globals.deck_count -= size;
+    // Fixed local offsets pair controls even when levels or the boss change.
+    for (score, hand) in scores.iter_mut().zip(sample(&b.deck.cards, 0, N, size)) {
+        let sub = natural(b, &hand, active && b.boss == "bl_psychic");
+        let p = prep.run_on(&hand, &mut scratch, &mut rng, &sub, 0);
+        *score = p.score;
+        kinds[p.hand.index()] = kinds[p.hand.index()].max(p.score);
+    }
+    let hands = b.hands_left as usize;
+    let (total, effective) = if active && b.boss == "bl_eye" {
+        kinds.sort_by(|a, z| z.total_cmp(a));
+        let distinct = kinds.iter().take(hands).take_while(|&&v| v > 0.).count();
+        (kinds[..distinct].iter().sum(), distinct)
+    } else {
+        (scores.iter().sum::<f64>() * hands as f64 / N as f64, hands)
+    };
+    let margin = (1. + total).log2() - (1. + goal).log2();
+    if !margin.is_finite() || goal <= 0. {
+        return [0.; 3];
+    }
+    [1., margin as f32, effective as f32]
+}
