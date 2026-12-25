@@ -111,9 +111,127 @@ fn an_ante_cleared_twice_is_paid_once() {
     assert_eq!(total_at.get(&10), Some(&0.25));
 }
 
+fn dense_env(goal: i32) -> EnvCore {
+    let mut cfg = win_then_depth(5);
+    cfg.goal_ante = Some(goal);
+    cfg.reward.blind_base = 1.0;
+    cfg.reward.boss_extra = 2.0;
+    cfg.reward.loss_frac_scale = 1.0;
+    let mut e = EnvCore::new(cfg);
+    e.reset("DENSE");
+    e
+}
+
+// From BlindSelect through the clear, leaving the shop open for a voucher purchase.
+fn clear(e: &mut EnvCore) -> f64 {
+    e.step(&Action::SelectBlind).unwrap();
+    let play = scripted(e);
+    let out = e.step(&play).unwrap();
+    assert!(out.blind_cleared);
+    e.step(&Action::CashOut).unwrap();
+    out.reward
+}
+
+fn rollback(e: &mut EnvCore) {
+    use balatro_env::spec::SHOP_VOUCHER_ROW;
+    let ante = e.game.ante;
+    e.game.dollars = 30.0;
+    e.game.voucher = "v_hieroglyph".into();
+    let shop = e.game.shop.as_mut().unwrap();
+    shop.voucher.as_mut().unwrap().center_key = e.game.voucher.clone();
+    e.step(&Action::Buy(SHOP_VOUCHER_ROW)).unwrap();
+    assert_eq!(e.game.ante, ante - 1);
+    e.step(&Action::EndShop).unwrap();
+}
+
+fn first_ante(e: &mut EnvCore) {
+    for _ in 0..2 {
+        assert_eq!(clear(e), 0.5);
+        e.step(&Action::EndShop).unwrap();
+    }
+    assert_eq!(clear(e), 1.5);
+}
+
 #[test]
-fn the_default_reward_is_untouched() {
-    // post_goal_ante = 0.0 (the default): an endless run pays exactly what it paid before.
+fn hieroglyph_replays_clear_without_dense_reward_then_progress_resumes() {
+    let mut e = dense_env(2);
+    first_ante(&mut e);
+    rollback(&mut e);
+    for expected in [0.0, 0.0, 0.0, 1.0, 1.0, 4.0] {
+        assert_eq!(clear(&mut e), expected);
+        e.step(&Action::EndShop).unwrap();
+    }
+    e.reset("DENSE");
+    first_ante(&mut e);
+}
+
+#[test]
+fn rollback_reward_does_not_drift_across_determinizations() {
+    let mut e = dense_env(2);
+    first_ante(&mut e);
+    rollback(&mut e);
+    for seed in 0..64 {
+        let mut w = balatro_env::whatif::world(&e, seed);
+        assert_eq!(clear(&mut w), 0.0, "world {seed}");
+    }
+}
+
+#[test]
+fn post_goal_pays_only_depth() {
+    let mut cfg = win_then_depth(5);
+    cfg.reward.blind_base = 1.0;
+    cfg.reward.boss_extra = 2.0;
+    let mut e = EnvCore::new(cfg);
+    let paid = paid_steps(&mut e, "DENSE", 9);
+    assert_eq!(&paid[21..], [(8, 1.0), (8, 1.0), (8, 4.0), (9, 0.25)]);
+}
+
+fn lose(e: &mut EnvCore) -> f64 {
+    e.step(&Action::SelectBlind).unwrap();
+    for h in HAND_TYPES {
+        e.game.levels.debug_set_chips_mult(h, 1.0, 1.0);
+    }
+    loop {
+        let out = e.step(&Action::Play(vec![0])).unwrap();
+        if out.terminated {
+            assert_eq!(e.game.state, State::GameOver);
+            assert!(e.game.chips > 0.0);
+            return out.reward;
+        }
+    }
+}
+
+#[test]
+fn loss_credit_requires_new_in_goal_progress() {
+    let mut e = dense_env(2);
+    first_ante(&mut e);
+    let mut fresh = e.clone();
+    fresh.step(&Action::EndShop).unwrap();
+    assert!(lose(&mut fresh) > 0.0);
+    rollback(&mut e);
+    assert_eq!(lose(&mut e), 0.0);
+}
+
+#[test]
+fn ante_zero_is_below_the_first_paid_blind() {
+    let mut e = dense_env(2);
+    assert_eq!(clear(&mut e), 0.5);
+    rollback(&mut e);
+    assert_eq!(e.game.ante, 0);
+    assert_eq!(lose(&mut e), 0.0);
+}
+
+#[test]
+fn no_post_goal_loss_credit() {
+    let mut e = dense_env(1);
+    paid_steps(&mut e, "DENSE", 1);
+    e.step(&Action::CashOut).unwrap();
+    e.step(&Action::EndShop).unwrap();
+    assert_eq!(lose(&mut e), 0.0);
+}
+
+#[test]
+fn explicit_zero_depth_matches_the_default() {
     for ep in 0..4u64 {
         let seed = seed_from_int(93_000 + ep);
         let mut plain_cfg = EnvConfig::default().with_obs_version(5);

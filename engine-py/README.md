@@ -100,9 +100,9 @@ copies the card at the higher hand slot whatever the order. Type 17 `reroll_boss
 exported masks should have prevented them.
 
 Config keys: `endless` (keep playing after the ante-8 win; the run then ends only by dying, see "Large numbers"), `max_steps`, `reward_blind_base`, `reward_boss_extra`,
-`reward_win_bonus`, `reward_loss_frac_scale` (reward v1 per ENV_SPEC: blind
-cleared -> base*ante/win_ante (+boss extra), loss -> log-fraction of the blind
-requirement, terminal win bonus; no synergy shaping), plus the unlock-set
+`reward_win_bonus`, `reward_loss_frac_scale` (new progress through the goal:
+base*ante/goal on clear, plus boss extra, or log-fraction of the blind requirement
+on loss; separate one-time win bonus), plus the unlock-set
 domain-randomization keys `unlock_mode`, `unlock_p_fresh`, `unlock_p_full`
 (below), plus `stake` (1..8), `deck` (15 certified Backs), `force_boss`, and the observation keys `obs_version` (3, 4 or 5), `preview`, `mask_unmodeled_skips`, `move_budget` (see "Observation v4" and "Env revision 5").
 
@@ -255,9 +255,11 @@ Semantics with goal G (`endless: false`):
   (the ante becomes G + 1). G < 8 ends early at ante G. G > 8 runs on past the engine's ante-8 win exactly as
   the real game's endless mode does; the ante-8 win then pays nothing special (`final_won` is still the
   engine's win, see below).
-* **Progress reward** scales with `ante / G` instead of `ante / 8`: `reward_blind_base * ante / G` per blind,
-  `reward_boss_extra * ante / G` more per boss. The loss term and the optional shaping terms (`score_coef`,
-  `money_coef`, `deck_quality_coef`, `step_penalty`) are unchanged.
+* **Progress reward** pays `reward_blind_base * ante / G` per clear plus `reward_boss_extra * ante / G`
+  for a boss, only when the blind is beyond the furthest cleared this episode (ordered by ante, then
+  Small, Big, Boss) and in antes 1 through G. The same condition applies to loss credit. Replays after
+  an ante rollback and endless blinds above G still count as clears, but earn neither progress nor loss
+  credit. Optional shaping and `reward_post_goal_ante` are independent.
 * **Observation.** `G_ANTE = ante / G` (was `ante / 8`), `G_WIN_ANTE = G / 8` (was 1.0). No other column
   reads the horizon: the other ante features (`G_ANTE_LOG`, the requirement previews, `PV_L_ANTE_LEFT`) are
   about the game's own antes and blinds, and are bit-identical whatever G is.

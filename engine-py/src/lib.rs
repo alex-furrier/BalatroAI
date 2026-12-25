@@ -1099,6 +1099,7 @@ pub struct BalatroState {
     challenge: Option<u8>,
     goal_reached: bool,
     post_goal_paid: i32,
+    dense_slot_paid: i64,
     /// Build goals: the episode's goal and counters.
     bs: crate::build::BuildState,
 }
@@ -1305,6 +1306,7 @@ impl BalatroEnv {
             challenge: self.core.challenge,
             goal_reached: self.core.goal_reached,
             post_goal_paid: self.core.post_goal_paid,
+            dense_slot_paid: self.core.dense_slot_paid,
             bs: self.core.bs.clone(),
         }
     }
@@ -1326,6 +1328,7 @@ impl BalatroEnv {
         self.core.challenge = state.challenge;
         self.core.goal_reached = state.goal_reached;
         self.core.post_goal_paid = state.post_goal_paid;
+        self.core.dense_slot_paid = state.dense_slot_paid;
         self.core.bs = state.bs.clone();
     }
 

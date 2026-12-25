@@ -37,13 +37,13 @@ pub fn clear_margin(chips: f64, req: f64, decades: f64) -> f64 {
 
 #[derive(Clone, Debug)]
 pub struct RewardConfig {
-    /// Blind cleared -> blind_base * ante / goal (the goal ante, 8 by default).
+    /// New blind through the goal -> blind_base * ante / goal (8 by default).
     pub blind_base: f64,
     /// Extra on boss blinds -> boss_extra * ante / goal.
     pub boss_extra: f64,
     /// Bonus when the goal ante's boss falls (the first win at the default goal).
     pub win_bonus: f64,
-    /// On game over: loss_frac_scale * ln(1+chips)/ln(1+blind_chips).
+    /// Loss on a new blind through the goal: loss_frac_scale * ln(1+chips)/ln(1+blind_chips).
     pub loss_frac_scale: f64,
     /// Per-round score shaping: on blind clear, score_coef * ln(1 + chips
     /// scored this round). Default 0.0 (no effect — backward compatible).
@@ -1178,6 +1178,8 @@ pub struct EnvCore {
     pub goal_reached: bool,
     /// Deepest ante whose boss has been paid by `reward.post_goal_ante` this episode (0 = none).
     pub post_goal_paid: i32,
+    /// Highest in-goal blind cleared this episode (1 = ante 1 Small, 0 = none).
+    pub dense_slot_paid: i64,
     /// `auto_order`: order-independent signature of the joker set the macro
     /// order was last computed for (0 = none yet). Not part of clone_state: a
     /// stale value only causes one redundant, idempotent macro search (ties
@@ -1275,6 +1277,7 @@ impl EnvCore {
             challenge: None,
             goal_reached: false,
             post_goal_paid: 0,
+            dense_slot_paid: 0,
             order_sig: 0,
             order_fp: 0,
             order_searches: 0,
@@ -1416,6 +1419,7 @@ impl EnvCore {
         };
         self.goal_reached = false;
         self.post_goal_paid = 0;
+        self.dense_slot_paid = 0;
         self.steps = 0;
         self.done = false;
         self.episode += 1;
@@ -3042,14 +3046,36 @@ impl EnvCore {
             }
         }
 
+        // SelectBlind can lose on the deal, before there was a pre-step blind.
+        let kind = if matches!(a, Action::SelectBlind) {
+            g.blind.as_ref().map(|b| b.kind)
+        } else {
+            pre_blind_kind
+        };
+        let dense_slot = kind
+            .map(|kind| {
+                let position = match kind {
+                    BlindKind::Small => 1,
+                    BlindKind::Big => 2,
+                    BlindKind::Boss => 3,
+                };
+                3 * (i64::from(pre_ante) - 1) + position
+            })
+            .filter(|&slot| pre_ante <= goal && slot > self.dense_slot_paid);
+
         // Blind cleared: any transition into RoundEval (plays, and sells
         // that disable Verdant Leaf mid-round).
         if g.state == State::RoundEval && pre_state != State::RoundEval {
             out.blind_cleared = true;
-            let f = pre_ante as f64 / goal.max(1) as f64;
-            out.reward += r.blind_base * f;
+            if let Some(slot) = dense_slot {
+                self.dense_slot_paid = slot;
+                let f = pre_ante as f64 / goal.max(1) as f64;
+                out.reward += r.blind_base * f;
+                if kind == Some(BlindKind::Boss) {
+                    out.reward += r.boss_extra * f;
+                }
+            }
             if pre_blind_kind == Some(BlindKind::Boss) {
-                out.reward += r.boss_extra * f;
                 // Depth after the win: a boss at a new deepest ante above the goal, once per ante.
                 if r.post_goal_ante != 0.0 && self.goal_reached && pre_ante > goal && pre_ante > self.post_goal_paid {
                     out.reward += r.post_goal_ante;
@@ -3112,7 +3138,7 @@ impl EnvCore {
                 // read as "nearly cleared" when the score is inf too (inf / inf
                 // saturated to 1.0): no loss credit. Finite requirements keep the
                 // plain log fraction, bit for bit.
-                if bl.chips > 0.0 && bl.chips.is_finite() {
+                if dense_slot.is_some() && bl.chips > 0.0 && bl.chips.is_finite() {
                     let frac = ln1p_sat(g.chips) / ln1p_sat(bl.chips);
                     out.reward += r.loss_frac_scale * frac.clamp(0.0, 1.0);
                 }
