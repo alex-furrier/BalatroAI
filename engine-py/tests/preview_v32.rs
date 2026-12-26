@@ -227,7 +227,9 @@ fn pinned_destinations_preview_the_effective_drag() {
         assert_eq!(e.game.jokers[1].kind.key(), "j_blueprint");
         assert_eq!(e.game.jokers[2].kind.key(), "j_cavendish");
         assert_eq!(rows[i], 1.);
-        assert_eq!(&rows[i + 2..i + 4], &[(4 - from) as f32, 0.]);
+        // The pinned-prefix no-op retains original seat 3 on both sides.
+        let pair = if from == 1 { 25. * 3. + 3. } else { 2. };
+        assert_eq!(&rows[i + 2..i + 4], &[pair, 0.]);
         if from == 1 {
             assert_eq!(rows[i + 1], 0.);
         } else {

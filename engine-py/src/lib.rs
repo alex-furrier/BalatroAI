@@ -1143,7 +1143,7 @@ impl BalatroEnv {
     }
 
     #[cfg(feature = "shop-preview")]
-    /// Matched current-best public subset re-score, not a post-move remax.
+    /// Matched public re-score (current best subset or Shop/Pack deals), not a remax.
     fn move_preview_v32(&self, py: Python<'_>) -> Vec<f32> {
         py.allow_threads(|| moves::packed(&self.core, &self.core.obs().roles))
     }
@@ -2750,8 +2750,9 @@ impl BalatroVecEnv {
     }
 
     #[cfg(feature = "shop-preview")]
-    /// Matched current-best public subset re-score, not a post-move remax.
-    /// [B,24*24*4]: from, to, (present, log2 delta, original target + 1, side effect).
+    /// Matched public re-score (current best subset or Shop/Pack deals), not a remax.
+    /// [B,24*24*4]: from, to, (measured, log2 delta, 25*before + after, side-effect delta).
+    /// Targets use one-based original seats for the same copier; zero means absent.
     fn move_preview_v32<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, numpy::PyArray2<f32>>> {
         preview_array(py, &self.core, moves::WIDTH, |s, row| {
             moves::fill_masked(&s.core, &s.roles, &s.masks, row);
@@ -3851,6 +3852,8 @@ fn balatro_env(py: Python<'_>, m: &Bound<'_, PyModule>) -> PyResult<()> {
     descriptors::register(m)?;
     m.add_function(wrap_pyfunction!(expert_py::expert_param_specs, m)?)?;
     m.add_function(wrap_pyfunction!(expert_py::expert_rule_names, m)?)?;
+    #[cfg(feature = "shop-preview")]
+    m.add("PREVIEW_SEMANTICS_VERSION", 35)?;
     m.add("IllegalActionError", py.get_type::<IllegalActionError>())?;
     Ok(())
 }

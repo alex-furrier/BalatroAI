@@ -1583,13 +1583,16 @@ impl EnvCore {
 
     // A shop or pack exit resets the move budget before the next SelectBlind.
     pub(crate) fn copier_phase_order(&self, state: State, a: &Action) -> Option<Vec<usize>> {
+        self.copier_phase_order_for(&self.game, state, a)
+    }
+
+    pub(crate) fn copier_phase_order_for(&self, g: &Game, state: State, a: &Action) -> Option<Vec<usize>> {
         if !(self.config.auto_order && self.config.copier_phase_swap)
             || (self.game.state == state && self.joker_moves != 0)
             || self.n_concealed()
         {
             return None;
         }
-        let g = &self.game;
         let n = g.jokers.len();
         if n < 2 || g.state == State::GameOver {
             return None;

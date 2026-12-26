@@ -972,15 +972,13 @@ in lane order. The v3.0 and v3.1 widths remain unchanged.
   kept card masks unknown counts. Scoring bits refer to observation slots;
   zero means no known scoring cards. Under Amber Acorn only face-up hand
   classification (`SP_TYPE`) survives, not `SP_OK`, scores or scoring roles.
-- `move_preview_v32()` reshapes to `[24,24,4]` per lane: `[from,to]` gives
-  `[present, delta, target, side_effect]`. Delta is a **matched current-best
-  public subset re-score**, not an exhaustive post-move remax. `OrderEval`
-  compares log₂(1 + score) in natural card order on both sides. Without a
-  current play, delta is zero. Target is the original observed slot plus one
-  (zero for none), resolving chains for the moved copier, otherwise preferring
-  a copier of the moved partner. The flag reports the target's side-effect
-  class, not whether a trigger fires. Illegal moves, Acorn and face-down hands
-  give zero rows. Vector calls reuse the observation's best subset and roles.
+- `move_preview_v32()` reshapes to `[24,24,4]` per lane. Through v3.4,
+  `[from,to]` gave `[present, delta, target, side_effect]` with only the
+  after target and flag, and zero delta without a current play. As of v3.5
+  the same layout gives `[measured, delta, 25 * before + after, side_change]`.
+  Shop and Pack can now measure matched score changes on public deals. See
+  [preview semantics and historical replay](SHOP_PREVIEW.md#v35-preview-semantics)
+  for target decoding, score validity and the signed `edit_preview_v33()` fields.
 
 ### Optional v3.1 public previews (`shop-preview` + `public-firewall`)
 

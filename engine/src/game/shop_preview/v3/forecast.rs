@@ -3,12 +3,22 @@ use super::*;
 use crate::game::State;
 use crate::preview::{SUBSET_SLOTS, SUBSETS, rows_for_hand};
 use std::hash::{DefaultHasher, Hash, Hasher};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 const N: usize = 5;
 
+type Deltas = Arc<[Option<f32>]>;
+type PhaseOrder<'a> = dyn Fn(&Game) -> Option<Vec<usize>> + 'a;
+
+#[derive(Clone)]
+struct Cached {
+    key: u64,
+    row: [f32; 14],
+    moves: Option<(bool, Deltas)>,
+}
+
 #[derive(Default)]
-pub struct ForecastCache(Mutex<Option<(u64, [f32; 14])>>);
+pub struct ForecastCache(Mutex<Option<Cached>>);
 
 // A snapshot or what-if world owns a fresh slot, not the source lane's lock.
 impl Clone for ForecastCache {
@@ -63,33 +73,8 @@ fn fingerprint(
     for c in &b.consumables {
         c.key.hash(&mut h);
     }
-    for (i, j) in b.jokers.iter().enumerate() {
-        (
-            j.kind.key(),
-            j.edition.map(|e| e as u8),
-            j.eternal,
-            j.perishable,
-            j.rental,
-            j.perish_tally,
-            j.debuff,
-            j.hand_type,
-            j.hands_played_at_create,
-            j.to_do_hand,
-            j.invis_rounds,
-            j.pinned,
-        )
-            .hash(&mut h);
-        [
-            j.mult,
-            j.t_mult,
-            j.t_chips,
-            j.x_mult,
-            j.chips,
-            j.extra,
-            b.joker_sell_value(i),
-        ]
-        .map(f64::to_bits)
-        .hash(&mut h);
+    for i in 0..b.jokers.len() {
+        joker_key(b, i).hash(&mut h);
     }
     for t in HAND_TYPES {
         let l = b.levels.get(t);
@@ -104,17 +89,64 @@ fn fingerprint(
     h.finish()
 }
 
+fn joker_key(b: &Game, i: usize) -> u64 {
+    let mut h = DefaultHasher::new();
+    let j = &b.jokers[i];
+    (
+        j.kind.key(),
+        j.edition.map(|e| e as u8),
+        j.eternal,
+        j.perishable,
+        j.rental,
+        j.perish_tally,
+        j.debuff,
+        j.hand_type,
+        j.hands_played_at_create,
+        j.to_do_hand,
+        j.invis_rounds,
+        j.pinned,
+    )
+        .hash(&mut h);
+    [
+        j.mult,
+        j.t_mult,
+        j.t_chips,
+        j.x_mult,
+        j.chips,
+        j.extra,
+        b.joker_sell_value(i),
+    ]
+    .map(f64::to_bits)
+    .hash(&mut h);
+    h.finish()
+}
+
 impl ForecastCache {
     pub fn panel(&self, g: &Game, order: Option<&[usize]>) -> Option<[f32; 10]> {
-        self.compute(g, order, false)
-            .map(|r| std::array::from_fn(|i| r[i]))
+        self.compute(g, order, false, None)
+            .map(|r| std::array::from_fn(|i| r.row[i]))
     }
 
     pub fn panel_v34(&self, g: &Game, order: Option<&[usize]>) -> Option<[f32; 14]> {
-        self.compute(g, order, true)
+        self.compute(g, order, true, None).map(|r| r.row)
     }
 
-    fn compute(&self, g: &Game, order: Option<&[usize]>, paired: bool) -> Option<[f32; 14]> {
+    /// Row-major [source, destination] over occupied seats. Only request this
+    /// on legal market MOVE ticks; ordinary forecasts never enumerate orders.
+    pub fn move_deltas(&self, g: &Game, swap: bool, phase: &PhaseOrder<'_>) -> Option<Deltas> {
+        let order = phase(g);
+        self.compute(g, order.as_deref(), true, Some((swap, phase)))?
+            .moves
+            .map(|(_, d)| d)
+    }
+
+    fn compute(
+        &self,
+        g: &Game,
+        order: Option<&[usize]>,
+        paired: bool,
+        moves: Option<(bool, &PhaseOrder<'_>)>,
+    ) -> Option<Cached> {
         if !matches!(g.state, State::BlindSelect | State::Shop | State::PackOpen)
             || g.hand_limit() == 0
         {
@@ -151,17 +183,28 @@ impl ForecastCache {
             .map(|v| v.center_key.as_str());
         let key = fingerprint(&b, req.chips, voucher, order, paired);
         let mut cached = self.0.lock().ok()?;
-        if let Some((k, row)) = *cached
-            && k == key
+        if let Some(hit) = cached.as_ref()
+            && hit.key == key
+            && moves.is_none_or(|(swap, _)| hit.moves.as_ref().is_some_and(|m| m.0 == swap))
         {
-            return Some(row);
+            return Some(hit.clone());
         }
+        let mut deltas = moves.map(|_| vec![None; b.jokers.len().pow(2)]);
+        let mut probe = moves
+            .zip(deltas.as_deref_mut())
+            .map(|((_, phase), out)| (phase, out));
         let mut row = [0.; 14];
         row[6] = b.round_resets_hands as f32;
         row[7] = b.round_resets_discards as f32;
         let next = b.blind_on_deck;
         if next != BlindKind::Boss {
-            let small_or_big = project(&mut b, req.chips[next as usize], Probe::Next, order);
+            let small_or_big = project(
+                &mut b,
+                req.chips[next as usize],
+                Probe::Next,
+                order,
+                probe.take(),
+            );
             row[..3].copy_from_slice(&small_or_big.row);
         }
         if !b.boss.is_empty() {
@@ -172,14 +215,16 @@ impl ForecastCache {
             } else {
                 Probe::LegacyBoss
             };
-            let boss = project(&mut b, req.chips[2], mode, order);
+            let boss = project(&mut b, req.chips[2], mode, order, probe);
             row[3..6].copy_from_slice(&boss.row);
             if next == BlindKind::Boss {
                 row[..3].copy_from_slice(&boss.row);
             }
             if paired && boss.row[0] != 0. {
                 let neutral = match clean {
-                    Some(mut board) => project(&mut board, req.chips[2], Probe::Disabled, order),
+                    Some(mut board) => {
+                        project(&mut board, req.chips[2], Probe::Disabled, order, None)
+                    }
                     None => boss, // Chicot already disabled it.
                 };
                 if neutral.row[0] != 0. {
@@ -200,8 +245,47 @@ impl ForecastCache {
             row[8] = b.round_resets_hands as f32 - row[6];
             row[9] = b.round_resets_discards as f32 - row[7];
         }
-        *cached = Some((key, row));
-        Some(row)
+        let result = Cached {
+            key,
+            row,
+            moves: moves.zip(deltas).map(|((swap, _), d)| (swap, d.into())),
+        };
+        *cached = Some(result.clone());
+        Some(result)
+    }
+}
+
+// Sixteen distinct insertions cover any five-seat board. Equivalent drags
+// still share evidence after the cap, including drops into the pinned prefix.
+fn score_orders(b: &Game, out: &mut [Option<f32>], mut score: impl FnMut(&[usize]) -> Option<f32>) {
+    const CAP: usize = 16;
+    let n = b.jokers.len();
+    let first = b.pinned_count();
+    let mut order: Vec<_> = (0..n).collect();
+    let mut keys: Vec<_> = (0..n).map(|i| joker_key(b, i)).collect();
+    let mut seen = vec![(keys.clone(), Some(0.))];
+    for from in first..n {
+        for to in 0..n {
+            if from == to {
+                continue;
+            }
+            let landed = to.max(first);
+            let key = keys.remove(from);
+            keys.insert(landed, key);
+            let cell = &mut out[from * n + to];
+            if let Some((_, value)) = seen.iter().find(|(k, _)| *k == keys) {
+                *cell = *value;
+            } else if seen.len() <= CAP {
+                order.remove(from);
+                order.insert(landed, from);
+                *cell = score(&order);
+                seen.push((keys.clone(), *cell));
+                order.remove(landed);
+                order.insert(from, from);
+            }
+            keys.remove(landed);
+            keys.insert(from, key);
+        }
     }
 }
 
@@ -254,7 +338,13 @@ struct Projection {
     goal: f64,
 }
 
-fn project(b: &mut Game, mut goal: f64, mode: Probe, order: Option<&[usize]>) -> Projection {
+fn project(
+    b: &mut Game,
+    mut goal: f64,
+    mode: Probe,
+    order: Option<&[usize]>,
+    moves: Option<(&PhaseOrder<'_>, &mut [Option<f32>])>,
+) -> Projection {
     let boss = mode != Probe::Next;
     b.hands_left = b.round_resets_hands.max(1);
     b.discards_left = b.round_resets_discards;
@@ -282,6 +372,7 @@ fn project(b: &mut Game, mut goal: f64, mode: Probe, order: Option<&[usize]>) ->
             _ => 1.,
         };
     }
+    let pre_selection = (b.hands_left, b.discards_left);
     if b.has_joker("j_burglar") {
         // Only carry resources back: phase seating is temporary and the forecast
         // must not deal from a stock changed by setting-blind creations.
@@ -297,7 +388,8 @@ fn project(b: &mut Game, mut goal: f64, mode: Probe, order: Option<&[usize]>) ->
     }
     // Disable occurs after the setting-blind pass, even if Burglar consumed
     // all available discards before Water returned its subtraction.
-    if boss && !active && mode != Probe::LegacyBoss && b.boss == "bl_water" {
+    let restore_water = boss && !active && mode != Probe::LegacyBoss && b.boss == "bl_water";
+    if restore_water {
         b.discards_left = b.round_resets_discards;
     }
     let full = b.hand_limit().min(SUBSET_SLOTS).min(b.deck.cards.len());
@@ -329,6 +421,42 @@ fn project(b: &mut Game, mut goal: f64, mode: Probe, order: Option<&[usize]>) ->
         counts[p.hand.index()] += 1;
         scores[i] = p.score;
         kinds[p.hand.index()] = kinds[p.hand.index()].max(p.score);
+    }
+    if let Some((phase, out)) = moves
+        && !(boss && b.boss == "bl_final_acorn")
+    {
+        let mut moved = Prep::new(b, None);
+        moved.actions = false;
+        moved.globals.deck_count -= size;
+        score_orders(b, out, |order| {
+            // Re-seat the refreshed baseline (notably Swashbuckler's sell-value mult).
+            moved.set_order(&prep.jokers, order);
+            if b.has_joker("j_burglar") {
+                // Phase swaps affect setting-blind resources, not scoring seats.
+                let mut selection = b.clone();
+                (selection.hands_left, selection.discards_left) = pre_selection;
+                selection.apply_joker_order(order);
+                if let Some(swap) = phase(&selection) {
+                    selection.apply_joker_order(&swap);
+                }
+                selection.dispatch_setting_blind(boss);
+                moved.hands_left = selection.hands_left.saturating_sub(1);
+                moved.discards_left = if restore_water {
+                    b.round_resets_discards
+                } else {
+                    selection.discards_left
+                };
+            }
+            let mut delta = 0.;
+            for (i, hand) in deals.iter().enumerate() {
+                let score = moved
+                    .run_on(hand, &mut scratch, &mut rng, &plays[i].0, 0)
+                    .score;
+                delta += score.ln_1p() - scores[i].ln_1p();
+            }
+            let value = delta * std::f64::consts::LOG2_E / N as f64;
+            value.is_finite().then_some(value as f32)
+        });
     }
     let hands = b.hands_left as usize;
     let (total, effective) = if active && b.boss == "bl_eye" {

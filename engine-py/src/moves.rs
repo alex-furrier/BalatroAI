@@ -1,6 +1,6 @@
 //! Manual drags: matched current-best public subset re-score, not a post-move
 //! remax. OrderEval uses the same natural card order and preview RNG on both
-//! sides. Without a visible play (e.g. SHOP) only target facts are available.
+//! sides. Shop/Pack instead compare five matched public next-blind plays.
 use crate::core::{EnvCore, Masks};
 use crate::spec::{A_MOVE_JOKER, BEST_PUBLIC, MAX_JOKERS_R5 as N, N_SUB};
 use balatro_engine::joker_order::{active_copy_target, copy_side_effect, is_copier, OrderEval};
@@ -35,9 +35,11 @@ fn fill_if(env: &EnvCore, roles: &[u16; N_SUB], can_move: impl FnOnce() -> bool,
     {
         return;
     }
+    let market = crate::preview_v3::market_move_deltas(env);
     let mut play = roles
         .iter()
         .position(|r| r & BEST_PUBLIC != 0)
+        .filter(|_| g.state == balatro_engine::game::State::SelectingHand)
         .and_then(|i| {
             let perm = env.hand_perm();
             let sub = if perm.is_identity() {
@@ -53,6 +55,12 @@ fn fill_if(env: &EnvCore, roles: &[u16; N_SUB], can_move: impl FnOnce() -> bool,
     // drop. A movable source dropped anywhere in it lands just after it.
     let first_free = g.pinned_count();
     let mut order: Vec<_> = (0..n).collect();
+    let before: Vec<_> = (0..n)
+        .map(|i| active_copy_target(&g.jokers, &order, i))
+        .collect();
+    let side = |target: Option<usize>| {
+        f32::from(target.is_some_and(|t| copy_side_effect(g.jokers[t].kind) != 0))
+    };
     for from in 0..n {
         if g.jokers[from].pinned {
             continue;
@@ -65,40 +73,46 @@ fn fill_if(env: &EnvCore, roles: &[u16; N_SUB], can_move: impl FnOnce() -> bool,
             order.remove(from);
             order.insert(landed, from);
             let start = (from * N + to) * 4;
-            out[start] = 1.;
-            if let Some((e, sub, base)) = &mut play {
+            let delta = if let Some((e, sub, base)) = &mut play {
                 // Adjacent drags in opposite directions give the same board.
-                out[start + 1] = if from == to + 1 && !g.jokers[to].pinned {
-                    out[(to * N + from) * 4 + 1]
+                if from == to + 1 && !g.jokers[to].pinned {
+                    let prev = (to * N + from) * 4;
+                    (out[prev] == 1.).then_some(out[prev + 1])
                 } else {
                     e.set_order(&order);
-                    let delta = (e.run(sub).score.ln_1p() - *base) * std::f64::consts::LOG2_E;
-                    if delta.is_finite() {
-                        delta as f32
-                    } else {
-                        0.
-                    }
-                };
+                    let d = (e.run(sub).score.ln_1p() - *base) * std::f64::consts::LOG2_E;
+                    d.is_finite().then_some(d as f32)
+                }
+            } else {
+                market.as_ref().and_then(|rows| rows[from * n + to])
+            };
+            if let Some(d) = delta {
+                out[start] = 1.;
+                out[start + 1] = d;
             }
-            // A partner drag can also change a copy. Prefer the moved copier,
-            // then a copier now executing the moved partner, then the first.
-            let mut target = None;
+            // Compare the same copier across both orders, including when its
+            // partner is dragged away. Targets always name original seats.
+            let mut priority = 0;
             for (pos, &j) in order.iter().enumerate() {
                 if !is_copier(g.jokers[j].kind) {
                     continue;
                 }
                 let t = active_copy_target(&g.jokers, &order, pos);
-                if j == from {
-                    target = t;
-                    break;
+                let old = before[j];
+                let rank = if j == from {
+                    4
+                } else if old != t && (old == Some(from) || t == Some(from)) {
+                    3
+                } else if old != t {
+                    2
+                } else {
+                    1
+                };
+                if rank > priority {
+                    priority = rank;
+                    out[start + 2] = (25 * old.map_or(0, |i| i + 1) + t.map_or(0, |i| i + 1)) as f32;
+                    out[start + 3] = side(t) - side(old);
                 }
-                if t == Some(from) || target.is_none() {
-                    target = t;
-                }
-            }
-            if let Some(t) = target {
-                out[start + 2] = (t + 1) as f32;
-                out[start + 3] = f32::from(copy_side_effect(g.jokers[t].kind) != 0);
             }
             order.remove(landed);
             order.insert(from, from);

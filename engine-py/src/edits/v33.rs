@@ -1,12 +1,32 @@
 use super::{facts, EnvCore, State, MAX_CONS_R5, MAX_HAND_R5, MAX_PACK};
 use crate::core::{HandPerm, Masks};
-use balatro_engine::card::{Enhancement, Suit};
+use balatro_engine::card::{Card, Edition, Enhancement, Seal, Suit};
 use balatro_engine::consumables::{highlight_limits, planet_hand};
 use balatro_engine::game::{shop_preview::v3::edit::EditBoard, Game};
 use balatro_engine::preview::{base_subsets, Subset};
 
 const COLS: usize = 15;
 pub const WIDTH_V33: usize = (MAX_CONS_R5 + MAX_PACK) * MAX_HAND_R5 * COLS;
+
+fn tiers(c: &Card) -> (f32, f32) {
+    let enhancement = match c.enhancement {
+        Enhancement::None => 0.,
+        Enhancement::Stone => 0.5,
+        _ => 1.,
+    };
+    let edition = match c.edition {
+        None | Some(Edition::Negative) => 0.,
+        Some(Edition::Foil) => 0.75,
+        Some(Edition::Holo) => 1.,
+        Some(Edition::Polychrome) => 1.5,
+    };
+    let seal = match c.seal {
+        None => 0.,
+        Some(Seal::Red) => 1.25,
+        Some(_) => 1.,
+    };
+    (enhancement + edition, seal)
+}
 
 fn groups(g: &Game) -> [f32; 3] {
     let mut ranks = [0; 15];
@@ -63,7 +83,8 @@ fn exact(g: &Game, perm: HandPerm, ordered: bool) -> Option<(f64, bool)> {
 /// [16 pocket + 5 pack, 32 window destinations, 15]. Untargeted uses occupy
 /// row zero. Optional multi-target uses describe one click, Death both clicks.
 /// 0 present; 1 Δ rank / 14 (removed or Stone rank = 0);
-/// 2..4 suit, enhancement, seal changed (binary);
+/// 2 suit changed (binary); 3..4 signed Δ (enhancement + edition), Δ seal
+/// tiers (removed = 0);
 /// 5..7 Δ equal-rank pairs, Δ largest flush group, Blackboard blockers removed
 /// (red non-wilds or Stone); 8 dollars gained; 9 HandType.index()+1 leveled
 /// once (13 = all); 10 Death source window+1; 11 Δ cards in hand.
@@ -113,11 +134,9 @@ fn fill(env: &EnvCore, real: Option<&Masks>, out: &mut [f32]) {
     let mut donors: Vec<_> = (0..hand.len()).collect();
     donors.sort_by_key(|&i| {
         let c = &hand[i];
-        let extras = u8::from(c.enhancement != Enhancement::None)
-            + u8::from(c.seal.is_some())
-            + u8::from(c.edition.is_some());
+        let (modifier, seal) = tiers(c);
         (
-            extras,
+            (4. * (modifier + seal)) as u8,
             c.perma_bonus > 0.,
             if c.is_stone() { 0 } else { c.id },
         )
@@ -204,9 +223,11 @@ fn fill(env: &EnvCore, real: Option<&Masks>, out: &mut [f32]) {
             let edited = post.hand.iter().find(|c| c.sort_id == dest as u64 + 1);
             let new = edited.map_or([0.; 6], facts);
             r[1] = (new[0] - old[0]) / 14.;
-            for (i, k) in [1, 2, 4].into_iter().enumerate() {
-                r[2 + i] = f32::from(new[k] != old[k]);
-            }
+            r[2] = f32::from(new[1] != old[1]);
+            let (modifier, seal) = tiers(&hand[dest]);
+            let (new_modifier, new_seal) = edited.map_or((0., 0.), tiers);
+            r[3] = new_modifier - modifier;
+            r[4] = new_seal - seal;
             let after = groups(&post);
             r[5] = after[0] - before[0];
             r[6] = after[1] - before[1];

@@ -1,5 +1,5 @@
 #![cfg(feature = "shop-preview")]
-use balatro_engine::card::{Card, Seal};
+use balatro_engine::card::{Card, Edition, Enhancement, Seal, Suit};
 use balatro_engine::game::{PackItem, PackState, State};
 use balatro_env::core::{Action, EnvConfig, EnvCore};
 use balatro_env::spec::{A_PICK_PACK_CARD, A_USE_CONSUMABLE};
@@ -112,9 +112,7 @@ fn two_card_death_preserves_roles_and_identical_copy_is_zero() {
     assert_eq!(edits::rows(&e)[0][4], 0.);
 }
 
-#[test]
-fn pack_edits_are_legal_and_diagnostic_only() {
-    let mut e = hand("c_strength");
+fn death_pack(mut e: EnvCore) -> EnvCore {
     let visible = e.game.hand.clone();
     e.build_shop_rung(&[], &[], &["j_duo".into()], 3, 50., "bl_wall", 1)
         .unwrap();
@@ -130,6 +128,12 @@ fn pack_edits_are_legal_and_diagnostic_only() {
         hand_dealt: true,
         interrupt: State::Shop,
     });
+    e
+}
+
+#[test]
+fn pack_edits_are_legal_and_diagnostic_only() {
+    let mut e = death_pack(hand("c_strength"));
     let rows = edits::rows(&e);
     let picks: Vec<_> = rows
         .iter()
@@ -184,8 +188,8 @@ fn exact_edits_share_four_probes_and_keep_ordered_death_roles() {
     assert_eq!(edit(&packed, 3, 3)[0], 1.);
     assert_eq!(edit(&packed, 4, 0)[10], 3.);
     assert_eq!(edit(&packed, 4, 1)[10], 1.);
-    assert_eq!(&edit(&packed, 4, 0)[1..5], &[1. / 14., 1., 1., 1.]);
-    assert_eq!(&edit(&packed, 4, 1)[1..5], &[11. / 14., 1., 1., 1.]);
+    assert_eq!(&edit(&packed, 4, 0)[1..5], &[1. / 14., 1., -1., -1.25]);
+    assert_eq!(&edit(&packed, 4, 1)[1..5], &[11. / 14., 1., 1., 1.25]);
     assert!(edit(&packed, 4, 1)[13] > edit(&packed, 4, 0)[13]);
     for (slot, targets) in [(0, vec![0]), (1, vec![]), (4, vec![0, 2]), (4, vec![1, 0])] {
         let r = edit(&packed, slot, targets.first().copied().unwrap_or(0));
@@ -230,7 +234,7 @@ fn edits_are_public_and_never_sample_a_pool_or_refill() {
     use balatro_engine::game::shop_preview::v3::edit::EditBoard;
     let mut e = hand("c_death");
     let expected = edits::packed_v33(&e);
-    for seed in 0..8 {
+    for seed in 0..64 {
         assert_eq!(
             edits::packed_v33(&balatro_env::whatif::world(&e, seed)),
             expected
@@ -319,6 +323,107 @@ fn eight(key: &str) -> EnvCore {
         e.game.hand.push(c);
     }
     e
+}
+
+#[test]
+fn signed_pack_death_uses_plain_fallback_without_probing() {
+    let mut e = death_pack(eight("c_strength"));
+    e.game.hand[0].enhancement = Enhancement::None;
+    e.game.hand[0].seal = None;
+    e.game.hand[2].id = 10;
+    for (plain, premium, enh, edition, seal, loss) in [
+        (
+            (12, Suit::Clubs),
+            (2, Suit::Clubs),
+            Enhancement::Gold,
+            Edition::Polychrome,
+            None,
+            [-2.5, 0.],
+        ),
+        (
+            (11, Suit::Spades),
+            (7, Suit::Hearts),
+            Enhancement::None,
+            Edition::Foil,
+            Some(Seal::Red),
+            [-0.75, -1.25],
+        ),
+    ] {
+        e.game.hand[0].id = plain.0;
+        e.game.hand[0].suit = plain.1;
+        e.game.hand[7].id = premium.0;
+        e.game.hand[7].suit = premium.1;
+        e.game.hand[7].enhancement = enh;
+        e.game.hand[7].edition = Some(edition);
+        e.game.hand[7].seal = seal;
+        let packed = edits::packed_v33(&e);
+        for dest in 0..8 {
+            let row = edit(&packed, 16, dest);
+            let source = if dest == 7 { 0 } else { 7 };
+            e.validate(&Action::PickPackCard(0, vec![dest, source]))
+                .unwrap();
+            assert_eq!(row[10], (source + 1) as f32);
+            assert_eq!(row[3..5], if dest == 7 { loss } else { loss.map(|x| -x) });
+            assert_eq!(row[12..], [0.; 3]);
+        }
+    }
+}
+
+#[test]
+fn mixed_death_tiers_choose_legal_donors_and_probe_the_new_extremes() {
+    let mut e = eight("c_death");
+    let h = &mut e.game.hand;
+    h[0].enhancement = Enhancement::Bonus;
+    h[0].edition = Some(Edition::Foil);
+    h[0].seal = None;
+    h[1].edition = Some(Edition::Polychrome);
+    h[1].seal = Some(Seal::Red);
+    h[2].edition = Some(Edition::Holo);
+    h[2].seal = Some(Seal::Blue);
+    let packed = edits::packed_v33(&e);
+    // The old extras count picked the Ace (2); the Red Polychrome Two now wins.
+    assert_eq!(edit(&packed, 0, 0)[3..5], [-0.25, 1.25]);
+    assert_eq!(edit(&packed, 0, 1)[3..5], [-0.5, -0.25]);
+    assert_eq!(edit(&packed, 0, 1)[12], 1.);
+    assert_eq!(packed.chunks_exact(15).filter(|r| r[12] == 1.).count(), 4);
+    for dest in 0..8 {
+        let r = edit(&packed, 0, dest);
+        let source = if dest == 1 { 2 } else { 1 };
+        assert_eq!(r[10], (source + 1) as f32);
+        let mut actual = e.clone();
+        actual
+            .step(&e.action_from_window(Action::UseConsumable(0, vec![dest, source])))
+            .unwrap();
+        let copied = actual
+            .game
+            .hand
+            .iter()
+            .find(|c| c.sort_id == e.game.hand[dest].sort_id)
+            .unwrap();
+        assert_eq!(facts(copied), facts(&e.game.hand[source]));
+        if r[12] != 0. {
+            assert_native_delta(r, &e, &actual);
+        }
+    }
+}
+
+#[test]
+fn signed_removal_tracks_identity_and_keeps_stone_rank_private() {
+    let mut e = hand("c_hanged_man");
+    e.game.hand[1].enhancement = Enhancement::Stone;
+    e.game.hand[1].edition = Some(Edition::Foil);
+    e.game.hand[1].seal = Some(Seal::Purple);
+    let packed = edits::packed_v33(&e);
+    let removed = edit(&packed, 0, 1);
+    assert_eq!(removed[1..5], [0., 0., -1.25, -1.]);
+    assert_eq!(removed[11], -1.);
+    e.game.hand[1].id = 14;
+    e.game.hand[1].suit = Suit::Spades;
+    assert_eq!(edits::packed_v33(&e), packed);
+    e.set_consumables(&["c_chariot".into()]).unwrap();
+    let chariot = edits::packed_v33(&e);
+    assert_eq!(edit(&chariot, 0, 1), &[0.; 15]);
+    assert_eq!(edit(&chariot, 0, 2)[3..5], [1., 0.]);
 }
 
 #[test]

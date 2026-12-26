@@ -76,6 +76,17 @@ pub fn forecast_panel_v34(env: &EnvCore) -> [f32; 14] {
         .unwrap_or_default()
 }
 
+pub(crate) fn market_move_deltas(env: &EnvCore) -> Option<std::sync::Arc<[Option<f32>]>> {
+    if !matches!(env.game.state, State::Shop | State::PackOpen) || !forecast_available(env) {
+        return None;
+    }
+    env.forecast_cache.move_deltas(
+        &env.game,
+        env.config.auto_order && env.config.copier_phase_swap,
+        &|g| env.copier_phase_order_for(g, State::BlindSelect, &crate::core::Action::SelectBlind),
+    )
+}
+
 fn forecast_available(env: &EnvCore) -> bool {
     let g = &env.game;
     !env.done

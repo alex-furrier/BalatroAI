@@ -6,6 +6,14 @@ Columns: lane, verb (8 BUY, 12 PICK), native local pointer, sold Joker pointer (
 
 Absence is not illegality: unsupported phases, challenges, concealed hands, unseen discards, overflow and active Amber Acorn abstain. Unsupported effects (including random pack creation) can return valid=0. A valid zero measures only these hands; it says nothing about growth, future income or run value. Continue using the simulator masks. Never threshold these features, filter candidates, add a greedy logit, or replace the public offer tokens.
 
+## v3.5 preview semantics
+
+Check `balatro_env.PREVIEW_SEMANTICS_VERSION == 35` on a `shop-preview` build. Method suffixes identify layouts, not producer semantics. S2 and S4 change values **in place** on scalar, vector, tuple and buffer paths, including the older layouts that share these surfaces. The v3.4 ABI below is unchanged: 54,485 floats per observation, 40,209 preview floats. For historical v3.4 replay, pin the **`b53c4f54` wheel**; calling a `_v34` method on this build does not select the old producer.
+
+- **S2 — MOVE** (`obs_f[25485:27789]`, `[24,24,4]` per lane). Each `[from,to]` row is `[measured, delta, targets, side_change]`. Column 0 is one only for a measured score comparison. Column 1 is the matched change in `log2(1 + score)`, not a post-move remax. In hand the comparison uses the current best public subset; Shop and Pack use the mean over five public next-blind deals with matched natural plays, capped at 16 distinct changed orders. Unmeasured rows have zero score fields but can still carry target facts. Diagonals, masked moves and concealed orders are all zero.
+- In every visible phase, decode column 2 with `before, after = divmod(int(targets), 25)`. Both targets refer to the **same selected copier**, even for a partner drag. Seats are one-based in the original order; zero means no target. Column 3 is the after-minus-before change in the target's side-effect flag, not a predicted trigger. The historical wheel reported only the after target and flag.
+- **S4 — edits** (`obs_f[43890:53970]`, `[21,32,15]` per lane). Columns 3 and 4 replace unsigned change flags with signed after-minus-before differences in enhancement + edition and seal respectively. Missing modifiers and removed cards count as zero. Stone counts as 0.5, other enhancements as 1; Foil, Holographic and Polychrome count as 0.75, 1 and 1.5; Red Seal counts as 1.25 and other seals as 1. Equal-tier swaps can be zero. Death ranks donors by total modifier weight before permanent bonus presence and rank. These are public features, not strategic values.
+
 ## v3.4 public preview ABI
 
 With `shop-preview`, `vec.all_previews_v34()` returns eight owned C-contiguous `float32[B, width]` arrays in lane order in one parallel pass. Each method below returns the corresponding array on the vector environment or a flat list on a scalar environment. Offsets are in floats from the start of the preview, not the observation.
@@ -13,9 +21,9 @@ With `shop-preview`, `vec.all_previews_v34()` returns eight owned C-contiguous `
 | Method | Offset | Width | Logical row |
 |---|---:|---:|---|
 | `refill_preview_v34` | 0 | 11466 | 637 × 18 |
-| `move_preview_v32` | 11466 | 2304 | unchanged |
+| `move_preview_v32` | 11466 | 2304 | 24 × 24 × 4 |
 | `preview_v33` | 13770 | 16101 | unchanged |
-| `edit_preview_v33` | 29871 | 10080 | unchanged |
+| `edit_preview_v33` | 29871 | 10080 | 21 × 32 × 15 |
 | `forecast_panel_v34` | 39951 | 14 | 14 |
 | `shop_tarot_facts` | 39965 | 48 | 6 × 8 |
 | `tarot_pool_ev` | 40013 | 4 | 4 |
@@ -66,7 +74,7 @@ Offsets and widths are in floats per lane, in `vec.all_previews_v33()` tuple ord
 
 Columns are zero-based:
 
-- **Edit:** Column 1 is signed rank change / 14; 2–4 flag a change in suit, enhancement and seal respectively. Column 10 is the best donor index + 1 from a public heuristic, not an exhaustive search. Column 12 marks validity, 13 is the change in best `log2(1 + score)` and 14 is the change in the clear indicator. The four after-edit attempts are shared across the decision, with one shared baseline.
+- **Edit:** Column 1 is signed rank change / 14; 2 flags suit change; 3–4 are signed modifier differences as of v3.5 (formerly enhancement and seal change flags). Column 10 is the best donor index + 1 from a public heuristic, not an exhaustive search. Column 12 marks validity, 13 is the change in best `log2(1 + score)` and 14 is the change in the clear indicator. The four after-edit attempts are shared across the decision, with one shared baseline.
 - **Refill:** Draw estimates use the public unseen pool, including hidden cards kept in hand. Column 6 marks validity, not a disclosure of the play score.
 - **Seller:** Column 0 for Verdant Leaf is the signed change in `log2(1 + hands * best)` using public estimates. Otherwise it reports remaining relief. Stochastic sales still abstain.
 - **Card Sharp:** Repeat estimates are frequency-weighted and account for the actual phase swap.
