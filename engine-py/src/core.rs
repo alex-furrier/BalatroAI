@@ -175,7 +175,8 @@ pub struct EnvConfig {
     pub mask_unmodeled_skips: bool,
     /// MOVE BUDGET: maximum number of CONSECUTIVE `move_joker` actions per env
     /// before `move_joker` is masked until another action is taken. 0 = always
-    /// illegal; negative = unlimited. Default: -1 in v3, 3 in v4.
+    /// illegal; negative = unlimited. Default: -1 in v3, 3 in v4+.
+    /// Concealed v5 Acorn always caps this at two, even without auto_order.
     pub move_budget: i32,
     /// v4 only: compute the exact score preview (`sub_play` and the preview
     /// columns of `g_pv`). `false` is the no-preview control arm (the pace /
@@ -185,11 +186,11 @@ pub struct EnvConfig {
     pub facts_only: bool,
     /// The ENGINE orders the jokers (the development log section 6,
     /// `balatro_engine::joker_order`): the hand-independent macro order after
-    /// every joker-set change and after each blind selection (Amber Acorn
-    /// shuffles there), plus a per-hand re-order while a Blueprint / Brainstorm
+    /// every joker-set change and after each blind selection (except while
+    /// Acorn conceals the row), plus a per-hand re-order while a Blueprint / Brainstorm
     /// is owned. Reordering is a free, legal player action in the real game, so
     /// this is the agent delegating it, not a rule change. `move_joker` is then
-    /// bounded to two moves for Dagger and (v5) visible copier boards, otherwise
+    /// bounded to two moves for Dagger and (v5) visible copiers or Acorn, otherwise
     /// masked. A manual order takes priority through the next action. Default off.
     pub auto_order: bool,
     /// Phase-aware Blueprint/Brainstorm swap before SelectBlind / OpenPack / EndShop
@@ -2348,8 +2349,9 @@ impl EnvCore {
 
         // Anytime actions (legal outside GameOver).
         let jn = g.jokers.len().min(self.joker_cap());
+        let concealed = self.n_concealed();
         for i in 0..jn {
-            let ok = i < g.joker_meta.len() && !g.jokers[i].eternal;
+            let ok = !concealed && i < g.joker_meta.len() && !g.jokers[i].eternal;
             // A PINNED joker (challenge On a Knife's Edge) cannot be dragged: the joker area sorts it
             // back to the left at once (cardarea.lua:528), so it is no source of a move.
             let movable = !g.jokers[i].pinned;
@@ -2362,18 +2364,27 @@ impl EnvCore {
             }
         }
         m.action_type[A_SELL_JOKER] = m.any_joker_sell();
-        m.action_type[A_MOVE_JOKER] = jn >= 2 && jn - g.pinned_count().min(jn) >= 2;
+        let pinned = g.pinned_count();
+        m.action_type[A_MOVE_JOKER] = jn.saturating_sub(pinned) >= 2;
         // MOVE BUDGET: after `move_budget` consecutive move_joker actions the
         // move is illegal until any other action resets the counter (0 = always
         // illegal, negative = unlimited). The mask is a function of the
         // observation (g_pv[PV_JOKER_MOVES]).
-        let b = if self.config.auto_order {
+        let capped = match self.config.move_budget {
+            0 | 1 => self.config.move_budget,
+            _ => 2,
+        };
+        let b = if concealed {
+            // Never reveal a pinned seat or condition Acorn drags on a hidden copier.
+            if self.config.is_v5() && jn >= 2 && jn == g.jokers.len() && pinned == 0 {
+                capped
+            } else {
+                0
+            }
+        } else if self.config.auto_order {
             // A manual drag may change the copied effect; automatic orders may not.
             if self.config.is_v5() && jn == g.jokers.len() && g.joker_order_hand_dependent() {
-                match self.config.move_budget {
-                    0 | 1 => self.config.move_budget,
-                    _ => 2,
-                }
+                capped
             } else if g.jokers.iter().any(|j| j.kind.key() == "j_ceremonial") {
                 2
             } else {
@@ -2385,14 +2396,6 @@ impl EnvCore {
         if b >= 0 && self.joker_moves as i64 >= b as i64 {
             m.joker_move = [false; MAX_JOKERS];
             m.joker_move_x = [false; JOK_X5];
-            m.action_type[A_MOVE_JOKER] = false;
-        }
-        if self.n_concealed() {
-            m.joker_sell.fill(false);
-            m.joker_sell_x.fill(false);
-            m.joker_move.fill(false);
-            m.joker_move_x.fill(false);
-            m.action_type[A_SELL_JOKER] = false;
             m.action_type[A_MOVE_JOKER] = false;
         }
         let cn = g.consumables.len().min(self.cons_cap());
@@ -3597,21 +3600,29 @@ impl EnvCore {
         }
 
         // ---- jokers ----
+        let concealed = self.n_concealed();
         for i in 0..g.jokers.len().min(self.joker_cap()) {
+            let row = if i < MAX_JOKERS {
+                &mut o.jokers[i * F_JOKER..(i + 1) * F_JOKER]
+            } else {
+                let r = X5_JOKERS + (i - MAX_JOKERS) * F_JOKER;
+                &mut o.x5[r..r + F_JOKER]
+            };
+            if concealed {
+                row[J_PRESENT] = f32::from(self.config.is_v5());
+                continue;
+            }
             let j = &g.jokers[i];
             let key: &str = g
                 .joker_meta
                 .get(i)
                 .map(|meta| meta.key.as_str())
                 .unwrap_or_else(|| j.kind.key());
-            let row = if i < MAX_JOKERS {
+            if i < MAX_JOKERS {
                 o.jokers_id[i] = cat.id(key);
-                &mut o.jokers[i * F_JOKER..(i + 1) * F_JOKER]
             } else {
                 o.x5_id[X5I_JOKERS + i - MAX_JOKERS] = cat.id(key);
-                let r = X5_JOKERS + (i - MAX_JOKERS) * F_JOKER;
-                &mut o.x5[r..r + F_JOKER]
-            };
+            }
             row[J_PRESENT] = 1.0;
             row[J_RARITY] = catalog::rarity(key) as f32;
             row[J_SELL] = l2(g.joker_sell_value(i));
@@ -4020,25 +4031,16 @@ impl EnvCore {
             crate::obs_r5::fill_r5(self, o);
             self.fill_x5_globals(o);
         }
-        if self.n_concealed() {
-            o.jokers.fill(0.0);
-            o.jokers_x.fill(0.0);
-            o.jokers_id.fill(0);
-            if self.config.is_v5() {
-                o.x5[X5_JOKERS..X5_CONS].fill(0.0);
-                o.x5_id[X5I_JOKERS..X5I_CONS].fill(0);
-            }
-            if self.config.is_v4() {
-                // Revision 5 computes only public hand type and scoring slots under Acorn.
-                if !self.config.is_v5() { o.sub_play.fill(0.0); }
+        if concealed && self.config.is_v4() {
+            // Revision 5 computes only public hand type and scoring slots under Acorn.
+            if !self.config.is_v5() { o.sub_play.fill(0.0); }
 
-                for k in [PV_VALID, PV_BEST_L_SCORE, PV_BEST_TYPE, PV_N_CLEAR,
-                          PV_ANY_LUCK, PV_OVERFLOW, PV_NAN_SCORE] {
-                    o.g_pv[k] = 0.0;
-                }
-                o.g_x[GX_IDOL_RANK..=GX_PAYOUT].fill(0.0);
-                o.g_x[22..40].fill(0.0);
+            for k in [PV_VALID, PV_BEST_L_SCORE, PV_BEST_TYPE, PV_N_CLEAR,
+                      PV_ANY_LUCK, PV_OVERFLOW, PV_NAN_SCORE] {
+                o.g_pv[k] = 0.0;
             }
+            o.g_x[GX_IDOL_RANK..=GX_PAYOUT].fill(0.0);
+            o.g_x[22..40].fill(0.0);
         }
     }
 

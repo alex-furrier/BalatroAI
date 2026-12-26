@@ -51,7 +51,9 @@ use crate::item_gen::{
 };
 use crate::jokers::{self, CardArea, CreateConsumable, HandInfo, Joker, JokerContext, JokerEffect, JokerGlobals};
 use crate::rng::BalatroRng;
-use crate::scoring::{evaluate_play_boss, BossState, HandLevels, PlayResult, RoundState};
+use crate::scoring::{evaluate_with_popups, BossState, HandLevels, PlayResult, RoundState};
+pub(crate) mod acorn;
+use acorn::Popup;
 
 mod tags;
 #[cfg(feature = "shop-preview")]
@@ -387,6 +389,7 @@ pub struct Game {
     /// Amber Acorn (blind.lua:190-205): the three shuffles of G.jokers are queued events, they run after the synchronous
     /// `setting_blind` joker pass (see `Game::acorn_shuffle`).
     acorn_pending: bool,
+    popups: Vec<Popup>,
     /// `G.GAME.orbital_choices[ante]` for Small/Big/Boss — drawn from the
     /// 'orbital' stream the first time each ante's blind-select screen is
     /// built (UI_definitions.lua:1506-1516).
@@ -1032,6 +1035,7 @@ impl Game {
             discard_late_dollars: 0.0,
             refresh_calls: 0,
             acorn_pending: false,
+            popups: Vec::new(),
             orbital_choices: [HandType::HighCard; 3],
             // Sentinel: a Hieroglyph kit starts at ante 0, which must still draw.
             orbital_ante: i32::MIN,
@@ -1421,6 +1425,7 @@ impl Game {
             crate::fix_trace("FIX:acorn_order");
             self.acorn_shuffle();
         }
+        self.popups.clear();
 
         // round_start_bonus tags (game.lua:3213-3216): Juggle Tag adds
         // temp hand size before the deal (tag.lua:335-343).
@@ -2221,7 +2226,8 @@ impl Game {
         };
         let eval_ctx = self.eval_ctx();
         self.last_hand_played = None; // set from the result below
-        let mut result = evaluate_play_boss(
+        self.begin_popups();
+        let mut result = evaluate_with_popups(
             &mut played,
             &mut self.hand,
             &mut self.jokers,
@@ -2231,7 +2237,11 @@ impl Game {
             round,
             self.blind.as_mut().and_then(|bl| bl.boss.as_mut()),
             self.most_played,
+            &mut self.popups,
         );
+        if !result.debuffed_hand {
+            self.scored_popups();
+        }
         // Plasma Deck (Back:trigger_effect{context='final_scoring_step'},
         // back.lua:125-171 / state_events.lua:946-948): balance chips and mult
         // before the final multiply — chips = mult = floor((chips+mult)/2),
@@ -2542,6 +2552,7 @@ impl Game {
         }
         // Joker discard hooks (state_events.lua:394-441) run on the
         // highlighted cards, in hand order, before they leave the hand.
+        self.begin_popups();
         let removed_positions = self.run_discard_flow(&positions, false);
         // Cards append to the discard pile in highlighted (ascending hand)
         // order — discard_cards_from_highlighted iterates G.hand.highlighted
@@ -2613,6 +2624,10 @@ impl Game {
             if let Some(e) = eff
                 && e.level_up
             {
+                if let Some(row) = self.popups.get_mut(j) {
+                    row.triggered = true;
+                    row.upgrade = true;
+                }
                 level_ups += 1;
             }
         }
@@ -2659,6 +2674,9 @@ impl Game {
                     &mut self.rng,
                 );
                 if let Some(e) = eff {
+                    if let Some(row) = self.popups.get_mut(j) {
+                        row.discard(&self.jokers[j], &e);
+                    }
                     if e.nested_dollars && !hook && self.challenge_rule("minus_hand_size_per_X_dollar") {
                         // Luxury Tax: lands after the refill of this discard (see `discard_core`)
                         self.discard_late_dollars += e.dollars;
@@ -2691,13 +2709,16 @@ impl Game {
                 .collect();
             for j in 0..self.jokers.len() {
                 let g = self.joker_globals(&[]);
-                jokers::calculate_joker_at(
+                let effect = jokers::calculate_joker_at(
                     &mut self.jokers,
                     j,
                     &JokerContext::RemovePlayingCards { removed: &removed },
                     &g,
                     &mut self.rng,
                 );
+                if effect.is_some() && let Some(row) = self.popups.get_mut(j) {
+                    row.xmult(self.jokers[j].x_mult); // Caino / Glass, card.lua:2672–2707
+                }
             }
         }
         destroyed_positions
@@ -2965,6 +2986,7 @@ impl Game {
     /// (state_events.lua:1135-1208). `pub` only so the descriptor probe harness
     /// (`descriptors::jflow`) can run a round end in isolation; behaviour unchanged.
     pub fn end_round(&mut self) {
+        self.popups.clear();
         // We are no longer selecting a hand. In particular, change_size from
         // an expiring Stuntman must not deal into the outgoing hand (cardarea.lua:100).
         self.state = State::RoundEval;
@@ -3408,6 +3430,7 @@ impl Game {
             return;
         }
         b.disabled = true;
+        self.popups.clear();
         let (name, discards_sub, hands_sub) = (b.name, b.discards_sub, b.hands_sub);
         match name {
             "The Water" => self.discards_left += discards_sub,
@@ -3954,6 +3977,7 @@ impl Game {
             crate::pick_trace::note("TODO_LIST", true, &[pick as u64, pool.len() as u64]);
         }
         self.jokers.push(joker);
+        if !self.popups.is_empty() { self.popups.push(Popup::default()); }
         self.repin();
         // The card stays materialized: its used_jokers marks survive and its
         // name enters the find_joker domain (module doc in item_gen.rs).
@@ -4284,6 +4308,7 @@ impl Game {
     fn joker_leaves_play(&mut self, i: usize) -> Joker {
         let bean_left = self.jokers[i].extra;
         let joker = self.jokers.remove(i);
+        if !self.popups.is_empty() { self.popups.remove(i); }
         let key = if i < self.joker_meta.len() {
             self.joker_meta.remove(i).key
         } else {
@@ -4320,6 +4345,7 @@ impl Game {
             // Test-injected jokers without purchase meta: plain removal
             // (pre-shop behavior).
             self.jokers.remove(i);
+            if !self.popups.is_empty() { self.popups.remove(i); }
         }
     }
 
@@ -4335,6 +4361,10 @@ impl Game {
         }
         let j = self.jokers.remove(from);
         self.jokers.insert(to, j);
+        if !self.popups.is_empty() {
+            let row = self.popups.remove(from);
+            self.popups.insert(to, row);
+        }
         let mut perm: Vec<usize> = (0..self.jokers.len()).collect();
         let p = perm.remove(from);
         perm.insert(to, p);
@@ -4389,6 +4419,9 @@ impl Game {
         }
         let jokers = std::mem::take(&mut self.jokers);
         self.jokers = idx.iter().map(|&i| jokers[i].clone()).collect();
+        if !self.popups.is_empty() {
+            self.popups = idx.iter().map(|&i| self.popups[i]).collect();
+        }
         if self.joker_meta.len() == jokers.len() {
             let meta = std::mem::take(&mut self.joker_meta);
             self.joker_meta = idx.iter().map(|&i| meta[i].clone()).collect();
@@ -4511,6 +4544,7 @@ impl Game {
         let key = meta.key.clone();
         self.copy_card_set_ability_draws(&key);
         self.jokers.push(copy);
+        if !self.popups.is_empty() { self.popups.push(Popup::default()); }
         self.joker_meta.push(meta);
         let bean = self.jokers.last().map_or(0.0, |j| j.extra);
         // `copy_card` copies `pinned` (common_events.lua:2179): the copy of a pinned joker
@@ -5435,6 +5469,7 @@ impl Game {
             copy.sort_id = self.item_ctx.next_seq();
             self.copy_card_set_ability_draws(&key);
             self.jokers.push(copy);
+            if !self.popups.is_empty() { self.popups.push(Popup::default()); }
             if let Some(name) = center_display_name(&key) {
                 self.item_ctx.owned_names.insert(name.to_string());
             }

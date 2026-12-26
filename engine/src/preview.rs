@@ -425,6 +425,22 @@ impl Game {
         }
     }
 
+    /// Score at most eight public prototype hands against the same current
+    /// globals. The first `n` cards are played, the rest held. These are
+    /// hypothetical hands, not selections from the real hand.
+    pub fn preview_anchors(&self, anchors: &[(&[Card], usize)]) -> Vec<PlayPreview> {
+        assert!(anchors.len() <= 8);
+        let mut prep = Prep::new(self, None);
+        prep.actions = false;
+        let mut sc = Scratch::new(&prep.levels);
+        let mut rng = BalatroRng::new_preview();
+        anchors.iter().map(|&(hand, n)| {
+            assert!((1..=5).contains(&n) && n <= hand.len() && hand.len() <= 32);
+            let sub = Subset::from_positions(&[0, 1, 2, 3, 4][..n]).unwrap();
+            prep.run_on(hand, &mut sc, &mut rng, &sub, 0)
+        }).collect()
+    }
+
     /// Preview one play (hand positions, any order).
     pub fn preview_play(&self, positions: &[usize], mode: PreviewMode) -> PlayPreview {
         let Some(sub) = Subset::from_positions(positions) else {

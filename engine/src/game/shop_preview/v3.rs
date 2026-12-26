@@ -73,7 +73,18 @@ fn deals(pool: &[Card], state: u64) -> Vec<Vec<Card>> {
     sample(pool, state, K, 8)
 }
 
-fn sample(pool: &[Card], mut state: u64, count: usize, size: usize) -> Vec<Vec<Card>> {
+fn sample(pool: &[Card], state: u64, count: usize, size: usize) -> Vec<Vec<Card>> {
+    sample_prefix(pool, state, count, size, size)
+}
+
+// Consume the full deal's offsets even when Manacle keeps a shorter prefix.
+fn sample_prefix(
+    pool: &[Card],
+    mut state: u64,
+    count: usize,
+    size: usize,
+    keep: usize,
+) -> Vec<Vec<Card>> {
     let n = pool.len().min(size);
     let mut idx: Vec<_> = (0..pool.len()).collect();
     let mut hands = Vec::with_capacity(count);
@@ -84,7 +95,7 @@ fn sample(pool: &[Card], mut state: u64, count: usize, size: usize) -> Vec<Vec<C
         for i in 0..n {
             idx.swap(i, i + offset(&mut state, pool.len() - i));
         }
-        let mut hand: Vec<_> = idx[..n].iter().map(|&i| pool[i]).collect();
+        let mut hand: Vec<_> = idx[..n.min(keep)].iter().map(|&i| pool[i]).collect();
         crate::deck::sort_hand_desc(&mut hand);
         hands.push(hand);
     }

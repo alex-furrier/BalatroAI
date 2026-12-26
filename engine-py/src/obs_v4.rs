@@ -120,7 +120,9 @@ pub fn fill_v4(env: &EnvCore, o: &mut ObsMut<'_>) {
         return;
     }
     fill_stickers(env, o);
-    fill_jokers_x(env, o);
+    if !env.n_concealed() {
+        fill_jokers_x(env, o);
+    }
     fill_g_x(env, o);
     fill_preview_and_pace(env, o);
     #[cfg(feature = "tier-c")]

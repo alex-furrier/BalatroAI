@@ -4,8 +4,8 @@ use balatro_engine::game::{State, PERISHABLE_ROUNDS};
 use balatro_env::core::{Action, EnvConfig, EnvCore};
 use balatro_env::packed::{OBS_F, OBS_I};
 use balatro_env::spec::{
-    F_JOKER_X, GID_VOUCHER, GX_ADEQ_NEXT, JX_PERISH_EXPIRED, J_DEBUFF, J_PERISH, J_PERISH_TALLY,
-    MAX_JOKERS, R5_DISCARD_AUX, X5_CONS, X5_JOKERS, X5_JOKERS_X,
+    F_JOKER, F_JOKER_X, GID_VOUCHER, GX_ADEQ_NEXT, JX_PERISH_EXPIRED, J_DEBUFF, J_PERISH,
+    J_PERISH_TALLY, J_PRESENT, MAX_JOKERS, R5_DISCARD_AUX, X5_CONS, X5_JOKERS, X5_JOKERS_X,
 };
 
 fn fresh() -> EnvCore {
@@ -327,9 +327,12 @@ fn perishable_expiry_respects_acorn_in_64_worlds() {
             w.game.determinize(world);
             let o = w.obs();
             if boss == "bl_final_acorn" {
-                assert!(o.jokers.iter().all(|&v| v == 0.));
+                let mut occupied = [0.; F_JOKER];
+                occupied[J_PRESENT] = 1.;
+                assert!(o.jokers.chunks_exact(F_JOKER).all(|row| row == occupied));
                 assert!(o.jokers_x.iter().all(|&v| v == 0.));
-                assert!(o.x5[X5_JOKERS..X5_CONS].iter().all(|&v| v == 0.));
+                assert_eq!(&o.x5[X5_JOKERS..X5_JOKERS + F_JOKER], &occupied);
+                assert!(o.x5[X5_JOKERS + F_JOKER..X5_CONS].iter().all(|&v| v == 0.));
             } else {
                 assert_eq!(o.jokers_x[JX_PERISH_EXPIRED], 1.);
                 assert_eq!(o.jokers_x[F_JOKER_X + JX_PERISH_EXPIRED], 0.);
@@ -355,8 +358,8 @@ fn acorn_all_orders_before_first_play_in_two_worlds() {
         ])
         .unwrap();
         e.build_boss_round("bl_final_acorn", 8).unwrap();
-        assert!(!e.masks().action_type[balatro_env::spec::A_MOVE_JOKER]);
-        assert!(e.validate(&Action::MoveJoker(0, 1)).is_err());
+        assert!(e.masks().action_type[balatro_env::spec::A_MOVE_JOKER]);
+        e.validate(&Action::MoveJoker(0, 1)).unwrap();
         for a in 0..4 {
             for b in 0..4 {
                 for c in 0..4 {

@@ -8,6 +8,10 @@ use balatro_engine::game::State;
 use balatro_engine::hand_eval::HandType;
 use balatro_engine::preview::{rows_for_hand, SUBSETS};
 
+mod v34;
+pub const FIELDS_V34: usize = 18;
+pub const WIDTH_V34: usize = N_SUB * FIELDS_V34;
+
 pub const FIELDS: usize = 9;
 pub const WIDTH: usize = N_SUB * FIELDS;
 pub const FIELDS_V33: usize = 15;
@@ -171,7 +175,7 @@ fn flags(c: &Card) -> [bool; 5] {
 
 pub fn packed(env: &EnvCore, roles: &[u16; N_SUB]) -> Vec<f32> {
     let mut out = vec![0.; WIDTH];
-    fill::<FIELDS>(env, roles, None, &mut out);
+    fill::<FIELDS>(env, roles, None, 0., &mut out);
     out
 }
 
@@ -186,21 +190,34 @@ pub fn packed_v33(env: &EnvCore, roles: &[u16; N_SUB]) -> Vec<f32> {
 }
 
 pub fn fill_v33(env: &EnvCore, roles: &[u16; N_SUB], out: &mut [f32]) {
-    fill::<FIELDS_V33>(env, roles, None, out);
+    fill::<FIELDS_V33>(env, roles, None, 0., out);
 }
 
 pub fn fill_v33_masked(env: &EnvCore, roles: &[u16; N_SUB], observed: &Masks, out: &mut [f32]) {
-    fill::<FIELDS_V33>(env, roles, Some(observed), out);
+    fill::<FIELDS_V33>(env, roles, Some(observed), 0., out);
+}
+
+/// `best_log` is 16 * PV_BEST_L_SCORE. As in v33, DISCARD takes precedence
+/// on shared rows; PLAY must mask redraw facts on terminal/unknown plays.
+pub fn fill_v34_masked(
+    env: &EnvCore,
+    roles: &[u16; N_SUB],
+    observed: &Masks,
+    best_log: f32,
+    out: &mut [f32],
+) {
+    fill::<FIELDS_V34>(env, roles, Some(observed), best_log, out);
 }
 
 fn fill<const F: usize>(
     env: &EnvCore,
     roles: &[u16; N_SUB],
     observed: Option<&Masks>,
+    best_log: f32,
     out: &mut [f32],
 ) {
-    if F == FIELDS_V33 {
-        assert_eq!(out.len(), WIDTH_V33);
+    if F >= FIELDS_V33 {
+        assert_eq!(out.len(), N_SUB * F);
         out.fill(0.);
     }
     let g = &env.game;
@@ -269,7 +286,7 @@ fn fill<const F: usize>(
     let mut blackboard = false;
     // Acorn hides joker tokens, including suit rules and Banner ownership.
     let window = g.hand.len().min(HAND_WINDOW);
-    let public_jokers = F == FIELDS_V33 && !env.n_concealed();
+    let public_jokers = F >= FIELDS_V33 && !env.n_concealed();
     if public_jokers {
         for (i, sub) in subs.iter().enumerate() {
             if roles[i] & CLEARS_PUBLIC != 0 && playable(i) {
@@ -298,7 +315,30 @@ fn fill<const F: usize>(
         }
     }
     // Truncated joint tokens can hide Wild debuffs, but not deck_aux marginals.
-    let completion = (public_jokers && complete).then(|| Completion::new(env, draws, hidden, n));
+    let completion = (public_jokers && complete && (F == FIELDS_V33 || blackboard))
+        .then(|| Completion::new(env, draws, hidden, n));
+    let redraw = (F == FIELDS_V34
+        && complete
+        && hidden == 0
+        && !g.deck.cards.is_empty()
+        && (m.action_type[A_DISCARD] || g.hands_left >= 2))
+        .then(|| {
+            // Each prototype needs one legal path to its played and held
+            // cards. Respect forced selections, the active window and stock.
+            let witness = |required: u32, stock: usize| {
+                subs.iter().enumerate().find_map(|(i, sub)| {
+                    let d = draws[sub.len as usize];
+                    if d == 0 || d < stock || required & sub.mask() != 0 {
+                        return None;
+                    }
+                    let future_play = g.hands_left >= 2
+                        && playable(i)
+                        && roles[i] & (TYPE_KNOWN | CLEARS_PUBLIC) == TYPE_KNOWN;
+                    (legal(i, A_DISCARD, 1) || future_play).then_some((sub.mask(), d))
+                })
+            };
+            v34::Redraw::new(env, public_jokers, best_log, witness)
+        });
     for (i, sub) in subs.iter().enumerate() {
         let mask = sub.mask();
         let play = playable(i);
@@ -342,7 +382,17 @@ fn fill<const F: usize>(
             if blackboard && c.blockers & !mask == 0 {
                 row[12] = odds.black;
             }
-            row[13] = c.ev(!mask, odds);
+            if F == FIELDS_V33 {
+                row[13] = c.ev(!mask, odds);
+            }
+        }
+        if let Some(model) = &redraw {
+            if d != 0
+                && (discard
+                    || (g.hands_left >= 2 && roles[i] & (TYPE_KNOWN | CLEARS_PUBLIC) == TYPE_KNOWN))
+            {
+                model.fill(mask, d, row);
+            }
         }
     }
 }

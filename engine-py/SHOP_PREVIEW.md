@@ -6,6 +6,36 @@ Columns: lane, verb (8 BUY, 12 PICK), native local pointer, sold Joker pointer (
 
 Absence is not illegality: unsupported phases, challenges, concealed hands, unseen discards, overflow and active Amber Acorn abstain. Unsupported effects (including random pack creation) can return valid=0. A valid zero measures only these hands; it says nothing about growth, future income or run value. Continue using the simulator masks. Never threshold these features, filter candidates, add a greedy logit, or replace the public offer tokens.
 
+## v3.4 public preview ABI
+
+With `shop-preview`, `vec.all_previews_v34()` returns eight owned C-contiguous `float32[B, width]` arrays in lane order in one parallel pass. Each method below returns the corresponding array on the vector environment or a flat list on a scalar environment. Offsets are in floats from the start of the preview, not the observation.
+
+| Method | Offset | Width | Logical row |
+|---|---:|---:|---|
+| `refill_preview_v34` | 0 | 11466 | 637 × 18 |
+| `move_preview_v32` | 11466 | 2304 | unchanged |
+| `preview_v33` | 13770 | 16101 | unchanged |
+| `edit_preview_v33` | 29871 | 10080 | unchanged |
+| `forecast_panel_v34` | 39951 | 14 | 14 |
+| `shop_tarot_facts` | 39965 | 48 | 6 × 8 |
+| `tarot_pool_ev` | 40013 | 4 | 4 |
+| `acorn_obs` | 40017 | 192 | 24 × 8 |
+
+Both fills return `None` and require writable, aligned, C-contiguous NumPy `float32` storage with the exact byte strides below, even for one lane:
+
+- `vec.fill_previews_v34_into(out)`: `[B, 40209]`, `(160836, 4)`, disjoint from every bound buffer.
+- `vec.fill_previews_v34_strided_into(obs_f)`: whole `[B, 54485]`, `(217940, 4)`, either the exact bound `obs_f` region or disjoint from every bound buffer. Only `[14019:54228]` changes. The 13417 native floats, 602 intervening floats and 257 trailing floats are untouched.
+
+```python
+obs_f = np.empty((len(seeds), 54485), dtype=np.float32)
+vec.bind_buffers({'obs_f': obs_f}, obs_tail=41068)
+vec.reset_arrays(seeds)
+vec.fill_previews_v34_strided_into(obs_f)
+previews = obs_f[:, 14019:54228]
+```
+
+Refresh after reset, step (including auto-reset) or restore. The caller-owned tail is not refreshed automatically. The fills use native decision data, not caller edits to `obs_f`. While the GIL is released, do not access or resize output storage or its aliases, or use the environment or bound buffers concurrently. Use the separate v33 methods and layout below for older readers.
+
 ## v3.3.2 in-place observation previews
 
 `vec.fill_previews_v33_strided_into(obs_f) -> None` takes the **whole** writable, aligned, C-contiguous NumPy `float32[B, 52326]` array (byte strides `(209304, 4)`, even for one lane). Pass either the exact bound `obs_f` storage or an array disjoint from every bound buffer. Partial aliases and overlap with any other bound buffer are rejected. Do not pass a sliced preview view.

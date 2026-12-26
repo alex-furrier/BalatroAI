@@ -637,8 +637,26 @@ pub fn evaluate_play_boss(
     rng: &mut BalatroRng,
     ctx: EvalContext,
     round: RoundState,
+    boss: Option<&mut BossState>,
+    most_played: HandType,
+) -> PlayResult {
+    evaluate_with_popups(play, held, jokers, levels, rng, ctx, round, boss, most_played, &mut [])
+}
+
+use crate::game::acorn::Popup;
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn evaluate_with_popups(
+    play: &mut [Card],
+    held: &mut Vec<Card>,
+    jokers: &mut [Joker],
+    levels: &mut HandLevels,
+    rng: &mut BalatroRng,
+    ctx: EvalContext,
+    round: RoundState,
     mut boss: Option<&mut BossState>,
     most_played: HandType,
+    popups: &mut [Popup],
 ) -> PlayResult {
     // G.GAME.probabilities.normal (Oops! All 6s doubles it — game.rs owns
     // the value; 1.0 base).
@@ -788,7 +806,7 @@ pub fn evaluate_play_boss(
                     reject_dollars += e.dollars;
                 }
             }
-            let jokers_destroyed = after_hook(jokers, &hinfo!(), &globals, rng);
+            let jokers_destroyed = after_hook(jokers, &hinfo!(), &globals, rng, popups);
             return PlayResult {
                 #[cfg(feature = "tier-c")]
                 passes: [0; 3],
@@ -819,11 +837,19 @@ pub fn evaluate_play_boss(
         if !jokers[j].debuff {
             match jokers[j].kind.key() {
                 "j_vampire" => {
-                    crate::jokers_wave6b::vampire_before(&mut jokers[j], play, &scoring);
+                    if crate::jokers_wave6b::vampire_before(&mut jokers[j], play, &scoring).is_some()
+                        && let Some(row) = popups.get_mut(j)
+                    {
+                        row.xmult(jokers[j].x_mult);
+                    }
                     continue;
                 }
                 "j_midas_mask" => {
-                    crate::jokers_wave6b::midas_before(play, &scoring, globals.pareidolia);
+                    if crate::jokers_wave6b::midas_before(play, &scoring, globals.pareidolia).is_some()
+                        && let Some(row) = popups.get_mut(j)
+                    {
+                        row.triggered = true;
+                    }
                     continue;
                 }
                 _ => {}
@@ -837,6 +863,12 @@ pub fn evaluate_play_boss(
             rng,
         );
         if let Some(e) = eff {
+            if let Some(row) = popups.get_mut(j) {
+                row.triggered = true;
+                row.upgrade = e.level_up || e.copy_first_played
+                    || matches!(jokers[j].kind.key(), "j_trousers" | "j_square" | "j_runner");
+                if jokers[j].kind.key() == "j_green_joker" { row.mult += 1.0; }
+            }
             if e.level_up {
                 levels.level_up(text, 1);
             }
@@ -855,13 +887,16 @@ pub fn evaluate_play_boss(
                 c.lucky_trigger = false;
                 held.push(c);
                 for v in 0..jokers.len() {
-                    calculate_joker_at(
+                    let added = calculate_joker_at(
                         jokers,
                         v,
                         &JokerContext::PlayingCardAdded { count: 1 },
                         &globals,
                         rng,
                     );
+                    if added.is_some() && let Some(row) = popups.get_mut(v) {
+                        row.xmult(jokers[v].x_mult); // Hologram, card.lua:2460
+                    }
                 }
             }
             if let Some(cc) = e.create_consumable {
@@ -927,6 +962,10 @@ pub fn evaluate_play_boss(
                 rng,
             );
             if let Some(e) = eval {
+                if e.repetitions > 0 && let Some(row) = popups.get_mut(j) {
+                    row.triggered = true;
+                    row.again = true;
+                }
                 reps += e.repetitions as usize;
             }
         }
@@ -981,6 +1020,15 @@ pub fn evaluate_play_boss(
                     rng,
                 );
                 if let Some(e) = eval {
+                    // Most individual messages target the playing card. Only
+                    // explicit extra.focus=self (common_events.lua:785) redirects.
+                    // Omit 8 Ball: a copy focuses the original, not the roller.
+                    if let Some(row) = popups.get_mut(j)
+                        && matches!(jokers[j].kind.key(), "j_wee" | "j_lucky_cat")
+                    {
+                        row.triggered = true;
+                        row.upgrade = true;
+                    }
                     apply_individual_effect(&e, &mut chips, &mut mult, &mut dollars, chip_cap);
                     if e.perma_bonus_add != 0.0 {
                         play[i].perma_bonus += e.perma_bonus_add;
@@ -1051,6 +1099,10 @@ pub fn evaluate_play_boss(
                         rng,
                     );
                     if let Some(e) = eval {
+                        if e.repetitions > 0 && let Some(row) = popups.get_mut(k) {
+                            row.triggered = true;
+                            row.again = true;
+                        }
                         reps += e.repetitions as usize;
                     }
                 }
@@ -1100,6 +1152,15 @@ pub fn evaluate_play_boss(
             }
         }
         let ed = if jokers[i].debuff { None } else { jokers[i].edition };
+        if let Some(row) = popups.get_mut(i) {
+            match ed {
+                Some(Edition::Foil) => row.chips += 50.0,
+                Some(Edition::Holo) => row.mult += 10.0,
+                Some(Edition::Polychrome) => row.log_x += 1.5_f64.log2(),
+                _ => {}
+            }
+            row.triggered |= matches!(ed, Some(Edition::Foil | Edition::Holo | Edition::Polychrome));
+        }
         match ed {
             Some(Edition::Foil) => chips = mod_chips(chips + 50.0, chip_cap),
             Some(Edition::Holo) => mult = mod_mult(mult + 10.0),
@@ -1114,6 +1175,7 @@ pub fn evaluate_play_boss(
             rng,
         );
         if let Some(e) = eval {
+            if let Some(row) = popups.get_mut(i) { row.main(&e); }
             if e.mult_mod != 0.0 {
                 mult = mod_mult(mult + e.mult_mod);
             }
@@ -1153,6 +1215,7 @@ pub fn evaluate_play_boss(
                 rng,
             );
             if let Some(e) = eval {
+                if let Some(row) = popups.get_mut(v) { row.main(&e); }
                 if e.mult_mod != 0.0 {
                     mult = mod_mult(mult + e.mult_mod);
                 }
@@ -1198,6 +1261,11 @@ pub fn evaluate_play_boss(
             );
             if let Some(e) = eval {
                 if let Some(cc) = e.create_consumable {
+                    // Sixth Sense only shows +Spectral when there is room (card.lua:2617).
+                    if let Some(row) = popups.get_mut(j) {
+                        row.triggered = true;
+                        row.upgrade = true;
+                    }
                     consumables_created.push(cc);
                     globals.consumable_pending += 1;
                 }
@@ -1220,18 +1288,21 @@ pub fn evaluate_play_boss(
     // from the enhancement).
     let removed: Vec<Card> = destroyed.iter().map(|&i| play[i].clone()).collect();
     for j in 0..jokers.len() {
-        calculate_joker_at(
+        let effect = calculate_joker_at(
             jokers,
             j,
             &JokerContext::RemovePlayingCards { removed: &removed },
             &globals,
             rng,
         );
+        if effect.is_some() && let Some(row) = popups.get_mut(j) {
+            row.xmult(jokers[j].x_mult); // Caino / Glass, card.lua:2672–2707
+        }
     }
 
     // Hook 6: 'after' loop (state_events.lua:1068-1075) — Seltzer counts
     // down / self-destructs, Ice Cream melts.
-    let jokers_destroyed = after_hook(jokers, &hinfo!(), &globals, rng);
+    let jokers_destroyed = after_hook(jokers, &hinfo!(), &globals, rng, popups);
 
     // Vampire's transient `vampired` marks clear once the play resolves
     // (the deferred `v.vampired = nil` events, card.lua:3474-3480).
@@ -1268,6 +1339,7 @@ fn after_hook(
     hand_info: &HandInfo,
     globals: &JokerGlobals,
     rng: &mut BalatroRng,
+    popups: &mut [Popup],
 ) -> Vec<usize> {
     let mut destroyed = Vec::new();
     for j in 0..jokers.len() {
@@ -1278,10 +1350,13 @@ fn after_hook(
             globals,
             rng,
         );
-        if let Some(e) = eval
-            && e.self_destruct
-        {
-            destroyed.push(j);
+        if let Some(e) = eval {
+            if e.self_destruct {
+                destroyed.push(j);
+            } else if let Some(row) = popups.get_mut(j) {
+                row.triggered = true;
+                if jokers[j].kind.key() == "j_ice_cream" { row.chips -= 5.0; }
+            }
         }
     }
     destroyed

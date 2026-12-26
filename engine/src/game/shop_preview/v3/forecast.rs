@@ -8,7 +8,7 @@ use std::sync::Mutex;
 const N: usize = 5;
 
 #[derive(Default)]
-pub struct ForecastCache(Mutex<Option<(u64, [f32; 10])>>);
+pub struct ForecastCache(Mutex<Option<(u64, [f32; 14])>>);
 
 // A snapshot or what-if world owns a fresh slot, not the source lane's lock.
 impl Clone for ForecastCache {
@@ -19,8 +19,17 @@ impl Clone for ForecastCache {
 
 // Fingerprint only the canonical board. In particular, never key on the live
 // Game's RNG, sort IDs, order of the draw pile, or unrevealed targets.
-fn fingerprint(b: &Game, goals: [f64; 3], voucher: Option<&str>, order: Option<&[usize]>) -> u64 {
+// The posted resource voucher affects cols 8–9. Other offers, affordability
+// and reroll eligibility are action facts, not inputs to either projection.
+fn fingerprint(
+    b: &Game,
+    goals: [f64; 3],
+    voucher: Option<&str>,
+    order: Option<&[usize]>,
+    paired: bool,
+) -> u64 {
     let mut h = DefaultHasher::new();
+    paired.hash(&mut h);
     order.hash(&mut h);
     goals.map(f64::to_bits).hash(&mut h);
     voucher.hash(&mut h);
@@ -97,6 +106,15 @@ fn fingerprint(b: &Game, goals: [f64; 3], voucher: Option<&str>, order: Option<&
 
 impl ForecastCache {
     pub fn panel(&self, g: &Game, order: Option<&[usize]>) -> Option<[f32; 10]> {
+        self.compute(g, order, false)
+            .map(|r| std::array::from_fn(|i| r[i]))
+    }
+
+    pub fn panel_v34(&self, g: &Game, order: Option<&[usize]>) -> Option<[f32; 14]> {
+        self.compute(g, order, true)
+    }
+
+    fn compute(&self, g: &Game, order: Option<&[usize]>, paired: bool) -> Option<[f32; 14]> {
         if !matches!(g.state, State::BlindSelect | State::Shop | State::PackOpen)
             || g.hand_limit() == 0
         {
@@ -118,7 +136,11 @@ impl ForecastCache {
         b.blind_on_deck = g.compute_blind_on_deck();
         let req = g.blind_requirements();
         b.boss.clear();
-        if req.boss_known && crate::content::BLINDS.iter().any(|p| p.key == g.boss) {
+        if req.boss_known
+            && crate::content::BLINDS
+                .iter()
+                .any(|p| p.key == g.boss && (!paired || p.boss))
+        {
             b.boss.clone_from(&g.boss);
         }
         let voucher = g
@@ -127,25 +149,46 @@ impl ForecastCache {
             .filter(|_| g.state == State::Shop)
             .and_then(|s| s.voucher.as_ref())
             .map(|v| v.center_key.as_str());
-        let key = fingerprint(&b, req.chips, voucher, order);
+        let key = fingerprint(&b, req.chips, voucher, order, paired);
         let mut cached = self.0.lock().ok()?;
         if let Some((k, row)) = *cached
             && k == key
         {
             return Some(row);
         }
-        let mut row = [0.; 10];
+        let mut row = [0.; 14];
         row[6] = b.round_resets_hands as f32;
         row[7] = b.round_resets_discards as f32;
         let next = b.blind_on_deck;
         if next != BlindKind::Boss {
-            row[..3].copy_from_slice(&project(&mut b, req.chips[next as usize], false, order));
+            let small_or_big = project(&mut b, req.chips[next as usize], Probe::Next, order);
+            row[..3].copy_from_slice(&small_or_big.row);
         }
         if !b.boss.is_empty() {
-            let boss = project(&mut b, req.chips[2], true, order);
-            row[3..6].copy_from_slice(&boss);
+            // Active debuffs mutate the stock. Fork before either probe runs.
+            let clean = (paired && !b.has_joker("j_chicot")).then(|| b.clone());
+            let mode = if paired {
+                Probe::Boss
+            } else {
+                Probe::LegacyBoss
+            };
+            let boss = project(&mut b, req.chips[2], mode, order);
+            row[3..6].copy_from_slice(&boss.row);
             if next == BlindKind::Boss {
-                row[..3].copy_from_slice(&boss);
+                row[..3].copy_from_slice(&boss.row);
+            }
+            if paired && boss.row[0] != 0. {
+                let neutral = match clean {
+                    Some(mut board) => project(&mut board, req.chips[2], Probe::Disabled, order),
+                    None => boss, // Chicot already disabled it.
+                };
+                if neutral.row[0] != 0. {
+                    row[10] = neutral.row[1];
+                    row[11] = (neutral.row[1] - boss.row[1]).clamp(0., 16.) / 8.;
+                    let loss = boss.total < boss.goal;
+                    row[12] = f32::from(loss && neutral.total >= neutral.goal);
+                    row[13] = f32::from(loss && boss.total >= boss.goal * 0.25);
+                }
             }
         }
         if let Some(
@@ -196,10 +239,26 @@ fn natural(b: &Game, hand: &[Card], five: bool) -> Subset {
     best
 }
 
-fn project(b: &mut Game, mut goal: f64, boss: bool, order: Option<&[usize]>) -> [f32; 3] {
+#[derive(Clone, Copy, PartialEq)]
+enum Probe {
+    Next,
+    LegacyBoss,
+    Boss,
+    Disabled,
+}
+
+#[derive(Clone, Copy, Default)]
+struct Projection {
+    row: [f32; 3],
+    total: f64,
+    goal: f64,
+}
+
+fn project(b: &mut Game, mut goal: f64, mode: Probe, order: Option<&[usize]>) -> Projection {
+    let boss = mode != Probe::Next;
     b.hands_left = b.round_resets_hands.max(1);
     b.discards_left = b.round_resets_discards;
-    let active = boss && !b.has_joker("j_chicot");
+    let active = boss && mode != Probe::Disabled && !b.has_joker("j_chicot");
     if active {
         match b.boss.as_str() {
             // Live selection subtracts (unclamped base - 1) after the max(1) reset.
@@ -236,6 +295,21 @@ fn project(b: &mut Game, mut goal: f64, boss: bool, order: Option<&[usize]>) -> 
         b.hands_left = selection.hands_left;
         b.discards_left = selection.discards_left;
     }
+    // Disable occurs after the setting-blind pass, even if Burglar consumed
+    // all available discards before Water returned its subtraction.
+    if boss && !active && mode != Probe::LegacyBoss && b.boss == "bl_water" {
+        b.discards_left = b.round_resets_discards;
+    }
+    let full = b.hand_limit().min(SUBSET_SLOTS).min(b.deck.cards.len());
+    if mode == Probe::Boss && b.boss == "bl_manacle" {
+        // Even Chicot's deferred draw tests the reduced limit first.
+        if b.hand_limit() == 1 {
+            return Projection::default();
+        }
+        if active {
+            b.hand_size -= 1;
+        }
+    }
     let mut prep = Prep::new(b, None);
     prep.actions = false;
     let mut scratch = Scratch::new(&prep.levels);
@@ -247,7 +321,7 @@ fn project(b: &mut Game, mut goal: f64, boss: bool, order: Option<&[usize]>) -> 
     let size = b.hand_limit().min(SUBSET_SLOTS).min(b.deck.cards.len());
     prep.globals.deck_count -= size;
     // Fixed local offsets pair controls even when levels or the boss change.
-    let deals = sample(&b.deck.cards, 0, N, size);
+    let deals = sample_prefix(&b.deck.cards, 0, N, full, size);
     for (i, hand) in deals.iter().enumerate() {
         let sub = natural(b, hand, active && b.boss == "bl_psychic");
         let p = prep.run_on(hand, &mut scratch, &mut rng, &sub, 0);
@@ -281,7 +355,11 @@ fn project(b: &mut Game, mut goal: f64, boss: bool, order: Option<&[usize]>) -> 
     };
     let margin = (1. + total).log2() - (1. + goal).log2();
     if !margin.is_finite() || goal <= 0. {
-        return [0.; 3];
+        return Projection::default();
     }
-    [1., margin as f32, effective as f32]
+    Projection {
+        row: [1., margin as f32, effective as f32],
+        total,
+        goal,
+    }
 }

@@ -54,18 +54,36 @@ fn fill_v33_into(env: &EnvCore, real: Option<&Masks>, observed: Option<&Masks>, 
 /// Separate from packed_v33: [valid, log2 margin, effective hands] for next
 /// and visible boss, then base hands/discards and posted voucher deltas.
 pub fn forecast_panel_v33(env: &EnvCore) -> [f32; 10] {
-    let g = &env.game;
-    if env.done
-        || !env.config.is_v5()
-        || g.hand.len() > env.hand_cap()
-        || !env.blind_discards.is_empty()
-        || g.jokers.len() > env.joker_cap()
-        || g.consumables.len() > env.cons_cap()
-    {
+    if !forecast_available(env) {
         return [0.; 10];
     }
     let order = env.copier_phase_order(State::BlindSelect, &crate::core::Action::SelectBlind);
-    env.forecast_cache.panel(g, order.as_deref()).unwrap_or_default()
+    env.forecast_cache
+        .panel(&env.game, order.as_deref())
+        .unwrap_or_default()
+}
+
+/// Appends disabled margin, positive gain / 8, predicted clear flip, and
+/// predicted quarter-target loss. These are five-deal estimates, not actual
+/// rescue eligibility (e.g. an active Bones and nonempty hand are required).
+pub fn forecast_panel_v34(env: &EnvCore) -> [f32; 14] {
+    if !forecast_available(env) {
+        return [0.; 14];
+    }
+    let order = env.copier_phase_order(State::BlindSelect, &crate::core::Action::SelectBlind);
+    env.forecast_cache
+        .panel_v34(&env.game, order.as_deref())
+        .unwrap_or_default()
+}
+
+fn forecast_available(env: &EnvCore) -> bool {
+    let g = &env.game;
+    !env.done
+        && env.config.is_v5()
+        && g.hand.len() <= env.hand_cap()
+        && env.blind_discards.is_empty()
+        && g.jokers.len() <= env.joker_cap()
+        && g.consumables.len() <= env.cons_cap()
 }
 
 fn pack(env: &EnvCore, width: usize) -> Vec<f32> {

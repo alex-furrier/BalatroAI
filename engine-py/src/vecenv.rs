@@ -187,6 +187,9 @@ pub fn apply_rung(e: &mut EnvCore, rung: &Rung) {
 pub struct Slot {
     pub core: EnvCore,
     pub roles: [u16; crate::spec::N_SUB],
+    /// Public log2(1 + best score), captured before returning the writable observation.
+    #[cfg(feature = "shop-preview")]
+    pub best_log: f32,
     pub masks: Masks,
     pub fin: Option<(String, String)>,
     /// Scratch for the dict API: this step's result.
@@ -550,6 +553,11 @@ impl OutPtrs {
         let f = std::slice::from_raw_parts_mut(self.obs_f.add(i * self.obs_stride), OBS_F);
         let ids = std::slice::from_raw_parts_mut(self.obs_i.add(i * OBS_I), OBS_I);
         let _transition = slot.core.obs_with_roles(f, ids, Some(&mut slot.roles));
+        #[cfg(feature = "shop-preview")]
+        {
+            let pv = &f[crate::packed::OBS_F_FIELDS[11].offset..];
+            slot.best_log = best_public_log(pv);
+        }
         #[cfg(feature = "tier-c")]
         { *self.transition.add(i) = _transition; }
         let b = std::slice::from_raw_parts_mut(self.mask_b.add(i * MASK_B), MASK_B);
@@ -813,6 +821,11 @@ pub struct ProfStats {
     pub write_ns: u64,
 }
 
+#[cfg(feature = "shop-preview")]
+pub(crate) fn best_public_log(pv: &[f32]) -> f32 {
+    pv[crate::spec::PV_BEST_L_SCORE] * 16.
+}
+
 impl VecCore {
     #[cfg(feature = "shop-preview")]
     pub fn preview_rows<T: Send>(&self, preview: fn(&EnvCore) -> T) -> Vec<T> {
@@ -886,6 +899,8 @@ impl VecCore {
                 let mut s = Slot {
                     core,
                     roles: [0; crate::spec::N_SUB],
+                    #[cfg(feature = "shop-preview")]
+                    best_log: 0.,
                     masks,
                     fin: None,
                     last: None,

@@ -477,6 +477,10 @@ fn cull_center(ctx: &GameCtx, v: &CenterProto) -> bool {
     if ctx.used_jokers.contains(v.key) && !ctx.showman {
         return false;
     }
+    eligible_center(ctx, v)
+}
+
+fn eligible_center(ctx: &GameCtx, v: &CenterProto) -> bool {
     // Only Joker/Voucher/Back prototypes carry an explicit `unlocked = false`
     // in game.lua; consumables have no `unlocked` field, and `nil ~= false`
     // passes the gate. content.rs stores the missing field as `false`, so
@@ -517,6 +521,23 @@ fn cull_center(ctx: &GameCtx, v: &CenterProto) -> bool {
         add = false;
     }
     add && !ctx.banned_keys.contains(v.key)
+}
+
+const TAROT_FALLBACK: &str = "c_strength";
+
+/// Current Tarot reference pool, with duplicate blocking projected by the caller.
+/// Tarot centers have no deck, hand, unlock or pool-flag gates; bans still apply.
+pub fn visit_tarot_pool(ctx: &GameCtx, blocked: impl Fn(&str) -> bool, mut visit: impl FnMut(&str)) {
+    let mut any = false;
+    for v in content::TAROTS {
+        if !blocked(v.key) && eligible_center(ctx, v) {
+            visit(v.key);
+            any = true;
+        }
+    }
+    if !any {
+        visit(TAROT_FALLBACK);
+    }
 }
 
 /// A center prototype is "discovered" if content.rs says so or the run
@@ -613,7 +634,7 @@ pub fn get_current_pool(
     // Empty-pool fallback (common_events.lua:2039-2052).
     if pool.iter().all(|e| e.is_none()) {
         let fallback = match ptype {
-            PoolType::Tarot => "c_strength",
+            PoolType::Tarot => TAROT_FALLBACK,
             PoolType::Planet => "c_pluto",
             PoolType::Spectral => "c_incantation",
             PoolType::Voucher => "v_blank",
