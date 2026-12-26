@@ -19,8 +19,9 @@ impl Clone for ForecastCache {
 
 // Fingerprint only the canonical board. In particular, never key on the live
 // Game's RNG, sort IDs, order of the draw pile, or unrevealed targets.
-fn fingerprint(b: &Game, goals: [f64; 3], voucher: Option<&str>) -> u64 {
+fn fingerprint(b: &Game, goals: [f64; 3], voucher: Option<&str>, order: Option<&[usize]>) -> u64 {
     let mut h = DefaultHasher::new();
+    order.hash(&mut h);
     goals.map(f64::to_bits).hash(&mut h);
     voucher.hash(&mut h);
     b.boss.hash(&mut h);
@@ -95,7 +96,7 @@ fn fingerprint(b: &Game, goals: [f64; 3], voucher: Option<&str>) -> u64 {
 }
 
 impl ForecastCache {
-    pub fn panel(&self, g: &Game) -> Option<[f32; 10]> {
+    pub fn panel(&self, g: &Game, order: Option<&[usize]>) -> Option<[f32; 10]> {
         if !matches!(g.state, State::BlindSelect | State::Shop | State::PackOpen)
             || g.hand_limit() == 0
         {
@@ -126,7 +127,7 @@ impl ForecastCache {
             .filter(|_| g.state == State::Shop)
             .and_then(|s| s.voucher.as_ref())
             .map(|v| v.center_key.as_str());
-        let key = fingerprint(&b, req.chips, voucher);
+        let key = fingerprint(&b, req.chips, voucher, order);
         let mut cached = self.0.lock().ok()?;
         if let Some((k, row)) = *cached
             && k == key
@@ -138,10 +139,10 @@ impl ForecastCache {
         row[7] = b.round_resets_discards as f32;
         let next = b.blind_on_deck;
         if next != BlindKind::Boss {
-            row[..3].copy_from_slice(&project(&mut b, req.chips[next as usize], false));
+            row[..3].copy_from_slice(&project(&mut b, req.chips[next as usize], false, order));
         }
         if !b.boss.is_empty() {
-            let boss = project(&mut b, req.chips[2], true);
+            let boss = project(&mut b, req.chips[2], true, order);
             row[3..6].copy_from_slice(&boss);
             if next == BlindKind::Boss {
                 row[..3].copy_from_slice(&boss);
@@ -195,13 +196,14 @@ fn natural(b: &Game, hand: &[Card], five: bool) -> Subset {
     best
 }
 
-fn project(b: &mut Game, mut goal: f64, boss: bool) -> [f32; 3] {
+fn project(b: &mut Game, mut goal: f64, boss: bool, order: Option<&[usize]>) -> [f32; 3] {
     b.hands_left = b.round_resets_hands.max(1);
     b.discards_left = b.round_resets_discards;
     let active = boss && !b.has_joker("j_chicot");
     if active {
         match b.boss.as_str() {
-            "bl_needle" => b.hands_left = 1,
+            // Live selection subtracts (unclamped base - 1) after the max(1) reset.
+            "bl_needle" => b.hands_left = b.hands_left - b.round_resets_hands + 1,
             "bl_water" => b.discards_left = 0,
             _ => (),
         }
@@ -221,25 +223,37 @@ fn project(b: &mut Game, mut goal: f64, boss: bool) -> [f32; 3] {
             _ => 1.,
         };
     }
-    for j in &b.jokers {
-        if !j.debuff && j.kind.key() == "j_burglar" {
-            b.hands_left += 3;
-            b.discards_left = 0;
+    if b.has_joker("j_burglar") {
+        // Only carry resources back: phase seating is temporary and the forecast
+        // must not deal from a stock changed by setting-blind creations.
+        let mut selection = b.clone();
+        if let Some(order) = order
+            && !(boss && b.boss == "bl_final_acorn")
+        {
+            selection.apply_joker_order(order);
         }
+        selection.dispatch_setting_blind(boss);
+        b.hands_left = selection.hands_left;
+        b.discards_left = selection.discards_left;
     }
     let mut prep = Prep::new(b, None);
     prep.actions = false;
     let mut scratch = Scratch::new(&prep.levels);
     let mut rng = BalatroRng::new_preview();
     let mut scores = [0.; N];
+    let mut plays = [(SUBSETS[0], 0); N];
+    let mut counts = [0; 12];
     let mut kinds = [0f64; 12];
     let size = b.hand_limit().min(SUBSET_SLOTS).min(b.deck.cards.len());
     prep.globals.deck_count -= size;
     // Fixed local offsets pair controls even when levels or the boss change.
-    for (score, hand) in scores.iter_mut().zip(sample(&b.deck.cards, 0, N, size)) {
-        let sub = natural(b, &hand, active && b.boss == "bl_psychic");
-        let p = prep.run_on(&hand, &mut scratch, &mut rng, &sub, 0);
-        *score = p.score;
+    let deals = sample(&b.deck.cards, 0, N, size);
+    for (i, hand) in deals.iter().enumerate() {
+        let sub = natural(b, hand, active && b.boss == "bl_psychic");
+        let p = prep.run_on(hand, &mut scratch, &mut rng, &sub, 0);
+        plays[i] = (sub, p.hand.index());
+        counts[p.hand.index()] += 1;
+        scores[i] = p.score;
         kinds[p.hand.index()] = kinds[p.hand.index()].max(p.score);
     }
     let hands = b.hands_left as usize;
@@ -247,6 +261,21 @@ fn project(b: &mut Game, mut goal: f64, boss: bool) -> [f32; 3] {
         kinds.sort_by(|a, z| z.total_cmp(a));
         let distinct = kinds.iter().take(hands).take_while(|&&v| v > 0.).count();
         (kinds[..distinct].iter().sum(), distinct)
+    } else if hands > 1 && b.has_joker("j_card_sharp") {
+        // Re-score the same plays with one prior match, including native copies.
+        for t in HAND_TYPES {
+            prep.levels.get_mut(t).played_this_round = 1;
+        }
+        let mut scratch = Scratch::new(&prep.levels);
+        let mut total = 0.;
+        for (i, (sub, kind)) in plays.iter().enumerate() {
+            let repeat = prep.run_on(&deals[i], &mut scratch, &mut rng, sub, 0).score;
+            let p = counts[*kind] as f64 / N as f64;
+            // Sum P(no earlier match) = sum (1-p)^i over the available hands.
+            let first = (1. - (1. - p).powf(hands as f64)) / p;
+            total += scores[i] * first + repeat * (hands as f64 - first);
+        }
+        (total / N as f64, hands)
     } else {
         (scores.iter().sum::<f64>() * hands as f64 / N as f64, hands)
     };

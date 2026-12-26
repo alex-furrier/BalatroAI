@@ -1,6 +1,6 @@
 use super::{facts, EnvCore, State, MAX_CONS_R5, MAX_HAND_R5, MAX_PACK};
 use crate::core::HandPerm;
-use balatro_engine::card::Suit;
+use balatro_engine::card::{Enhancement, Suit};
 use balatro_engine::consumables::{highlight_limits, planet_hand};
 use balatro_engine::game::{shop_preview::v3::edit::EditBoard, Game};
 use balatro_engine::preview::{base_subsets, Subset};
@@ -32,9 +32,7 @@ fn groups(g: &Game) -> [f32; 3] {
     ]
 }
 
-fn exact(g: &Game, ordered: bool) -> Option<[f32; 3]> {
-    // A use clears Reach. Recompute forced seating on the post-edit hand.
-    let perm = HandPerm::of_game(g, MAX_HAND_R5);
+fn exact(g: &Game, perm: HandPerm, ordered: bool) -> Option<(f64, bool)> {
     let mapped;
     let mut plays = base_subsets();
     if !perm.is_identity() {
@@ -59,21 +57,27 @@ fn exact(g: &Game, ordered: bool) -> Option<[f32; 3]> {
             best = Some((p.score, p.clears_blind));
         }
     }
-    best.map(|(s, clears)| [1., (1. + s).log2() as f32, f32::from(clears)])
+    best.map(|(s, clears)| ((1. + s).log2(), clears))
 }
 
 /// [16 pocket + 5 pack, 32 window destinations, 15]. Untargeted uses occupy
 /// row zero. Optional multi-target uses describe one click, Death both clicks.
-/// 0 present; 1..4 post-minus-pre rank (2..14), suit, enhancement, seal
-/// (one-based: SHCD, None/Bonus/Mult/Wild/Glass/Steel/Stone/Gold/Lucky,
-/// Gold/Red/Blue/Purple; absent/removed = 0, Stone rank/suit = 0);
+/// 0 present; 1 Δ rank / 14 (removed or Stone rank = 0);
+/// 2..4 suit, enhancement, seal changed (binary);
 /// 5..7 Δ equal-rank pairs, Δ largest flush group, Blackboard blockers removed
 /// (red non-wilds or Stone); 8 dollars gained; 9 HandType.index()+1 leveled
 /// once (13 = all); 10 Death source window+1; 11 Δ cards in hand.
-/// 12..14 valid, best log2(1+score), clears, over the native 218 base plays.
+/// 12..14 valid, Δ best log2(1+score), Δ clears, over the native 218 base plays.
 /// Pack edits have facts only: no hypothetical blind or unseen refill.
 pub fn packed_v33(env: &EnvCore) -> Vec<f32> {
     let mut out = vec![0.; WIDTH_V33];
+    fill_v33(env, &mut out);
+    out
+}
+
+pub fn fill_v33(env: &EnvCore, out: &mut [f32]) {
+    assert_eq!(out.len(), WIDTH_V33);
+    out.fill(0.);
     let g = &env.game;
     if env.done
         || !env.config.is_v5()
@@ -85,17 +89,36 @@ pub fn packed_v33(env: &EnvCore) -> Vec<f32> {
         || g.jokers.len() > env.joker_cap()
         || (g.state == State::PackOpen && g.pack.is_none())
     {
-        return out;
+        return;
     }
     let pack = g.pack.as_ref().filter(|_| g.state == State::PackOpen);
     if g.consumables.is_empty() && pack.is_none() {
-        return out;
+        return;
     }
     let Some(board) = EditBoard::new(g) else {
-        return out;
+        return;
     };
     let m = env.masks();
     let perm = env.hand_perm();
+    let hand = &board.before().hand;
+    let mut donors: Vec<_> = (0..hand.len()).collect();
+    donors.sort_by_key(|&i| {
+        let c = &hand[i];
+        let extras = u8::from(c.enhancement != Enhancement::None)
+            + u8::from(c.seal.is_some())
+            + u8::from(c.edition.is_some());
+        (
+            extras,
+            c.perma_bonus > 0.,
+            if c.is_stone() { 0 } else { c.id },
+        )
+    });
+    let ordered = env.config.ordered_targets && g.can_rearrange_hand();
+    // Alternate the sampled member of each two-seat stratum using only visible ranks.
+    let flip = hand
+        .iter()
+        .filter(|c| !c.is_stone())
+        .fold(1, |bit, c| bit ^ (c.id as usize & 1));
     let mut clicks = Vec::new();
     let mut add = |slot, key| {
         let targeted = highlight_limits(key).is_some();
@@ -116,7 +139,8 @@ pub fn packed_v33(env: &EnvCore) -> Vec<f32> {
             }
         }
     }
-    let before = groups(g);
+    let before = groups(board.before());
+    let mut baseline = None;
     let mut budget = if g.state == State::SelectingHand
         && g.blind.is_some()
         && !g.hand.is_empty()
@@ -126,28 +150,35 @@ pub fn packed_v33(env: &EnvCore) -> Vec<f32> {
     } else {
         0
     };
-    // Keep a coupled Death pair together, then share the remaining probes
-    // across items before returning to additional destinations.
-    clicks.sort_by_key(|&(window, slot, key, _)| {
-        (
-            if key == "c_death" && window < 2 {
-                0
-            } else {
-                window + 1
-            },
-            slot,
-        )
+    // Probe Death's weakest and strongest destinations, then round-robin items.
+    // Interleave front/back and edges/centre before revisiting any stratum.
+    let first_death = clicks.iter().find(|c| c.2 == "c_death").map(|c| c.1);
+    clicks.sort_by_key(|&(window, slot, _, targeted)| {
+        let dest = perm.map(window);
+        if Some(slot) == first_death
+            && (donors.first() == Some(&dest) || donors.last() == Some(&dest))
+        {
+            return (0, slot);
+        }
+        let priority = if targeted && hand.len() >= 8 && window < 8 {
+            [0, 4, 6, 2, 3, 7, 5, 1][window ^ flip]
+        } else {
+            window
+        };
+        (priority + 1 + usize::from(Some(slot) == first_death), slot)
     });
     for (window, slot, key, targeted) in clicks {
         let dest = perm.map(window);
         let mut targets = [dest, 0];
         let n = if key == "c_death" {
-            let source = window ^ 1;
-            targets[1] = if env.config.ordered_targets && g.can_rearrange_hand() {
-                perm.map(if source < g.hand.len() { source } else { 0 })
-            } else {
-                dest + 1
+            let Some(&source) = donors
+                .iter()
+                .rev()
+                .find(|&&i| i > dest || (ordered && i != dest))
+            else {
+                continue;
             };
+            targets[1] = source;
             2
         } else {
             usize::from(targeted)
@@ -160,11 +191,12 @@ pub fn packed_v33(env: &EnvCore) -> Vec<f32> {
         let r = &mut out[offset..offset + COLS];
         r[0] = 1.;
         if targeted {
-            let old = facts(&g.hand[dest]);
+            let old = facts(&hand[dest]);
             let edited = post.hand.iter().find(|c| c.sort_id == dest as u64 + 1);
             let new = edited.map_or([0.; 6], facts);
-            for (i, k) in [0, 1, 2, 4].into_iter().enumerate() {
-                r[1 + i] = new[k] - old[k];
+            r[1] = (new[0] - old[0]) / 14.;
+            for (i, k) in [1, 2, 4].into_iter().enumerate() {
+                r[2 + i] = f32::from(new[k] != old[k]);
             }
             let after = groups(&post);
             r[5] = after[0] - before[0];
@@ -182,11 +214,22 @@ pub fn packed_v33(env: &EnvCore) -> Vec<f32> {
         }
         r[11] = post.hand.len() as f32 - g.hand.len() as f32;
         if budget > 0 && post.hand.len() <= env.hand_cap() {
+            let auto = env.config.auto_card_order;
+            let Some((score, clears)) =
+                *baseline.get_or_insert_with(|| exact(board.before(), perm, auto))
+            else {
+                budget = 0;
+                continue;
+            };
             budget -= 1;
-            if let Some(probe) = exact(&post, env.config.auto_card_order) {
-                r[12..].copy_from_slice(&probe);
+            // A use clears Reach. Only forced seating survives on the new hand.
+            if let Some((after, cleared)) =
+                exact(&post, HandPerm::of_game(&post, MAX_HAND_R5), auto)
+            {
+                r[12] = 1.;
+                r[13] = (after - score) as f32;
+                r[14] = f32::from(cleared) - f32::from(clears);
             }
         }
     }
-    out
 }

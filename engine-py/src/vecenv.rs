@@ -828,6 +828,25 @@ impl VecCore {
         }
     }
 
+    #[cfg(feature = "shop-preview")]
+    pub fn fill_slot_rows(
+        &self,
+        out: &mut [f32],
+        width: usize,
+        fill: impl Fn(&Slot, &mut [f32]) + Sync + Send,
+    ) {
+        let mut run = || {
+            self.slots
+                .par_iter()
+                .zip_eq(out.par_chunks_mut(width))
+                .for_each(|(slot, row)| fill(slot, row));
+        };
+        match &self.pool {
+            Some(pool) => pool.install(run),
+            None => run(),
+        }
+    }
+
     pub fn new(n: usize, cfg: EnvConfig, threads: Option<usize>) -> Result<VecCore, String> {
         if n == 0 {
             return Err("n must be >= 1".into());

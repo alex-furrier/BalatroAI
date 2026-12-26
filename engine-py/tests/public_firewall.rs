@@ -1,9 +1,12 @@
 #![cfg(feature = "public-firewall")]
 use balatro_engine::card::{Edition, Enhancement};
-use balatro_engine::game::State;
+use balatro_engine::game::{State, PERISHABLE_ROUNDS};
 use balatro_env::core::{Action, EnvConfig, EnvCore};
 use balatro_env::packed::{OBS_F, OBS_I};
-use balatro_env::spec::{GID_VOUCHER, GX_ADEQ_NEXT, R5_DISCARD_AUX};
+use balatro_env::spec::{
+    F_JOKER_X, GID_VOUCHER, GX_ADEQ_NEXT, JX_PERISH_EXPIRED, J_DEBUFF, J_PERISH, J_PERISH_TALLY,
+    MAX_JOKERS, R5_DISCARD_AUX, X5_CONS, X5_JOKERS, X5_JOKERS_X,
+};
 
 fn fresh() -> EnvCore {
     let mut e = EnvCore::new(EnvConfig::default().with_obs_version(5));
@@ -264,6 +267,76 @@ fn visible_copier_move_cannot_read_a_hidden_hand() {
         assert_eq!(e.game.jokers[1].kind.key(), "j_cavendish");
     }
     twins(&a, &b);
+}
+
+#[test]
+fn gold_perishable_expiry_is_distinct_from_temporary_debuff_only_in_v5() {
+    for version in [4, 5] {
+        let mut cfg = EnvConfig::default().with_obs_version(version);
+        cfg.stake = 8;
+        let mut e = EnvCore::new(cfg);
+        e.reset("PERISH01");
+        e.set_jokers(&vec!["j_joker".into(); e.joker_cap()])
+            .unwrap();
+        e.build_boss_round("bl_final_heart", 8).unwrap();
+        for (perishable, tally, debuff, expired) in [
+            (false, 0, false, 0.),
+            (true, PERISHABLE_ROUNDS, false, 0.),
+            (true, 1, true, 0.),
+            (true, 0, true, 1.),
+        ] {
+            for j in &mut e.game.jokers {
+                j.perishable = perishable;
+                j.perish_tally = tally;
+                j.debuff = debuff;
+            }
+            let o = e.obs();
+            let check = |row: &[f32], extra: &[f32]| {
+                assert_eq!(row[J_PERISH], f32::from(perishable));
+                assert_eq!(row[J_DEBUFF], f32::from(debuff));
+                assert_eq!(row[J_PERISH_TALLY], tally as f32 / PERISHABLE_ROUNDS as f32);
+                assert_eq!(
+                    extra[JX_PERISH_EXPIRED],
+                    if version == 5 { expired } else { 0. }
+                );
+                assert_eq!(extra[7], 0.);
+            };
+            check(&o.jokers, &o.jokers_x);
+            if version == 5 {
+                check(&o.x5[X5_JOKERS..], &o.x5[X5_JOKERS_X..]);
+            }
+        }
+    }
+}
+
+#[test]
+fn perishable_expiry_respects_acorn_in_64_worlds() {
+    for boss in ["bl_wall", "bl_final_acorn"] {
+        let mut e = fresh();
+        e.set_jokers(&vec!["j_joker".into(); MAX_JOKERS + 1])
+            .unwrap();
+        e.build_boss_round(boss, 8).unwrap();
+        for i in [0, MAX_JOKERS] {
+            let j = &mut e.game.jokers[i];
+            j.perishable = true;
+            j.perish_tally = 0;
+            j.debuff = true;
+        }
+        for world in 0..64 {
+            let mut w = e.clone();
+            w.game.determinize(world);
+            let o = w.obs();
+            if boss == "bl_final_acorn" {
+                assert!(o.jokers.iter().all(|&v| v == 0.));
+                assert!(o.jokers_x.iter().all(|&v| v == 0.));
+                assert!(o.x5[X5_JOKERS..X5_CONS].iter().all(|&v| v == 0.));
+            } else {
+                assert_eq!(o.jokers_x[JX_PERISH_EXPIRED], 1.);
+                assert_eq!(o.jokers_x[F_JOKER_X + JX_PERISH_EXPIRED], 0.);
+                assert_eq!(o.x5[X5_JOKERS_X + JX_PERISH_EXPIRED], 1.);
+            }
+        }
+    }
 }
 
 #[test]

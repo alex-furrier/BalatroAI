@@ -250,6 +250,9 @@ fn fill_jokers_x(env: &EnvCore, o: &mut ObsMut<'_>) {
             let r = X5_JOKERS_X + (i - MAX_JOKERS) * F_JOKER_X;
             &mut o.x5[r..r + F_JOKER_X]
         };
+        if env.config.is_v5() {
+            row[JX_PERISH_EXPIRED] = f32::from(j.perishable && j.perish_tally == 0);
+        }
         match key {
             "j_loyalty_card" => {
                 row[JX_LOYALTY] = loyalty_display(g.hands_played_total, j.hands_played_at_create)

@@ -1,6 +1,6 @@
 //! Click positions are observation slots, not internal positions.
 mod v33;
-pub use v33::{packed_v33, WIDTH_V33};
+pub use v33::{fill_v33, packed_v33, WIDTH_V33};
 use crate::core::EnvCore;
 use crate::spec::{A_PICK_PACK_CARD, A_USE_CONSUMABLE, MAX_CONS_R5, MAX_HAND_R5, MAX_PACK};
 use balatro_engine::card::Card;

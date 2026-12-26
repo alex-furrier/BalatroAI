@@ -3,6 +3,7 @@ use super::{Game, ReferenceBoard, WIDTH, identity, public_card, upkeep};
 use crate::game::{BlindKind, State, get_blind_amount, round_cleared};
 use crate::preview::Subset;
 
+// Public play estimate (Misprint midpoint, luck-free triggers), not a sampled score.
 fn best(g: &Game, plays: &[Subset], ordered: bool) -> Option<f64> {
     let mut rows = Vec::new();
     if ordered {
@@ -12,7 +13,7 @@ fn best(g: &Game, plays: &[Subset], ordered: bool) -> Option<f64> {
     }
     rows.iter()
         .filter(|p| p.valid)
-        .map(|p| (1. + p.score).log2())
+        .map(|p| p.score)
         .reduce(f64::max)
         .filter(|v| v.is_finite())
 }
@@ -69,9 +70,11 @@ pub fn boss_sales(
         card.forced_selection = live.forced_selection;
         card.perma_bonus = live.perma_bonus;
     }
-    let Some(base) = best(&board, plays, ordered) else {
+    let Some(pre) = best(&board, plays, ordered) else {
         return rows;
     };
+    let base = (1. + pre).log2();
+    let capacity = |score: f64| (1. + g.hands_left as f64 * score).log2();
     let remaining = |target: f64| (1. + (target - g.chips).max(0.)).log2();
     let before = remaining(blind.chips);
     for i in sellers {
@@ -108,11 +111,17 @@ pub fn boss_sales(
         let Some(active) = after.blind.as_ref() else {
             continue;
         };
-        let Some(abs) = best(&after, plays, ordered) else {
+        let Some(post) = best(&after, plays, ordered) else {
             continue;
         };
+        let abs = (1. + post).log2();
         let delta = abs - base;
         let required = remaining(active.chips);
+        let relief = if boss.key == "bl_final_leaf" {
+            capacity(post) - capacity(pre)
+        } else {
+            before - required
+        };
         let (rent, interest) = upkeep(&after);
         let margin = |ante| {
             abs - (1. + 2. * get_blind_amount(ante, g.scaling) * g.ante_scaling as f64).log2()
@@ -135,7 +144,7 @@ pub fn boss_sales(
             ]
             .map(|v| v as f32),
             [
-                (before - required) as f32,
+                relief as f32,
                 after.hands_left as f32 - board.hands_left as f32,
                 after.discards_left as f32 - board.discards_left as f32,
                 f32::from(round_cleared(g.chips, active.chips)),

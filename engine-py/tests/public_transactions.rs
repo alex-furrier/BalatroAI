@@ -7,7 +7,7 @@ use balatro_engine::item_gen::shop_voucher_card;
 use balatro_env::core::{Action, EnvConfig, EnvCore, UnlockMode};
 use balatro_env::subsets;
 use balatro_env::{
-    preview_v3::{market, packed_v32, packed_v33, WIDTH},
+    preview_v3::{fill_v33, market, packed_v32, packed_v33, WIDTH, WIDTH_V33},
     spec::*,
     whatif,
 };
@@ -106,9 +106,14 @@ fn live_sales_restore_debuffed_kings_without_revealing_acorn() {
 }
 
 fn boss_resources(e: &EnvCore) -> Vec<f32> {
+    let before = format!("{:?}", e.game);
     let rows = packed_v33(e);
+    let mut reused = vec![f32::NAN; WIDTH_V33];
+    fill_v33(e, &mut reused);
+    assert!(reused == rows);
     assert_eq!(rows.len(), WIDTH + 2 + 24 * 4);
     assert_eq!(rows[..WIDTH + 2], packed_v32(e));
+    assert_eq!(format!("{:?}", e.game), before);
     rows[WIDTH + 2..].to_vec()
 }
 
@@ -119,7 +124,7 @@ fn live_boss_resources_match_sale_after_partial_progress() {
         ("bl_final_vessel", 3., 0., 0.),
         ("bl_needle", 1., 3., 0.),
         ("bl_water", 1., 0., 3.),
-        ("bl_final_leaf", 1., 0., 0.),
+        ("bl_plant", 1., 0., 0.),
     ] {
         let mut e = shop(&["j_joker", "j_luchador"], &[], boss);
         e.game.round_resets_discards = 3; // Gold Red deck
@@ -148,6 +153,57 @@ fn live_boss_resources_match_sale_after_partial_progress() {
         assert_eq!(boss_resources(&e), expected, "{boss}");
         assert_eq!(boss_resources(&post), vec![0.; 24 * 4]);
     }
+}
+
+fn capacity(env: &EnvCore) -> f64 {
+    let best_log = env
+        .obs()
+        .sub_play
+        .chunks_exact(F_SUB_PLAY)
+        .map(|r| 16. * r[SP_L_SCORE])
+        .fold(0., f32::max);
+    (1. + env.game.hands_left as f64 * (f64::from(best_log).exp2() - 1.)).log2()
+}
+
+#[test]
+fn leaf_relief_matches_public_play_estimates_after_each_live_sale() {
+    let mut e = shop(
+        &["j_misprint", "j_space", "j_joker", "j_invisible"],
+        &[],
+        "bl_final_leaf",
+    );
+    e.step(&Action::EndShop).unwrap();
+    e.step(&Action::SelectBlind).unwrap();
+    e.game.hands_left = 3;
+    e.game.jokers[3].invis_rounds = 2;
+    for card in &mut e.game.hand {
+        card.enhancement = balatro_engine::card::Enhancement::Lucky;
+        assert!(card.debuff);
+    }
+    let before = capacity(&e);
+    let tail = boss_resources(&e);
+    let rows = packed_v33(&e);
+    for i in 0..3 {
+        let mut post = e.clone();
+        post.step(&Action::SellJoker(i)).unwrap();
+        assert!(post.game.hand.iter().all(|c| !c.debuff));
+        let expected = capacity(&post) - before;
+        assert!(
+            (f64::from(tail[i * 4]) - expected).abs() < 1e-4,
+            "seller {i}: {} vs {expected}",
+            tail[i * 4]
+        );
+        assert_eq!(&tail[i * 4 + 1..i * 4 + 4], &[0.; 3]);
+    }
+    assert!(tail[4] > tail[0]); // keeping Misprint beats selling it
+    assert_eq!(&tail[12..16], &[0.; 4]); // random Invisible duplication
+    assert!(!market(&e).iter().any(|r| r[1] == 3.));
+    for seed in 0..64 {
+        let twin = whatif::world(&e, seed);
+        assert!(packed_v33(&twin) == rows, "hidden twin {seed}");
+    }
+    e.game.hand[0].face_down = true;
+    assert_eq!(boss_resources(&e), vec![0.; 24 * 4]);
 }
 
 #[test]
@@ -282,6 +338,9 @@ fn leaf_sale_matches_automatic_survivor_order() {
     let mut post = e.clone();
     post.step(&Action::SellJoker(4)).unwrap();
     assert_eq!(post.game.jokers[1].kind.key(), "j_blueprint");
+    let relief = f64::from(boss_resources(&e)[4 * 4]);
+    assert!((relief - (capacity(&post) - capacity(&e))).abs() < 1e-4);
+    assert_eq!(boss_resources(&post), vec![0.; 24 * 4]);
     let actual = post
         .obs()
         .sub_play

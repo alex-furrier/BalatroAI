@@ -1872,6 +1872,15 @@ fn take_buf<'py, T: numpy::Element + Copy>(
             std::any::type_name::<T>()
         ))
     })?;
+    borrow_buf(arr, name, shape)?;
+    Ok(arr.clone())
+}
+
+fn borrow_buf<'py, T: numpy::Element>(
+    arr: &Bound<'py, PyArrayDyn<T>>,
+    name: &str,
+    shape: &[usize],
+) -> PyResult<PyReadwriteArray<'py, T, numpy::IxDyn>> {
     if arr.shape() != shape {
         return Err(PyValueError::new_err(format!(
             "buffer {name:?}: shape {:?} != required {:?}",
@@ -1890,8 +1899,7 @@ fn take_buf<'py, T: numpy::Element + Copy>(
     // Writeable? (a read-only array makes the borrow fail.)
     arr.try_readwrite().map_err(|e| {
         PyValueError::new_err(format!("buffer {name:?} is not writeable: {e}"))
-    })?;
-    Ok(arr.clone())
+    })
 }
 
 impl BufSet {
@@ -1981,13 +1989,13 @@ impl BufSet {
     /// No two buffers may share a byte (the parallel writers assume disjoint
     /// memory, and a caller aliasing e.g. `reward` with `terminated` would be
     /// an aliasing bug on our side).
-    fn ranges(&self, py: Python<'_>) -> Vec<(&'static str, (usize, usize))> {
+    fn ranges(&self, py: Python<'_>) -> [(&'static str, (usize, usize)); BUF_KEYS.len()] {
         fn range<T: numpy::Element>(py: Python<'_>, a: &Py<PyArrayDyn<T>>) -> (usize, usize) {
             let b = a.bind(py);
             let start = b.data() as usize;
             (start, start + b.len() * std::mem::size_of::<T>())
         }
-        vec![
+        [
             ("obs_f", range(py, &self.obs_f)),
             ("obs_i", range(py, &self.obs_i)),
             ("mask_b", range(py, &self.mask_b)),
@@ -2015,12 +2023,11 @@ impl BufSet {
         ]
     }
 
-    /// An action input array may not alias any output buffer (the workers read
-    /// the actions while writing the outputs).
-    fn check_inputs_disjoint(
+    /// Caller-supplied actions and preview storage must not alias bound buffers.
+    fn check_inputs_disjoint<T>(
         &self,
         py: Python<'_>,
-        inputs: &[(&'static str, &[i64])],
+        inputs: &[(&'static str, &[T])],
     ) -> PyResult<()> {
         let ranges = self.ranges(py);
         for (name, a) in inputs {
@@ -2029,7 +2036,7 @@ impl BufSet {
             for (bn, (bs, be)) in &ranges {
                 if s < *be && *bs < e {
                     return Err(PyValueError::new_err(format!(
-                        "action array {name:?} overlaps output buffer {bn:?}"
+                        "array {name:?} overlaps output buffer {bn:?}"
                     )));
                 }
             }
@@ -2653,6 +2660,37 @@ impl BalatroVecEnv {
     fn forecast_panel_v33<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, numpy::PyArray2<f32>>> {
         let rows = py.allow_threads(|| self.core.preview_rows(|e| preview_v3::forecast_panel_v33(e).to_vec()));
         Ok(numpy::PyArray2::from_vec2(py, &rows)?)
+    }
+
+    #[cfg(feature = "shop-preview")]
+    /// Fill a writable C-contiguous float32 [N, 38050] array in all_previews_v33 order.
+    /// Do not access or resize its storage while this call releases the GIL.
+    fn fill_previews_v33_into<'py>(
+        &self,
+        py: Python<'py>,
+        out: &Bound<'py, PyArrayDyn<f32>>,
+    ) -> PyResult<()> {
+        const WIDTH: usize = refill::WIDTH_V33 + moves::WIDTH + preview_v3::WIDTH_V33
+            + edits::WIDTH_V33 + 10;
+        let mut guard = borrow_buf(out, "out", &[self.core.n(), WIDTH])?;
+        let dst = guard.as_slice_mut().map_err(|_| PyValueError::new_err("out is not contiguous"))?;
+        if let Some(bufs) = &self.bufs {
+            bufs.check_inputs_disjoint(py, &[("out", dst)])?;
+        }
+        py.allow_threads(|| {
+            self.core.fill_slot_rows(dst, WIDTH, |s, row| {
+                let (refill, row) = row.split_at_mut(refill::WIDTH_V33);
+                let (moves, row) = row.split_at_mut(moves::WIDTH);
+                let (combined, row) = row.split_at_mut(preview_v3::WIDTH_V33);
+                let (edit, forecast) = row.split_at_mut(edits::WIDTH_V33);
+                refill::fill_v33(&s.core, &s.roles, refill);
+                moves::fill(&s.core, &s.roles, moves);
+                preview_v3::fill_v33(&s.core, combined);
+                edits::fill_v33(&s.core, edit);
+                forecast.copy_from_slice(&preview_v3::forecast_panel_v33(&s.core));
+            });
+        });
+        Ok(())
     }
 
     #[cfg(feature = "shop-preview")]

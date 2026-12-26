@@ -170,7 +170,6 @@ fn edit(packed: &[f32], slot: usize, window: usize) -> &[f32] {
 
 #[test]
 fn exact_edits_share_four_probes_and_keep_ordered_death_roles() {
-    use balatro_engine::game::round_cleared;
     let mut e = hand("c_strength");
     e.set_consumables(
         &["c_strength", "c_hermit", "c_pluto", "c_chariot", "c_death"].map(String::from),
@@ -183,27 +182,18 @@ fn exact_edits_share_four_probes_and_keep_ordered_death_roles() {
     assert_eq!(edit(&packed, 1, 0)[8], e.game.dollars as f32);
     assert_eq!(edit(&packed, 2, 0)[9], 12.);
     assert_eq!(edit(&packed, 3, 3)[0], 1.);
-    assert_eq!(edit(&packed, 4, 0)[10], 2.);
+    assert_eq!(edit(&packed, 4, 0)[10], 3.);
     assert_eq!(edit(&packed, 4, 1)[10], 1.);
-    assert_eq!(edit(&packed, 4, 0)[1], -11.);
-    assert_eq!(edit(&packed, 4, 1)[1], 11.);
+    assert_eq!(&edit(&packed, 4, 0)[1..5], &[1. / 14., 1., 1., 1.]);
+    assert_eq!(&edit(&packed, 4, 1)[1..5], &[11. / 14., 1., 1., 1.]);
     assert!(edit(&packed, 4, 1)[13] > edit(&packed, 4, 0)[13]);
-    for (slot, targets) in [(0, vec![0]), (1, vec![]), (4, vec![0, 1]), (4, vec![1, 0])] {
+    for (slot, targets) in [(0, vec![0]), (1, vec![]), (4, vec![0, 2]), (4, vec![1, 0])] {
         let r = edit(&packed, slot, targets.first().copied().unwrap_or(0));
         let mut native = e.clone();
         native
             .step(&e.action_from_window(Action::UseConsumable(slot, targets)))
             .unwrap();
-        let score = best(&native);
-        assert_eq!(r[12], 1.);
-        assert!((r[13] - score).abs() < 1e-5, "{slot} {r:?} vs {score}");
-        assert_eq!(
-            r[14],
-            f32::from(round_cleared(
-                e.game.chips + f64::from(score).exp2() - 1.,
-                300.
-            ))
-        );
+        assert_native_delta(r, &e, &native);
     }
     e.config.ordered_targets = false;
     let unordered = edits::packed_v33(&e);
@@ -230,8 +220,9 @@ fn rejected_random_scores_still_spend_one_of_four_probes() {
     assert_eq!(&edit(&packed, 0, 0)[12..], &[0.; 3]);
     assert_eq!(packed.chunks_exact(15).filter(|r| r[12] != 0.).count(), 3);
     assert_eq!(&edit(&packed, 4, 0)[12..], &[0.; 3]);
+    let before = e.clone();
     e.step(&Action::UseConsumable(1, vec![])).unwrap();
-    assert!((edit(&packed, 1, 0)[13] - best(&e)).abs() < 1e-5);
+    assert_native_delta(edit(&packed, 1, 0), &before, &e);
 }
 
 #[test]
@@ -274,19 +265,119 @@ fn window_clicks_keep_their_real_cards_and_public_group_deltas() {
     e.step(&Action::Reach(10, 0)).unwrap();
     let packed = edits::packed_v33(&e);
     let r = edit(&packed, 0, 0);
-    assert_eq!((r[1], r[5], r[6], r[7], r[10]), (-12., 1., 1., 1., 2.));
-    let click = e.action_from_window(Action::UseConsumable(0, vec![0, 1]));
+    assert_eq!(
+        (r[1], r[5], r[6], r[7], r[10]),
+        (-1. / 14., 1., 0., 1., 11.)
+    );
+    let before = e.clone();
+    let click = e.action_from_window(Action::UseConsumable(0, vec![0, 10]));
     e.step(&click).unwrap();
-    let mut native = Vec::new();
-    e.game
-        .preview_rows_best_order(balatro_engine::preview::base_subsets(), &mut native, false);
-    let score = native
+    assert_native_delta(r, &before, &e);
+    let mut unordered = before;
+    unordered.config.ordered_targets = false;
+    assert_eq!(edit(&edits::packed_v33(&unordered), 0, 0), &[0.; 15]);
+}
+
+fn native_best(e: &EnvCore) -> (f64, bool) {
+    use balatro_engine::preview::{base_subsets, Subset};
+    let plays: Vec<_> = base_subsets()
+        .iter()
+        .map(|s| {
+            let Action::Play(real) = e.action_from_window(Action::Play(s.to_vec())) else {
+                unreachable!()
+            };
+            Subset::from_positions(&real).unwrap()
+        })
+        .collect();
+    assert_eq!(plays.len(), 218);
+    let mut rows = Vec::new();
+    e.game.preview_rows_best_order(&plays, &mut rows, false);
+    let best = rows
         .iter()
         .filter(|p| p.valid)
-        .map(|p| p.score)
-        .reduce(f64::max)
+        .max_by(|a, b| a.score.total_cmp(&b.score))
         .unwrap();
-    assert_eq!(r[13], (1. + score).log2() as f32);
+    (best.score, best.clears_blind)
+}
+
+fn assert_native_delta(row: &[f32], before: &EnvCore, after: &EnvCore) {
+    let (a, cleared) = native_best(before);
+    let (b, clears) = native_best(after);
+    assert_eq!(row[12], 1.);
+    assert!(
+        (row[13] - ((1. + b).log2() - (1. + a).log2()) as f32).abs() < 1e-5,
+        "{row:?}: {a} -> {b}"
+    );
+    assert_eq!(row[14], f32::from(clears) - f32::from(cleared));
+}
+
+fn eight(key: &str) -> EnvCore {
+    let mut e = hand(key);
+    for rank in [3, 4, 5, 7] {
+        let mut c = Card::new(rank, balatro_engine::card::Suit::Clubs);
+        c.sort_id = 1000 + rank as u64;
+        e.game.hand.push(c);
+    }
+    e
+}
+
+#[test]
+fn shifted_death_donor_rescues_and_breaks_a_clear() {
+    let mut e = eight("c_death");
+    e.game.hand.swap(0, 6);
+    e.game.hand.swap(1, 4);
+    for (dest, source, delta) in [(4, 6, 1.), (6, 2, -1.)] {
+        let a = Action::UseConsumable(0, vec![dest, source]);
+        let mut after = e.clone();
+        after.step(&a).unwrap();
+        let threshold = (native_best(&e).0 + native_best(&after).0) / 2.;
+        e.game.blind.as_mut().unwrap().chips = threshold;
+        let packed = edits::packed_v33(&e);
+        let row = edit(&packed, 0, dest);
+        assert_eq!(row[10], (source + 1) as f32);
+        let mut actual = e.clone();
+        actual.step(&a).unwrap();
+        assert_native_delta(row, &e, &actual);
+        assert_eq!(row[14], delta);
+    }
+}
+
+#[test]
+fn neutral_edit_and_back_half_destinations() {
+    let e = hand("c_hermit");
+    assert_eq!(&edit(&edits::packed_v33(&e), 0, 0)[12..], &[1., 0., 0.]);
+    let mut e = eight("c_strength");
+    let packed = edits::packed_v33(&e);
+    assert_eq!((4..8).filter(|&i| edit(&packed, 0, i)[12] == 1.).count(), 2);
+    for dest in 0..8 {
+        let row = edit(&packed, 0, dest);
+        if row[12] != 0. {
+            let mut actual = e.clone();
+            actual.step(&Action::UseConsumable(0, vec![dest])).unwrap();
+            assert_native_delta(row, &e, &actual);
+        }
+    }
+    e.game.hand[7].id += 1;
+    let rotated = edits::packed_v33(&e);
+    for dest in 0..8 {
+        assert_eq!(edit(&packed, 0, dest)[12] + edit(&rotated, 0, dest)[12], 1.);
+    }
+}
+
+#[test]
+fn in_place_fill_clears_stale_rows_and_rejects_a_random_baseline() {
+    let mut e = hand("c_chariot");
+    let mut out = vec![f32::NAN; edits::WIDTH_V33];
+    edits::fill_v33(&e, &mut out);
+    assert_eq!(out, edits::packed_v33(&e));
+    e.game.hand[1].enhancement = balatro_engine::card::Enhancement::Lucky;
+    edits::fill_v33(&e, &mut out);
+    // Even replacing the only Lucky card cannot establish a deterministic delta.
+    assert_eq!(edit(&out, 0, 1)[0], 1.);
+    assert!(out.chunks_exact(15).all(|r| r[12..] == [0.; 3]));
+    e.game.hand[1].face_down = true;
+    edits::fill_v33(&e, &mut out);
+    assert!(out.iter().all(|&v| v == 0.));
 }
 
 fn best(e: &EnvCore) -> f32 {
@@ -367,7 +458,7 @@ fn singleton_edit_scores_do_not_predict_the_best_play() {
         if targets.len() == 1 {
             let r = edit(&packed, 0, targets[0]);
             assert_eq!(r[12], 1.);
-            assert!((r[13] - after).abs() < 1e-5);
+            assert!((r[13] - (after - before)).abs() < 1e-5);
         }
         println!(
             "{key} {targets:?}: diagnostic {proxy}, best delta {}",

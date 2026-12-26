@@ -10,6 +10,12 @@ pub const WIDTH: usize = N * N * 4;
 
 pub fn packed(env: &EnvCore, roles: &[u16; N_SUB]) -> Vec<f32> {
     let mut out = vec![0.; WIDTH];
+    fill(env, roles, &mut out);
+    out
+}
+
+pub fn fill(env: &EnvCore, roles: &[u16; N_SUB], out: &mut [f32]) {
+    out.fill(0.);
     let g = &env.game;
     let n = g.jokers.len();
     if n < 2
@@ -19,7 +25,7 @@ pub fn packed(env: &EnvCore, roles: &[u16; N_SUB]) -> Vec<f32> {
         || g.hand.iter().any(|c| c.face_down)
         || !env.masks().action_type[A_MOVE_JOKER]
     {
-        return out;
+        return;
     }
     let mut play = roles
         .iter()
@@ -90,5 +96,4 @@ pub fn packed(env: &EnvCore, roles: &[u16; N_SUB]) -> Vec<f32> {
             order.insert(from, from);
         }
     }
-    out
 }

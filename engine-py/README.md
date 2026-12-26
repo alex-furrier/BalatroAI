@@ -541,7 +541,8 @@ jokers get zeros):
 | 3 | To Do List: `(target HandType::index()+1)/12`, 0 = none (the engine models the hand) |
 | 4 | Blueprint / Brainstorm: 1 iff the joker they currently copy (right neighbour / leftmost) exists, is another card and its center is `blueprint_compat` (card.lua:4225-4238) |
 | 5 | tally shown on the card / 16: Driver's License (enhanced cards), Steel Joker (steel), Stone Joker (stone), Cloud 9 (nines), counted over the whole deck |
-| 6, 7 | reserved zeros |
+| 6 | v5 only, including overflow rows: permanent Perishable expiry (`perishable && perish_tally == 0`). `jokers[7]` also flags temporary boss debuffs; `jokers[15]` is remaining tally / 5. Reserved zero in v4. |
+| 7 | reserved zero |
 
 State audit (engine `Joker` fields vs the v3 obs): everything scalar that scales
 (`mult/t_mult/t_chips/x_mult/chips/extra`, Yorick's discards in `chips`, Egg's value, Castle's

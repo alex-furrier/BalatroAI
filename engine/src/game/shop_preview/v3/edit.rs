@@ -60,6 +60,10 @@ impl EditBoard {
         Some(Self(b))
     }
 
+    pub fn before(&self) -> &Game {
+        &self.0
+    }
+
     /// Caller supplies masked clicks, destination first. A pack edit describes
     /// the visible cards only; it never resolves pack closure or a subsequent draw.
     pub fn after(&self, pocket: Option<usize>, key: &str, targets: &[usize]) -> Option<Game> {

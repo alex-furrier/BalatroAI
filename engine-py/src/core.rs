@@ -1570,7 +1570,22 @@ impl EnvCore {
     /// occurred so the caller can restore scoring order immediately after `apply(a)`
     /// (since `joker_order` refuses to move a copier off a `SIDE_EFFECT_COPY_KEYS` joker).
     fn copier_phase_swap_before(&mut self, a: &Action) -> Option<Vec<u64>> {
-        if !(self.config.auto_order && self.config.copier_phase_swap) {
+        let order = self.copier_phase_order(self.game.state, a)?;
+        let saved_ids: Vec<u64> = self.game.jokers.iter().map(|j| j.sort_id).collect();
+        if self.game.apply_joker_order(&order) {
+            self.copier_swaps += 1;
+            Some(saved_ids)
+        } else {
+            None
+        }
+    }
+
+    // A shop or pack exit resets the move budget before the next SelectBlind.
+    pub(crate) fn copier_phase_order(&self, state: State, a: &Action) -> Option<Vec<usize>> {
+        if !(self.config.auto_order && self.config.copier_phase_swap)
+            || (self.game.state == state && self.joker_moves != 0)
+            || self.n_concealed()
+        {
             return None;
         }
         let g = &self.game;
@@ -1592,7 +1607,7 @@ impl EnvCore {
         let jok_free = g.jokers.len() < g.joker_slots.max(0) as usize;
         let has_cons = !g.consumables.is_empty();
 
-        let target_idx: Option<usize> = match (g.state, a) {
+        let target_idx: Option<usize> = match (state, a) {
             (State::BlindSelect, Action::SelectBlind) => {
                 let prio: &[(&str, bool)] = &[
                     ("j_burglar", true),
@@ -1659,16 +1674,7 @@ impl EnvCore {
         order.extend_from_slice(&brainstorms);
 
         let is_ident = order.iter().enumerate().all(|(k, &o)| k == o);
-        if is_ident {
-            return None;
-        }
-        let saved_ids: Vec<u64> = self.game.jokers.iter().map(|j| j.sort_id).collect();
-        if self.game.apply_joker_order(&order) {
-            self.copier_swaps += 1;
-            Some(saved_ids)
-        } else {
-            None
-        }
+        (!is_ident).then_some(order)
     }
 
     /// Restore the pre-swap joker order (by `sort_id`, keeping any newly created jokers
@@ -2973,8 +2979,7 @@ impl EnvCore {
         self.n_mark("entry");
         let entering_acorn = matches!(a, Action::SelectBlind)
             && self.blind_on_deck() == BlindKind::Boss && self.game.boss == "bl_final_acorn";
-        let saved_copier_order = if self.joker_moves == 0 && !entering_acorn && !self.n_concealed()
-            && self.config.auto_order && self.config.copier_phase_swap {
+        let saved_copier_order = if !entering_acorn {
             self.copier_phase_swap_before(a)
         } else {
             None

@@ -119,6 +119,89 @@ fn next_and_visible_boss_have_separate_goals_and_hand_limits() {
 }
 
 #[test]
+fn card_sharp_repeats_match_committed_high_cards() {
+    for (boss, hands) in [("bl_water", 4), ("bl_eye", 1), ("bl_needle", 1)] {
+        let mut e = shop(&["j_card_sharp"]);
+        e.game.boss = boss.into();
+        e.game.hand_size = 1;
+        for c in &mut e.game.deck.cards {
+            c.id = 13;
+        }
+        e.step(&Action::EndShop).unwrap();
+        let row = checked(&e);
+        assert_eq!(row, checked(&whatif::world(&e, 19)));
+        e.step(&Action::SelectBlind).unwrap();
+        let goal = e.game.blind.as_ref().unwrap().chips;
+        let mut total = 0.;
+        for i in 0..hands {
+            let play = e.step(&Action::Play(vec![0])).unwrap().last_play.unwrap();
+            assert_eq!(play.score, if i == 0 { 15. } else { 45. });
+            total += play.score;
+        }
+        assert_eq!(row[2], hands as f32);
+        let expected = (1. + total).log2() - (1. + goal).log2();
+        assert!(
+            (row[1] as f64 - expected).abs() < 1e-5,
+            "{boss}: {row:?} vs {expected}"
+        );
+    }
+}
+
+#[test]
+fn card_sharp_weights_repeat_by_natural_hand_frequency() {
+    let mut e = shop(&["j_card_sharp"]);
+    e.game.boss = "bl_water".into();
+    e.game.hand_size = 2;
+    e.game.round_resets_hands = 2;
+    e.game.deck.cards.truncate(4);
+    for (c, id) in e.game.deck.cards.iter_mut().zip([11, 11, 13, 13]) {
+        c.id = id;
+    }
+    // The five common deals give two pairs (60) and three high cards (15).
+    // Only a matching second play gets the additional 2x score.
+    let first = 0.4 * 60. + 0.6 * 15.;
+    let total: f64 = 2. * first + 2. * (0.4 * 0.4 * 60. + 0.6 * 0.6 * 15.);
+    let expected = (1. + total).log2() - (1. + e.game.blind_requirements().chips[2]).log2();
+    assert!((checked(&e)[1] as f64 - expected).abs() < 1e-5);
+}
+
+#[test]
+fn needle_zero_base_matches_committed_selection() {
+    let mut e = shop(&[]);
+    e.game.boss = "bl_needle".into();
+    e.game.round_resets_hands = 0;
+    let row = checked(&e);
+    e.step(&Action::EndShop).unwrap();
+    e.step(&Action::SelectBlind).unwrap();
+    assert_eq!(row[2], e.game.hands_left as f32);
+}
+
+#[test]
+fn needle_copiers_match_committed_selection_and_swap_policy() {
+    for (keys, off, on) in [
+        (vec!["j_brainstorm", "j_burglar"], 4, 7),
+        (vec!["j_burglar", "j_blueprint"], 4, 7),
+        (vec!["j_blueprint", "j_burglar", "j_brainstorm"], 10, 10),
+    ] {
+        let mut e = shop(&keys);
+        e.game.boss = "bl_needle".into();
+        e.config.auto_order = false;
+        e.step(&Action::EndShop).unwrap();
+        e.config.auto_order = true;
+        for (swap, expected) in [(false, off), (true, on), (false, off)] {
+            e.config.copier_phase_swap = swap;
+            let row = checked(&e);
+            let mut twin = whatif::world(&e, 77);
+            assert_eq!(checked(&twin), row);
+            twin.step(&Action::SelectBlind).unwrap();
+            assert_eq!(twin.game.hands_left, expected, "{keys:?} swap={swap}");
+            assert_eq!(row[2], expected as f32, "{keys:?} swap={swap}");
+            assert_eq!(row[..3], row[3..6]);
+        }
+    }
+}
+
+#[test]
 fn voucher_deltas_match_redemption_and_disappear_after_purchase() {
     for (key, delta) in [
         ("v_grabber", [1., 0.]),

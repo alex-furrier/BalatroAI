@@ -26,23 +26,42 @@ fn choose(n: usize, k: usize) -> f64 {
 struct Completion {
     held: [u32; 17],
     blockers: u32,
-    black: [f32; 6],
-    pair: [[f64; 13]; 6],
-    flush: [[[f64; 5]; 4]; 6],
+    // Indexed by total removed and face-down removed (both at most five).
+    odds: [[Odds; 6]; 6],
+}
+
+#[derive(Default)]
+struct Odds {
+    black: f32,
+    pair: [[f64; 2]; 13],
+    flush: [[f64; 5]; 4],
+}
+
+// Same multiset as core's deck_remaining and deck_aux, never a zone-specific count.
+fn unseen(env: &EnvCore) -> impl Iterator<Item = &Card> {
+    env.game
+        .deck
+        .cards
+        .iter()
+        .chain(env.game.hand.iter().filter(|c| c.face_down))
+        .chain(
+            env.blind_discards
+                .iter()
+                .filter(|_| env.config.public_firewall()),
+        )
 }
 
 impl Completion {
-    fn new(env: &EnvCore, draws: [usize; 6], public: bool) -> Self {
+    fn new(env: &EnvCore, draws: [usize; 6], hidden: usize, n: usize) -> Self {
         let g = &env.game;
         let ctx = g.eval_ctx();
         let perm = env.hand_perm();
         let mut result = Self::default();
-        let pile = if public { &g.deck.cards[..] } else { &[] };
         let mut counts = [0usize; 17];
         let mut black = 0;
         for (i, c) in (0..g.hand.len())
             .map(|i| &g.hand[perm.map(i)])
-            .chain(pile)
+            .chain(unseen(env))
             .enumerate()
         {
             if c.face_down && i < g.hand.len() {
@@ -80,27 +99,39 @@ impl Completion {
             let level = g.levels.get(kind);
             level.chips * level.mult
         };
-        let n = pile.len();
         let target = 5 - usize::from(ctx.four_fingers);
-        for (k, d) in draws.into_iter().enumerate() {
-            if d > n {
-                continue;
-            }
-            let total = choose(n, d);
-            result.black[k] = (choose(black, d) / total) as f32;
-            if d == 0 {
-                continue;
-            }
-            for (r, ev) in result.pair[k].iter_mut().enumerate() {
-                *ev = value(HandType::Pair) * (1. - choose(n - counts[r], d) / total);
-            }
-            for (s, ev) in result.flush[k].iter_mut().enumerate() {
-                let hits = counts[13 + s];
-                let mut tail = 0.;
-                for j in (1..=d.min(hits)).rev() {
-                    tail += choose(hits, j) * choose(n - hits, d - j) / total;
-                    if j < target {
-                        ev[target - j] = value(HandType::Flush) * tail;
+        for (k, d) in draws.into_iter().enumerate().skip(1) {
+            for removed in k.saturating_sub(g.hand.len() - hidden)..=k.min(hidden) {
+                let u = hidden - removed;
+                let odds = &mut result.odds[k][removed];
+                odds.black = (choose(black, u + d) / choose(n, u + d)) as f32;
+                if d == 0 {
+                    continue;
+                }
+                // Condition the draw on h hits in u exchangeable hidden keeps.
+                // Removed cards and blind discards stay marginalized in the pool.
+                let keeps = choose(n, u);
+                let draws = choose(n - u, d);
+                for (bucket, hits) in counts.into_iter().enumerate() {
+                    let rank = bucket < 13;
+                    let max_held = if rank { 1 } else { target - 1 };
+                    for h in u.saturating_sub(n - hits)..=u.min(hits).min(max_held) {
+                        let p = choose(hits, h) * choose(n - hits, u - h) / keeps;
+                        let left = hits - h;
+                        let misses = n - u - left;
+                        if rank {
+                            odds.pair[bucket][1 - h] =
+                                value(HandType::Pair) * p * (1. - choose(misses, d) / draws);
+                            continue;
+                        }
+                        let mut tail = 0.;
+                        for j in (1..=d.min(left)).rev() {
+                            tail += choose(left, j) * choose(misses, d - j) / draws;
+                            if j < target && j + h <= target {
+                                odds.flush[bucket - 13][target - j - h] +=
+                                    value(HandType::Flush) * p * tail;
+                            }
+                        }
                     }
                 }
             }
@@ -110,14 +141,15 @@ impl Completion {
 
     // Additive base chips × mult EV of completing kept singletons and
     // unfinished flushes. Overlapping events count separately, not best-hand EV.
-    fn ev(&self, kept: u32, k: usize) -> f32 {
+    fn ev(&self, kept: u32, odds: &Odds) -> f32 {
         let mut sum = 0.;
-        for (r, &ev) in self.pair[k].iter().enumerate() {
-            if (self.held[r] & kept).is_power_of_two() {
-                sum += ev;
+        for (r, ev) in odds.pair.iter().enumerate() {
+            let count = (self.held[r] & kept).count_ones() as usize;
+            if count < ev.len() {
+                sum += ev[count];
             }
         }
-        for (s, ev) in self.flush[k].iter().enumerate() {
+        for (s, ev) in odds.flush.iter().enumerate() {
             let count = (self.held[13 + s] & kept).count_ones() as usize;
             if count < ev.len() {
                 sum += ev[count];
@@ -138,25 +170,35 @@ fn flags(c: &Card) -> [bool; 5] {
 }
 
 pub fn packed(env: &EnvCore, roles: &[u16; N_SUB]) -> Vec<f32> {
-    pack::<FIELDS>(env, roles)
+    let mut out = vec![0.; WIDTH];
+    fill::<FIELDS>(env, roles, &mut out);
+    out
 }
 
-/// Columns 0..9 retain v3.2 DISCARD semantics even for terminal plays.
+/// Columns 0..9 use DISCARD semantics even for terminal plays. Unlike v3.2,
+/// concealed keeps and draws use the public unseen pool.
 /// PLAY consumers must mask draw columns 0..7 and 12..14 unless the public
 /// play is known not to clear and at least two hands remain. 14 is DISCARD only.
 pub fn packed_v33(env: &EnvCore, roles: &[u16; N_SUB]) -> Vec<f32> {
-    pack::<FIELDS_V33>(env, roles)
+    let mut out = vec![0.; WIDTH_V33];
+    fill_v33(env, roles, &mut out);
+    out
 }
 
-fn pack<const F: usize>(env: &EnvCore, roles: &[u16; N_SUB]) -> Vec<f32> {
-    let mut out = vec![0.; N_SUB * F];
+pub fn fill_v33(env: &EnvCore, roles: &[u16; N_SUB], out: &mut [f32]) {
+    assert_eq!(out.len(), WIDTH_V33);
+    out.fill(0.);
+    fill::<FIELDS_V33>(env, roles, out);
+}
+
+fn fill<const F: usize>(env: &EnvCore, roles: &[u16; N_SUB], out: &mut [f32]) {
     let g = &env.game;
     if env.done
         || !env.config.is_v5()
         || g.state != State::SelectingHand
         || g.hand.len() > env.hand_cap()
     {
-        return out;
+        return;
     }
     let m = env.obs_masks();
     let perm = env.hand_perm();
@@ -180,31 +222,23 @@ fn pack<const F: usize>(env: &EnvCore, roles: &[u16; N_SUB]) -> Vec<f32> {
             *bits |= (yes as u32) << i;
         }
     }
-    let pile = &g.deck.cards;
-    // Unseen discards and concealed hand cards are pooled by the firewall.
-    // Do not infer the physical pile's contents by subtracting their identities.
-    let mut public = env.blind_discards.is_empty() && unknown == 0;
-    let mut counts = [0u32; 5];
-    if public {
-        let mut mods = 0;
-        for c in pile {
-            mods += usize::from(is_modified(c) || c.perma_bonus > 0.);
-            for (n, yes) in counts.iter_mut().zip(flags(c)) {
-                *n += u32::from(yes);
-            }
+    let mut n = 0;
+    let mut mods = 0;
+    let mut counts = [0usize; 5];
+    for c in unseen(env) {
+        n += 1;
+        mods += usize::from(is_modified(c) || c.perma_bonus > 0.);
+        for (count, yes) in counts.iter_mut().zip(flags(c)) {
+            *count += usize::from(yes);
         }
-        public = mods <= MAX_DECK_MODS + MAX_DECK_MODS_X;
     }
-    // Precompute the six possible finite-population means once per hand.
-    let mean: [_; 6] = std::array::from_fn(|k| {
+    let complete = mods <= MAX_DECK_MODS + MAX_DECK_MODS_X;
+    let hidden = unknown.count_ones() as usize;
+    let draws: [_; 6] = std::array::from_fn(|k| {
         let kept = g.hand.len().saturating_sub(k);
-        let d = (g.hand_size.max(0) as usize)
+        (g.hand_size.max(0) as usize)
             .saturating_sub(kept)
-            .min(pile.len());
-        (
-            d,
-            counts.map(|n| (d * n as usize) as f32 / pile.len().max(1) as f32),
-        )
+            .min(g.deck.cards.len())
     });
     let subs = &SUBSETS[..rows_for_hand(g.hand.len())];
     let legal = |i: usize, v: usize, idx: usize| {
@@ -223,7 +257,8 @@ fn pack<const F: usize>(env: &EnvCore, roles: &[u16; N_SUB]) -> Vec<f32> {
     let mut blackboard = false;
     // Acorn hides joker tokens, including suit rules and Banner ownership.
     let window = g.hand.len().min(HAND_WINDOW);
-    let completion = (F == FIELDS_V33 && !env.n_concealed()).then(|| {
+    let public_jokers = F == FIELDS_V33 && !env.n_concealed();
+    if public_jokers {
         for (i, sub) in subs.iter().enumerate() {
             if roles[i] & CLEARS_PUBLIC != 0 && playable(i) {
                 clears[sub.mask() as usize] = true;
@@ -249,8 +284,9 @@ fn pack<const F: usize>(env: &EnvCore, roles: &[u16; N_SUB]) -> Vec<f32> {
                 _ => (),
             }
         }
-        Completion::new(env, mean.map(|(d, _)| d), public)
-    });
+    }
+    // Truncated joint tokens can hide Wild debuffs, but not deck_aux marginals.
+    let completion = (public_jokers && complete).then(|| Completion::new(env, draws, hidden, n));
     for (i, sub) in subs.iter().enumerate() {
         let mask = sub.mask();
         let play = playable(i);
@@ -264,7 +300,7 @@ fn pack<const F: usize>(env: &EnvCore, roles: &[u16; N_SUB]) -> Vec<f32> {
             row[8] = f32::from(roles[i] & TYPE_KNOWN != 0);
         }
         let k = sub.len as usize;
-        if completion.is_some() {
+        if public_jokers {
             let nonclear = play && roles[i] & (TYPE_KNOWN | CLEARS_PUBLIC) == TYPE_KNOWN;
             let retained = clears[(!mask as usize) & ((1 << window) - 1)];
             row[9] = f32::from(nonclear && g.hands_left == 1);
@@ -274,21 +310,27 @@ fn pack<const F: usize>(env: &EnvCore, roles: &[u16; N_SUB]) -> Vec<f32> {
                 row[14] = banner;
             }
         }
-        let (d, extra) = mean[k];
-        if (!public && d != 0) || unknown & !mask != 0 {
+        let d = draws[k];
+        let removed = (unknown & mask).count_ones() as usize;
+        if F == FIELDS
+            && (hidden != removed
+                || (d != 0 && (!complete || hidden != 0 || !env.blind_discards.is_empty())))
+        {
             continue;
         }
+        let samples = hidden - removed + d;
         row[0] = d as f32;
         for j in 0..5 {
-            row[1 + j] = (held[j] & !mask).count_ones() as f32 + extra[j];
+            row[1 + j] = (held[j] & !mask).count_ones() as f32
+                + (samples * counts[j]) as f32 / n.max(1) as f32;
         }
         row[6] = 1.;
         if let Some(c) = &completion {
+            let odds = &c.odds[k][removed];
             if blackboard && c.blockers & !mask == 0 {
-                row[12] = c.black[k];
+                row[12] = odds.black;
             }
-            row[13] = c.ev(!mask, k);
+            row[13] = c.ev(!mask, odds);
         }
     }
-    out
 }

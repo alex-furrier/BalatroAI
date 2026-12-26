@@ -364,7 +364,8 @@ pub const JX_INVIS_READY: usize = 2; // duplicates on sell (invis_rounds >= 2)
 pub const JX_TODO_HAND: usize = 3; // (To Do List target HandType::index()+1)/12, 0 = none
 pub const JX_COPY_COMPAT: usize = 4; // Blueprint/Brainstorm: the copied joker is blueprint_compat
 pub const JX_TALLY: usize = 5; // count/16 for Driver's License / Steel / Stone Joker / Cloud 9
-pub const F_JOKER_X: usize = 8; // 6, 7 reserved zeros
+pub const JX_PERISH_EXPIRED: usize = 6; // v5 only: permanent Perishable expiry, not a boss debuff
+pub const F_JOKER_X: usize = 8; // 7 reserved zero
 
 /// `g_x` columns (game-level extras).
 pub const GX_STAKE: usize = 0; // one-hot 8 (stake 1..8)

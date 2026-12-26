@@ -6,6 +6,27 @@ Columns: lane, verb (8 BUY, 12 PICK), native local pointer, sold Joker pointer (
 
 Absence is not illegality: unsupported phases, challenges, concealed hands, unseen discards, overflow and active Amber Acorn abstain. Unsupported effects (including random pack creation) can return valid=0. A valid zero measures only these hands; it says nothing about growth, future income or run value. Continue using the simulator masks. Never threshold these features, filter candidates, add a greedy logit, or replace the public offer tokens.
 
+## v3.3.1 public preview ABI
+
+`vec.fill_previews_v33_into(out) -> None` writes one row per lane into a writable, aligned, C-contiguous NumPy `float32[B, 38050]` array. Keep `out` disjoint from all bound buffers. The call releases the GIL: do not access `out`, the vector environment or its bound buffers concurrently.
+
+Offsets and widths are in floats per lane, in `vec.all_previews_v33()` tuple order:
+
+| Surface | Offset | Width |
+|---|---:|---:|
+| `refill_preview_v33` | 0 | 9555 |
+| `move_preview_v32` | 9555 | 2304 |
+| `preview_v33` | 11859 | 16101 |
+| `edit_preview_v33` | 27960 | 10080 |
+| `forecast_panel_v33` | 38040 | 10 |
+
+Columns are zero-based:
+
+- **Edit:** Column 1 is signed rank change / 14; 2–4 flag a change in suit, enhancement and seal respectively. Column 10 is the best donor index + 1 from a public heuristic, not an exhaustive search. Column 12 marks validity, 13 is the change in best `log2(1 + score)` and 14 is the change in the clear indicator. The four after-edit attempts are shared across the decision, with one shared baseline.
+- **Refill:** Draw estimates use the public unseen pool, including hidden cards kept in hand. Column 6 marks validity, not a disclosure of the play score.
+- **Seller:** Column 0 for Verdant Leaf is the signed change in `log2(1 + hands * best)` using public estimates. Otherwise it reports remaining relief. Stochastic sales still abstain.
+- **Card Sharp:** Repeat estimates are frequency-weighted and account for the actual phase swap.
+
 ## v2.1: public firewall and five-probe Joker records
 
 For Rung 0 build `engine-py` with `--features tier-c,shop-preview,public-firewall` and select `obs_version=5`. `public-firewall` is independent of the reader. It pools surviving unseen discards (including Hook) with face-down hand and draw cards in the histograms and both modified-card tables. `deck_aux[0:3]` still counts physical draw/hand/discard. Known discard count is `round(g_r5[R5_DISCARD_AUX] * 52)`; the unseen pool size is draw + face-down hand count + discard − known discard. Draw composition is exact only when that size equals draw. It also remembers shop visibility until the next ante, enumerates all public Aura clicks (including misses) and invalidates cash-sensitive macro estimates. Legacy observations stay unchanged without the flag.

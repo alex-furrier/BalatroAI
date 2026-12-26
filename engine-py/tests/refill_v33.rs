@@ -140,9 +140,9 @@ fn pooled_hidden_identities_and_acorn_never_predict_clears_or_draws_from_secrets
     e.set_jokers(&["j_blackboard".into()]).unwrap();
     e.game.hand[1].face_down = true;
     let rows = packed_v33(&e, &e.obs().roles);
-    assert!(rows
-        .chunks_exact(15)
-        .all(|r| r[6] == 0. && r[12..14] == [0.; 2]));
+    assert_eq!(row(&rows, 2)[..9], [1., 0., 0., 0., 0., 0., 1., 0., 0.]);
+    assert!(row(&rows, 2)[13] > 0.);
+    assert_eq!(row(&rows, 2)[12], 0.);
     std::mem::swap(&mut e.game.hand[1], &mut e.game.deck.cards[0]);
     e.game.hand[1].face_down = true;
     e.game.deck.cards[0].face_down = false;
@@ -162,4 +162,135 @@ fn pooled_hidden_identities_and_acorn_never_predict_clears_or_draws_from_secrets
     assert!(rows.chunks_exact(15).all(|r| r[9..] == [0.; 6]));
     e.done = true;
     assert!(packed_v33(&e, &e.obs().roles).iter().all(|&v| v == 0.));
+}
+
+#[cfg(feature = "public-firewall")]
+#[test]
+fn physical_hidden_keep_and_draw_are_distinct_samples_from_one_pool() {
+    let mut e = hand();
+    e.set_jokers(&["j_blackboard".into()]).unwrap();
+    use balatro_engine::card::Seal;
+    let mut pool = [
+        Card::new(9, Spades),
+        Card::new(9, Clubs),
+        Card::new(2, Spades),
+        Card::new(6, Hearts),
+        Card::new(3, Clubs),
+    ];
+    pool[0].enhancement = Enhancement::Steel;
+    pool[1].enhancement = Enhancement::Glass;
+    pool[2].seal = Some(Seal::Blue);
+    pool[3].enhancement = Enhancement::Gold;
+    pool[4].seal = Some(Seal::Purple);
+    e.game.hand = (2..8)
+        .map(|r| Card::new(r, if r < 5 { Spades } else { Clubs }))
+        .collect();
+    e.game.hand.extend(pool[..2].iter().copied().map(|mut c| {
+        c.face_down = true;
+        c
+    }));
+    e.game.deck.cards = pool[2..4].to_vec();
+    e.blind_discards.push(pool[4]);
+    let mut ev = 0.;
+    let mut black = 0.;
+    let mut worlds = 0.;
+    for (i, kept) in pool.iter().enumerate() {
+        for (j, drawn) in pool.iter().enumerate() {
+            if i == j {
+                continue;
+            }
+            worlds += 1.;
+            let held = e.game.hand[..6].iter().chain([kept]);
+            if held.clone().chain([drawn]).all(|c| !c.suit.is_red()) {
+                black += 1.;
+            }
+            for (kind, hits) in [
+                (
+                    HandType::Pair,
+                    held.clone().filter(|c| c.id == drawn.id).count() == 1,
+                ),
+                (
+                    HandType::Flush,
+                    held.filter(|c| c.suit == drawn.suit).count() == 4,
+                ),
+            ] {
+                let level = e.game.levels.get(kind);
+                if hits {
+                    ev += level.chips * level.mult;
+                }
+            }
+        }
+    }
+    let rows = packed_v33(&e, &e.obs().roles);
+    let r = row(&rows, 128);
+    assert_eq!(r[..9], [1., 0.4, 0.4, 0.4, 0.4, 0.4, 1., 0., 0.]);
+    assert_eq!(r[12], (black / worlds) as f32);
+    assert_eq!(r[13], (ev / worlds) as f32);
+    assert_eq!(row(&rows, 7)[..2], [2., 0.8]);
+    std::mem::swap(&mut e.blind_discards[0], &mut e.game.deck.cards[0]);
+    assert_eq!(rows, packed_v33(&e, &e.obs().roles));
+}
+
+#[test]
+fn reused_output_clears_padding_and_handles_a_full_concealed_hand() {
+    let mut e = hand();
+    let mut out = vec![f32::NAN; refill::WIDTH_V33];
+    let roles = e.obs().roles;
+    refill::fill_v33(&e, &roles, &mut out);
+    assert_eq!(out, packed_v33(&e, &roles));
+    let mut steel = Card::new(9, Spades);
+    steel.enhancement = Enhancement::Steel;
+    e.game.deck.cards = vec![steel; 5];
+    steel.face_down = true;
+    e.game.hand = vec![steel; MAX_HAND_R5];
+    e.game.hand_size = MAX_HAND_R5 as i64;
+    let roles = e.obs().roles;
+    refill::fill_v33(&e, &roles, &mut out);
+    assert_eq!(row(&out, 31)[..9], [5., 32., 0., 0., 0., 0., 1., 0., 0.]);
+    assert!(out.iter().all(|v| v.is_finite()));
+    e.done = true;
+    refill::fill_v33(&e, &roles, &mut out);
+    assert!(out.iter().all(|&v| v == 0.));
+}
+
+#[test]
+fn truncated_joint_tokens_still_publish_marginals_but_not_completion() {
+    let mut e = hand();
+    let mut steel = Card::new(14, Spades);
+    steel.enhancement = Enhancement::Steel;
+    e.game.deck.cards = vec![steel; MAX_DECK_MODS + MAX_DECK_MODS_X + 1];
+    let roles = e.obs().roles;
+    let rows = packed_v33(&e, &roles);
+    assert_eq!(row(&rows, 1)[..7], [1., 1., 0., 0., 0., 0., 1.]);
+    assert_eq!(row(&rows, 1)[12..14], [0.; 2]);
+    assert_eq!(refill::packed(&e, &roles)[6], 0.);
+}
+
+#[test]
+fn concealed_boss_refill_is_exact_across_64_worlds() {
+    for boss in ["bl_mark", "bl_wheel", "bl_fish", "bl_house"] {
+        let mut e = EnvCore::new(EnvConfig::default().with_obs_version(5));
+        e.reset("REFILL33");
+        e.build_boss_round(boss, 8).unwrap();
+        if boss == "bl_fish" {
+            e.game.blind.as_mut().unwrap().chips = 1e30;
+            e.step(&Action::Play(vec![0])).unwrap();
+        }
+        let slot = e.game.hand.iter().position(|c| c.face_down).expect(boss);
+        e.game.deck.cards[0].enhancement = Enhancement::Steel;
+        let hidden = e.game.hand.iter().filter(|c| c.face_down).count();
+        let rows = packed_v33(&e, &e.obs().roles);
+        let r = row(&rows, 1 << slot);
+        assert_eq!(r[0], 1.);
+        assert_eq!(
+            r[1],
+            hidden as f32 / (hidden + e.game.deck.cards.len()) as f32
+        );
+        assert_eq!(r[6..11], [1., 0., 0., 0., 0.]);
+        assert!(r[13] > 0., "{boss}");
+        for seed in 0..64 {
+            let w = balatro_env::whatif::world(&e, seed);
+            assert_eq!(rows, packed_v33(&w, &w.obs().roles), "{boss} {seed}");
+        }
+    }
 }

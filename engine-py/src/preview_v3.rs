@@ -29,9 +29,18 @@ pub fn packed_v32(env: &EnvCore) -> Vec<f32> {
     pack(env, WIDTH_V32)
 }
 
-/// v3.2 prefix followed by [seller, (log remaining relief, hands Δ, discards Δ, clear now)].
+/// v3.2 prefix followed by [seller, (relief, hands Δ, discards Δ, clear now)].
+/// Relief is estimated log scoring capacity gained for Leaf, log target saved otherwise.
 pub fn packed_v33(env: &EnvCore) -> Vec<f32> {
-    pack(env, WIDTH_V33)
+    let mut out = vec![0.; WIDTH_V33];
+    fill_v33(env, &mut out);
+    out
+}
+
+pub fn fill_v33(env: &EnvCore, out: &mut [f32]) {
+    assert_eq!(out.len(), WIDTH_V33);
+    out.fill(0.);
+    fill(env, out);
 }
 
 /// Separate from packed_v33: [valid, log2 margin, effective hands] for next
@@ -47,11 +56,17 @@ pub fn forecast_panel_v33(env: &EnvCore) -> [f32; 10] {
     {
         return [0.; 10];
     }
-    env.forecast_cache.panel(g).unwrap_or_default()
+    let order = env.copier_phase_order(State::BlindSelect, &crate::core::Action::SelectBlind);
+    env.forecast_cache.panel(g, order.as_deref()).unwrap_or_default()
 }
 
 fn pack(env: &EnvCore, width: usize) -> Vec<f32> {
     let mut out = vec![0.; width];
+    fill(env, &mut out);
+    out
+}
+
+fn fill(env: &EnvCore, out: &mut [f32]) {
     let (rows, margin) = market_panel(env, false, out.get_mut(WIDTH_V32..WIDTH_V33));
     if let (Some(panel), Some(value)) = (out.get_mut(WIDTH..WIDTH_V32), margin) {
         panel.copy_from_slice(&[1., value]);
@@ -71,7 +86,6 @@ fn pack(env: &EnvCore, width: usize) -> Vec<f32> {
         let offset = MARKET_SIZE + row[0] as usize * 19;
         out[offset..offset + 19].copy_from_slice(&row[1..]);
     }
-    out
 }
 
 pub fn market(env: &EnvCore) -> Vec<[f32; 15]> {
