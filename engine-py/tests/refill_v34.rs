@@ -120,6 +120,71 @@ fn underfull_hand_uses_six_real_draws_and_not_the_selection_size() {
 }
 
 #[test]
+fn serpent_refill_matches_discard_even_without_hand_space() {
+    for (limit, stock, disabled, expected) in [
+        (5, 3, false, 3),
+        (4, 3, false, 3),
+        (4, 2, false, 2),
+        (5, 4, false, 3),
+        (5, 3, true, 1),
+        (4, 3, true, 0),
+    ] {
+        let mut e = EnvCore::new(EnvConfig::default().with_obs_version(5));
+        e.reset("SERPENT3");
+        e.set_jokers(&["j_blackboard".into()]).unwrap();
+        e.build_boss_round("bl_serpent", 8).unwrap();
+        let blind = e.game.blind.as_mut().unwrap();
+        blind.boss.as_mut().unwrap().disabled = disabled;
+        blind.chips = 100.;
+        e.game.hand_size = limit;
+        e.game.hand = vec![
+            Card::new(2, Spades),
+            Card::new(3, Clubs),
+            Card::new(4, Spades),
+            Card::new(5, Clubs),
+            Card::new(11, Clubs),
+        ];
+        e.game.deck.cards = vec![
+            Card::new(6, Diamonds),
+            Card::new(9, Clubs),
+            Card::new(12, Spades),
+            Card::new(8, Clubs),
+        ];
+        e.game.deck.cards.truncate(stock);
+        for c in &mut e.game.deck.cards {
+            c.enhancement = Enhancement::Steel;
+        }
+        let preview = rows(&e);
+        let r = row(&preview, 16);
+        let old = refill::packed_v33(&e, &e.obs().roles);
+        let i = SUBSETS.iter().position(|s| s.mask() == 16).unwrap();
+        assert_eq!(old[i * refill::FIELDS_V33], (limit - 4) as f32);
+        if !disabled {
+            let mut play = e.clone();
+            play.game.discards_left = 0;
+            assert_eq!(row(&rows(&play), 16)[13..], r[13..]);
+            play.step(&Action::Play(vec![4])).unwrap();
+            assert_eq!(play.game.hand.len(), 4 + expected);
+        }
+        e.step(&Action::Discard(vec![4])).unwrap();
+        let drawn = e
+            .game
+            .hand
+            .iter()
+            .filter(|c| c.enhancement == Enhancement::Steel)
+            .count();
+        assert_eq!(drawn, expected);
+        assert_eq!([r[0], r[1], r[17]], [drawn as f32; 3]);
+        assert_eq!(r[12], (stock - drawn) as f32 / stock as f32);
+        assert_eq!(r[16], drawn as f32 / stock as f32);
+        if drawn == stock {
+            assert_eq!(r[15], 1.);
+            assert!(r[13] > 0.);
+        }
+    }
+}
+
+#[test]
 fn native_rules_shortcut_low_ace_smeared_wild_and_stone() {
     let mut e = fixture();
     e.game.hand[0] = Card::new(14, Spades);

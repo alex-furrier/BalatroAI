@@ -263,7 +263,15 @@ fn fill<const F: usize>(
     }
     let complete = mods <= MAX_DECK_MODS + MAX_DECK_MODS_X;
     let hidden = unknown.count_ones() as usize;
+    // PLAY and DISCARD both advance the round counters before refilling.
+    // Only v34 applies The Serpent to all draw facts; v33 keeps vacancy semantics.
+    let serpent = F == FIELDS_V34
+        && matches!(g.blind.as_ref().and_then(|bl| bl.boss.as_ref()),
+            Some(b) if b.name == "The Serpent" && !b.disabled);
     let draws: [_; 6] = std::array::from_fn(|k| {
+        if serpent {
+            return g.deck.cards.len().min(3);
+        }
         let kept = g.hand.len().saturating_sub(k);
         (g.hand_size.max(0) as usize)
             .saturating_sub(kept)
