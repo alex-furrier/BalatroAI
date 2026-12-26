@@ -1,5 +1,5 @@
 use super::{facts, EnvCore, State, MAX_CONS_R5, MAX_HAND_R5, MAX_PACK};
-use crate::core::HandPerm;
+use crate::core::{HandPerm, Masks};
 use balatro_engine::card::{Enhancement, Suit};
 use balatro_engine::consumables::{highlight_limits, planet_hand};
 use balatro_engine::game::{shop_preview::v3::edit::EditBoard, Game};
@@ -76,6 +76,14 @@ pub fn packed_v33(env: &EnvCore) -> Vec<f32> {
 }
 
 pub fn fill_v33(env: &EnvCore, out: &mut [f32]) {
+    fill(env, None, out);
+}
+
+pub fn fill_v33_masked(env: &EnvCore, real: &Masks, out: &mut [f32]) {
+    fill(env, Some(real), out);
+}
+
+fn fill(env: &EnvCore, real: Option<&Masks>, out: &mut [f32]) {
     assert_eq!(out.len(), WIDTH_V33);
     out.fill(0.);
     let g = &env.game;
@@ -98,7 +106,8 @@ pub fn fill_v33(env: &EnvCore, out: &mut [f32]) {
     let Some(board) = EditBoard::new(g) else {
         return;
     };
-    let m = env.masks();
+    let mut cold = None;
+    let m = real.unwrap_or_else(|| cold.insert(env.masks()));
     let perm = env.hand_perm();
     let hand = &board.before().hand;
     let mut donors: Vec<_> = (0..hand.len()).collect();

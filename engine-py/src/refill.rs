@@ -1,6 +1,6 @@
 //! Shared PLAY / DISCARD removal arithmetic. This is the untriggered refill,
 //! not a forecast of action effects, round termination or subsequent draws.
-use crate::core::{is_modified, EnvCore};
+use crate::core::{is_modified, EnvCore, Masks};
 use crate::spec::*;
 use balatro_engine::card::{Card, Enhancement, Seal};
 use balatro_engine::completion::SUITS;
@@ -171,7 +171,7 @@ fn flags(c: &Card) -> [bool; 5] {
 
 pub fn packed(env: &EnvCore, roles: &[u16; N_SUB]) -> Vec<f32> {
     let mut out = vec![0.; WIDTH];
-    fill::<FIELDS>(env, roles, &mut out);
+    fill::<FIELDS>(env, roles, None, &mut out);
     out
 }
 
@@ -186,12 +186,23 @@ pub fn packed_v33(env: &EnvCore, roles: &[u16; N_SUB]) -> Vec<f32> {
 }
 
 pub fn fill_v33(env: &EnvCore, roles: &[u16; N_SUB], out: &mut [f32]) {
-    assert_eq!(out.len(), WIDTH_V33);
-    out.fill(0.);
-    fill::<FIELDS_V33>(env, roles, out);
+    fill::<FIELDS_V33>(env, roles, None, out);
 }
 
-fn fill<const F: usize>(env: &EnvCore, roles: &[u16; N_SUB], out: &mut [f32]) {
+pub fn fill_v33_masked(env: &EnvCore, roles: &[u16; N_SUB], observed: &Masks, out: &mut [f32]) {
+    fill::<FIELDS_V33>(env, roles, Some(observed), out);
+}
+
+fn fill<const F: usize>(
+    env: &EnvCore,
+    roles: &[u16; N_SUB],
+    observed: Option<&Masks>,
+    out: &mut [f32],
+) {
+    if F == FIELDS_V33 {
+        assert_eq!(out.len(), WIDTH_V33);
+        out.fill(0.);
+    }
     let g = &env.game;
     if env.done
         || !env.config.is_v5()
@@ -200,7 +211,8 @@ fn fill<const F: usize>(env: &EnvCore, roles: &[u16; N_SUB], out: &mut [f32]) {
     {
         return;
     }
-    let m = env.obs_masks();
+    let mut cold = None;
+    let m = observed.unwrap_or_else(|| cold.insert(env.obs_masks()));
     let perm = env.hand_perm();
     let mut held = [0u32; 5];
     let mut unknown = 0u32;

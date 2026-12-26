@@ -1,5 +1,5 @@
 //! Sparse v3 rows. No changes to the v5 observation layout.
-use crate::core::EnvCore;
+use crate::core::{EnvCore, Masks};
 use crate::spec::{
     A_BUY, A_BUY_AND_USE, A_DISCARD, A_PICK_PACK_CARD, A_SELL_JOKER, A_USE_CONSUMABLE,
     MAX_JOKERS_R5, MAX_PACK, MAX_SHOP_CARDS, SHOP_VOUCHER_ROW,
@@ -38,9 +38,17 @@ pub fn packed_v33(env: &EnvCore) -> Vec<f32> {
 }
 
 pub fn fill_v33(env: &EnvCore, out: &mut [f32]) {
+    fill_v33_into(env, None, None, out);
+}
+
+pub fn fill_v33_masked(env: &EnvCore, real: &Masks, observed: &Masks, out: &mut [f32]) {
+    fill_v33_into(env, Some(real), Some(observed), out);
+}
+
+fn fill_v33_into(env: &EnvCore, real: Option<&Masks>, observed: Option<&Masks>, out: &mut [f32]) {
     assert_eq!(out.len(), WIDTH_V33);
     out.fill(0.);
-    fill(env, out);
+    fill(env, real, observed, out);
 }
 
 /// Separate from packed_v33: [valid, log2 margin, effective hands] for next
@@ -62,12 +70,18 @@ pub fn forecast_panel_v33(env: &EnvCore) -> [f32; 10] {
 
 fn pack(env: &EnvCore, width: usize) -> Vec<f32> {
     let mut out = vec![0.; width];
-    fill(env, &mut out);
+    fill(env, None, None, &mut out);
     out
 }
 
-fn fill(env: &EnvCore, out: &mut [f32]) {
-    let (rows, margin) = market_panel(env, false, out.get_mut(WIDTH_V32..WIDTH_V33));
+fn fill(env: &EnvCore, real: Option<&Masks>, observed: Option<&Masks>, out: &mut [f32]) {
+    let (rows, margin) = market_panel(
+        env,
+        false,
+        out.get_mut(WIDTH_V32..WIDTH_V33),
+        real,
+        observed,
+    );
     if let (Some(panel), Some(value)) = (out.get_mut(WIDTH..WIDTH_V32), margin) {
         panel.copy_from_slice(&[1., value]);
     }
@@ -82,14 +96,14 @@ fn fill(env: &EnvCore, out: &mut [f32]) {
         out[offset] = row[0];
         out[offset + 1..offset + 13].copy_from_slice(&row[3..]);
     }
-    for row in discards(env) {
+    for row in discard_rows(env, observed) {
         let offset = MARKET_SIZE + row[0] as usize * 19;
         out[offset..offset + 19].copy_from_slice(&row[1..]);
     }
 }
 
 pub fn market(env: &EnvCore) -> Vec<[f32; 15]> {
-    market_panel(env, true, None).0
+    market_panel(env, true, None, None, None).0
 }
 
 fn money(key: &str) -> bool {
@@ -110,6 +124,8 @@ fn market_panel(
     env: &EnvCore,
     inventory: bool,
     mut resources: Option<&mut [f32]>,
+    real: Option<&Masks>,
+    observed: Option<&Masks>,
 ) -> (Vec<[f32; 15]>, Option<f32>) {
     let mut out = vec![];
     let g = &env.game;
@@ -139,7 +155,8 @@ fn market_panel(
             .and_then(|b| b.boss.as_ref())
             .is_some_and(|b| !b.disabled && (b.key == "bl_final_leaf" || g.has_joker("j_luchador")))
     {
-        let masks = env.obs_masks();
+        let mut cold = None;
+        let masks = observed.unwrap_or_else(|| cold.insert(env.obs_masks()));
         let perm = env.hand_perm();
         let plays: Vec<_> = SUBSETS[..rows_for_hand(g.hand.len())]
             .iter()
@@ -174,7 +191,8 @@ fn market_panel(
         return (out, None);
     }
     let pick = g.state == State::PackOpen;
-    let m = env.masks();
+    let mut cold = None;
+    let m = real.unwrap_or_else(|| cold.insert(env.masks()));
     let moves = !env.config.auto_order && env.config.move_budget != 0;
     // Arcana packs can deal the entire stock. Legal money effects remain
     // available even when there is no public deal to score.
@@ -263,13 +281,18 @@ fn market_panel(
 }
 
 pub fn discards(env: &EnvCore) -> Vec<[f32; 20]> {
+    discard_rows(env, None)
+}
+
+fn discard_rows(env: &EnvCore, observed: Option<&Masks>) -> Vec<[f32; 20]> {
     let mut out = vec![];
     let g = &env.game;
     if env.done || !env.config.is_v5() || g.state != State::SelectingHand || g.challenge.is_some() {
         return out;
     }
     let perm = env.hand_perm();
-    let m = env.masks().obs_space(perm);
+    let mut cold = None;
+    let m = observed.unwrap_or_else(|| cold.insert(env.masks().obs_space(perm)));
     if !m.action_type[A_DISCARD] {
         return out;
     }

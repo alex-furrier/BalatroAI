@@ -6,6 +6,20 @@ Columns: lane, verb (8 BUY, 12 PICK), native local pointer, sold Joker pointer (
 
 Absence is not illegality: unsupported phases, challenges, concealed hands, unseen discards, overflow and active Amber Acorn abstain. Unsupported effects (including random pack creation) can return valid=0. A valid zero measures only these hands; it says nothing about growth, future income or run value. Continue using the simulator masks. Never threshold these features, filter candidates, add a greedy logit, or replace the public offer tokens.
 
+## v3.3.2 in-place observation previews
+
+`vec.fill_previews_v33_strided_into(obs_f) -> None` takes the **whole** writable, aligned, C-contiguous NumPy `float32[B, 52326]` array (byte strides `(209304, 4)`, even for one lane). Pass either the exact bound `obs_f` storage or an array disjoint from every bound buffer. Partial aliases and overlap with any other bound buffer are rejected. Do not pass a sliced preview view.
+
+```python
+obs_f = np.zeros((B, 52326), dtype=np.float32)
+vec.bind_buffers({'obs_f': obs_f}, obs_tail=38909)  # 52326 - 13417
+vec.reset_arrays(seeds)
+vec.fill_previews_v33_strided_into(obs_f)
+previews = obs_f[:, 14019:52069]  # read after filling
+```
+
+Only columns `[14019:52069]` change, in the tuple order below. The packed observation, 602 intervening floats and final 257 floats are untouched. The fill uses the current decision's roles and masks. Refresh after reset, step (including auto-reset) or restore, before reading: the caller-owned tail can still contain the previous decision. The call releases the GIL; do not access or resize the array or use the vector environment or bound buffers concurrently.
+
 ## v3.3.1 public preview ABI
 
 `vec.fill_previews_v33_into(out) -> None` writes one row per lane into a writable, aligned, C-contiguous NumPy `float32[B, 38050]` array. Keep `out` disjoint from all bound buffers. The call releases the GIL: do not access `out`, the vector environment or its bound buffers concurrently.

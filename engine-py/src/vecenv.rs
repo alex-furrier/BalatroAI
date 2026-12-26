@@ -821,7 +821,7 @@ impl VecCore {
 
     #[cfg(feature = "shop-preview")]
     pub fn slot_rows<T: Send>(&self, preview: impl Fn(&Slot) -> T + Sync + Send) -> Vec<T> {
-        let run = || self.slots.par_iter().map(preview).collect();
+        let run = || self.slots.par_iter().with_max_len(1).map(preview).collect();
         match &self.pool {
             Some(pool) => pool.install(run),
             None => run(),
@@ -835,10 +835,20 @@ impl VecCore {
         width: usize,
         fill: impl Fn(&Slot, &mut [f32]) + Sync + Send,
     ) {
-        let mut run = || {
+        self.fill_slot_outputs(out.par_chunks_mut(width), fill);
+    }
+
+    #[cfg(feature = "shop-preview")]
+    pub(crate) fn fill_slot_outputs<I: IndexedParallelIterator>(
+        &self,
+        rows: I,
+        fill: impl Fn(&Slot, I::Item) + Sync + Send,
+    ) {
+        let run = || {
             self.slots
                 .par_iter()
-                .zip_eq(out.par_chunks_mut(width))
+                .zip_eq(rows)
+                .with_max_len(1)
                 .for_each(|(slot, row)| fill(slot, row));
         };
         match &self.pool {
@@ -998,7 +1008,7 @@ impl VecCore {
             wall: wall.as_ref(),
         };
         let mut run = || {
-            slots.par_iter_mut().enumerate().for_each(|(i, s)| {
+            slots.par_iter_mut().with_max_len(1).enumerate().for_each(|(i, s)| {
                 let p = ctx.plan.get(i).copied().unwrap_or(SeedPlan::Auto(0));
                 let r = ctx.rung_pick.get(i).copied().flatten();
                 f(i, s, p, r, &ctx)

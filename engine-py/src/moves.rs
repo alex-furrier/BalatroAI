@@ -1,7 +1,7 @@
 //! Manual drags: matched current-best public subset re-score, not a post-move
 //! remax. OrderEval uses the same natural card order and preview RNG on both
 //! sides. Without a visible play (e.g. SHOP) only target facts are available.
-use crate::core::EnvCore;
+use crate::core::{EnvCore, Masks};
 use crate::spec::{A_MOVE_JOKER, BEST_PUBLIC, MAX_JOKERS_R5 as N, N_SUB};
 use balatro_engine::joker_order::{active_copy_target, copy_side_effect, is_copier, OrderEval};
 use balatro_engine::preview::{Subset, SUBSETS};
@@ -15,6 +15,14 @@ pub fn packed(env: &EnvCore, roles: &[u16; N_SUB]) -> Vec<f32> {
 }
 
 pub fn fill(env: &EnvCore, roles: &[u16; N_SUB], out: &mut [f32]) {
+    fill_if(env, roles, || env.masks().action_type[A_MOVE_JOKER], out);
+}
+
+pub fn fill_masked(env: &EnvCore, roles: &[u16; N_SUB], real: &Masks, out: &mut [f32]) {
+    fill_if(env, roles, || real.action_type[A_MOVE_JOKER], out);
+}
+
+fn fill_if(env: &EnvCore, roles: &[u16; N_SUB], can_move: impl FnOnce() -> bool, out: &mut [f32]) {
     out.fill(0.);
     let g = &env.game;
     let n = g.jokers.len();
@@ -23,7 +31,7 @@ pub fn fill(env: &EnvCore, roles: &[u16; N_SUB], out: &mut [f32]) {
         || !env.config.is_v5()
         || env.n_concealed()
         || g.hand.iter().any(|c| c.face_down)
-        || !env.masks().action_type[A_MOVE_JOKER]
+        || !can_move()
     {
         return;
     }

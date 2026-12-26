@@ -2209,6 +2209,48 @@ impl BufSet {
     }
 }
 
+#[cfg(feature = "shop-preview")]
+const PREVIEW_WIDTH_V33: usize =
+    refill::WIDTH_V33 + moves::WIDTH + preview_v3::WIDTH_V33 + edits::WIDTH_V33 + 10;
+
+#[cfg(feature = "shop-preview")]
+fn fill_preview_parts_v33(
+    s: &vecenv::Slot,
+    (refill, moves, combined, edit, forecast): (&mut [f32], &mut [f32], &mut [f32], &mut [f32], &mut [f32]),
+) {
+    let observed = s.masks.obs_space(s.core.hand_perm());
+    refill::fill_v33_masked(&s.core, &s.roles, &observed, refill);
+    moves::fill_masked(&s.core, &s.roles, &s.masks, moves);
+    preview_v3::fill_v33_masked(&s.core, &s.masks, &observed, combined);
+    edits::fill_v33_masked(&s.core, &s.masks, edit);
+    forecast.copy_from_slice(&preview_v3::forecast_panel_v33(&s.core));
+}
+
+#[cfg(feature = "shop-preview")]
+fn fill_preview_row_v33(s: &vecenv::Slot, row: &mut [f32]) {
+    let (refill, row) = row.split_at_mut(refill::WIDTH_V33);
+    let (moves, row) = row.split_at_mut(moves::WIDTH);
+    let (combined, row) = row.split_at_mut(preview_v3::WIDTH_V33);
+    let (edit, forecast) = row.split_at_mut(edits::WIDTH_V33);
+    fill_preview_parts_v33(s, (refill, moves, combined, edit, forecast));
+}
+
+#[cfg(feature = "shop-preview")]
+fn preview_array<'py>(
+    py: Python<'py>,
+    core: &VecCore,
+    width: usize,
+    fill: impl Fn(&vecenv::Slot, &mut [f32]) + Sync + Send,
+) -> PyResult<Bound<'py, numpy::PyArray2<f32>>> {
+    let out = numpy::PyArray2::zeros(py, [core.n(), width], false);
+    {
+        let mut guard = out.readwrite();
+        let dst = guard.as_slice_mut().expect("fresh C-contiguous array");
+        py.allow_threads(|| core.fill_slot_rows(dst, width, fill));
+    }
+    Ok(out)
+}
+
 #[pyclass(name = "BalatroVecEnv")]
 pub struct BalatroVecEnv {
     core: VecCore,
@@ -2593,8 +2635,9 @@ impl BalatroVecEnv {
     /// Matched current-best public subset re-score, not a post-move remax.
     /// [B,24*24*4]: from, to, (present, log2 delta, original target + 1, side effect).
     fn move_preview_v32<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, numpy::PyArray2<f32>>> {
-        let rows = py.allow_threads(|| self.core.slot_rows(|s| moves::packed(&s.core, &s.roles)));
-        Ok(numpy::PyArray2::from_vec2(py, &rows)?)
+        preview_array(py, &self.core, moves::WIDTH, |s, row| {
+            moves::fill_masked(&s.core, &s.roles, &s.masks, row);
+        })
     }
 
     #[cfg(feature = "shop-preview")]
@@ -2640,20 +2683,25 @@ impl BalatroVecEnv {
 
     #[cfg(feature = "shop-preview")]
     fn refill_preview_v33<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, numpy::PyArray2<f32>>> {
-        let rows = py.allow_threads(|| self.core.slot_rows(|s| refill::packed_v33(&s.core, &s.roles)));
-        Ok(numpy::PyArray2::from_vec2(py, &rows)?)
+        preview_array(py, &self.core, refill::WIDTH_V33, |s, row| {
+            let observed = s.masks.obs_space(s.core.hand_perm());
+            refill::fill_v33_masked(&s.core, &s.roles, &observed, row);
+        })
     }
 
     #[cfg(feature = "shop-preview")]
     fn preview_v33<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, numpy::PyArray2<f32>>> {
-        let rows = py.allow_threads(|| self.core.preview_rows(preview_v3::packed_v33));
-        Ok(numpy::PyArray2::from_vec2(py, &rows)?)
+        preview_array(py, &self.core, preview_v3::WIDTH_V33, |s, row| {
+            let observed = s.masks.obs_space(s.core.hand_perm());
+            preview_v3::fill_v33_masked(&s.core, &s.masks, &observed, row);
+        })
     }
 
     #[cfg(feature = "shop-preview")]
     fn edit_preview_v33<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, numpy::PyArray2<f32>>> {
-        let rows = py.allow_threads(|| self.core.preview_rows(edits::packed_v33));
-        Ok(numpy::PyArray2::from_vec2(py, &rows)?)
+        preview_array(py, &self.core, edits::WIDTH_V33, |s, row| {
+            edits::fill_v33_masked(&s.core, &s.masks, row);
+        })
     }
 
     #[cfg(feature = "shop-preview")]
@@ -2670,24 +2718,52 @@ impl BalatroVecEnv {
         py: Python<'py>,
         out: &Bound<'py, PyArrayDyn<f32>>,
     ) -> PyResult<()> {
-        const WIDTH: usize = refill::WIDTH_V33 + moves::WIDTH + preview_v3::WIDTH_V33
-            + edits::WIDTH_V33 + 10;
-        let mut guard = borrow_buf(out, "out", &[self.core.n(), WIDTH])?;
+        let mut guard = borrow_buf(out, "out", &[self.core.n(), PREVIEW_WIDTH_V33])?;
         let dst = guard.as_slice_mut().map_err(|_| PyValueError::new_err("out is not contiguous"))?;
         if let Some(bufs) = &self.bufs {
             bufs.check_inputs_disjoint(py, &[("out", dst)])?;
         }
         py.allow_threads(|| {
-            self.core.fill_slot_rows(dst, WIDTH, |s, row| {
-                let (refill, row) = row.split_at_mut(refill::WIDTH_V33);
-                let (moves, row) = row.split_at_mut(moves::WIDTH);
-                let (combined, row) = row.split_at_mut(preview_v3::WIDTH_V33);
-                let (edit, forecast) = row.split_at_mut(edits::WIDTH_V33);
-                refill::fill_v33(&s.core, &s.roles, refill);
-                moves::fill(&s.core, &s.roles, moves);
-                preview_v3::fill_v33(&s.core, combined);
-                edits::fill_v33(&s.core, edit);
-                forecast.copy_from_slice(&preview_v3::forecast_panel_v33(&s.core));
+            self.core.fill_slot_rows(dst, PREVIEW_WIDTH_V33, fill_preview_row_v33);
+        });
+        Ok(())
+    }
+
+    #[cfg(feature = "shop-preview")]
+    /// Fill only obs_f[:, 14019:52069] of a writable C float32 [N, 52326] array.
+    /// Pass the exact bound obs_f region or disjoint storage. Do not access or
+    /// resize the array or its aliases while this call releases the GIL.
+    fn fill_previews_v33_strided_into<'py>(
+        &mut self,
+        py: Python<'py>,
+        obs_f: &Bound<'py, PyArrayDyn<f32>>,
+    ) -> PyResult<()> {
+        const STRIDE: usize = 52_326;
+        const START: usize = 14_019;
+        const _: () = assert!(START + PREVIEW_WIDTH_V33 == 52_069);
+        let mut guard = borrow_buf(obs_f, "obs_f", &[self.core.n(), STRIDE])?;
+        // NumPy ignores the row stride when the batch has just one lane.
+        if obs_f.strides()[0] != (STRIDE * std::mem::size_of::<f32>()) as isize {
+            return Err(PyValueError::new_err("obs_f row stride must be 52326 floats"));
+        }
+        let dst = guard.as_slice_mut().map_err(|_| PyValueError::new_err("obs_f is not contiguous"))?;
+        if let Some(bufs) = &self.bufs {
+            let start = dst.as_ptr() as usize;
+            let end = start + std::mem::size_of_val(dst);
+            for (name, (lo, hi)) in bufs.ranges(py) {
+                if name == "obs_f" && bufs.obs_stride == STRIDE && (start, end) == (lo, hi) {
+                    continue;
+                }
+                if start < hi && lo < end {
+                    return Err(PyValueError::new_err(format!(
+                        "obs_f overlaps output buffer {name:?}"
+                    )));
+                }
+            }
+        }
+        py.allow_threads(|| {
+            self.core.fill_slot_rows(dst, STRIDE, |s, row| {
+                fill_preview_row_v33(s, &mut row[START..START + PREVIEW_WIDTH_V33]);
             });
         });
         Ok(())
@@ -2705,28 +2781,26 @@ impl BalatroVecEnv {
         Bound<'py, numpy::PyArray2<f32>>,
         Bound<'py, numpy::PyArray2<f32>>,
     )> {
-        let (refill, moves, combined, edit, forecast): (Vec<_>, Vec<_>, Vec<_>, Vec<_>, Vec<_>) =
+        use rayon::prelude::*;
+        let widths = [refill::WIDTH_V33, moves::WIDTH, preview_v3::WIDTH_V33, edits::WIDTH_V33, 10];
+        let arrays = widths.map(|w| numpy::PyArray2::zeros(py, [self.core.n(), w], false));
+        {
+            let mut guards = arrays.each_ref().map(|a| a.readwrite());
+            let [refill, moves, combined, edit, forecast] = guards.each_mut()
+                .map(|g| g.as_slice_mut().expect("fresh C-contiguous array"));
             py.allow_threads(|| {
-                self.core
-                    .slot_rows(|s| {
-                        (
-                            refill::packed_v33(&s.core, &s.roles),
-                            moves::packed(&s.core, &s.roles),
-                            preview_v3::packed_v33(&s.core),
-                            edits::packed_v33(&s.core),
-                            preview_v3::forecast_panel_v33(&s.core).to_vec(),
-                        )
-                    })
-                    .into_iter()
-                    .collect()
+                let rows = (
+                    refill.par_chunks_mut(refill::WIDTH_V33),
+                    moves.par_chunks_mut(moves::WIDTH),
+                    combined.par_chunks_mut(preview_v3::WIDTH_V33),
+                    edit.par_chunks_mut(edits::WIDTH_V33),
+                    forecast.par_chunks_mut(10),
+                );
+                self.core.fill_slot_outputs(rows.into_par_iter(), fill_preview_parts_v33);
             });
-        Ok((
-            numpy::PyArray2::from_vec2(py, &refill)?,
-            numpy::PyArray2::from_vec2(py, &moves)?,
-            numpy::PyArray2::from_vec2(py, &combined)?,
-            numpy::PyArray2::from_vec2(py, &edit)?,
-            numpy::PyArray2::from_vec2(py, &forecast)?,
-        ))
+        }
+        let [refill, moves, combined, edit, forecast] = arrays;
+        Ok((refill, moves, combined, edit, forecast))
     }
 
     #[cfg(feature = "shop-preview")]
